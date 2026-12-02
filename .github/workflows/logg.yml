@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main          # alltid siste versjon, også når runden ble startet før forrige lagret
 
       - name: Logg busser i 25 minutter
         env:
