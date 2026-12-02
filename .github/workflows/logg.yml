@@ -1,0 +1,39 @@
+name: Logg busser
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"   # starter hvert 20. minutt, hver kjøring logger i 25 min
+  workflow_dispatch:          # gjør det mulig å starte manuelt fra Actions-fanen
+
+concurrency:
+  group: busslogger
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  logg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Logg busser i 25 minutter
+        env:
+          TZ: Europe/Oslo
+          VARIGHET_MIN: "25"
+        run: python3 logger.py
+
+      - name: Lagre data
+        run: |
+          git config user.name "busslogger"
+          git config user.email "busslogger@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "Ingen nye data"
+          else
+            git commit -q -m "Bussdata $(TZ=Europe/Oslo date '+%Y-%m-%d %H:%M')"
+            git pull -q --rebase
+            git push -q
+          fi
