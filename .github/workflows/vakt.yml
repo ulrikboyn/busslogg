@@ -1,0 +1,49 @@
+name: Vakt
+
+# Sjekker hver time at loggingen går. Starter den på nytt hvis den har stoppet,
+# og henter arkivet hvis det mangler. Hvis noe var galt, feiler jobben med vilje –
+# da sender GitHub deg en e-post.
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  sjekk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sjekk logging og arkiv
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TZ: Europe/Oslo
+        run: |
+          problem=""
+          aktive=$(gh run list -R "$REPO" -w logg.yml --limit 10 --json status \
+            -q '[.[] | select(.status != "completed")] | length')
+          if [ "$aktive" = "0" ]; then
+            gh workflow run logg.yml -R "$REPO" --ref main
+            problem="Loggingen hadde stoppet og er startet på nytt."
+          fi
+          sist=$(gh api "repos/$REPO/commits?path=data&per_page=1" -q '.[0].commit.committer.date')
+          alder=$(( ( $(date +%s) - $(date -d "$sist" +%s) ) / 60 ))
+          time=$(date +%-H)
+          echo "Siste bussdata: $alder minutter siden. Aktive loggekjøringer: $aktive."
+          if [ "$time" -ge 7 ] && [ "$alder" -gt 90 ]; then
+            problem="$problem Ingen nye bussdata på $alder minutter."
+          fi
+          igaar=$(date -d yesterday +%F)
+          if [ "$time" -ge 10 ] && ! gh api "repos/$REPO/contents/data/arkiv/$igaar.csv" --silent 2>/dev/null; then
+            gh workflow run arkiv.yml -R "$REPO" --ref main
+            problem="$problem Arkivet for $igaar manglet, henting er startet."
+          fi
+          if [ -n "$problem" ]; then
+            echo "::error::$problem"
+            exit 1
+          fi
+          echo "Alt i orden."

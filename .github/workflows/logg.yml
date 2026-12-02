@@ -32,18 +32,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run logg.yml --ref main --repo "$GITHUB_REPOSITORY"
 
-      - name: Lagre data
-        run: |
-          git config user.name "busslogger"
-          git config user.email "busslogger@users.noreply.github.com"
-          git add data
-          if git diff --cached --quiet; then
-            echo "Ingen nye data"
-          else
-            git commit -q -m "Bussdata $(TZ=Europe/Oslo date '+%Y-%m-%d %H:%M')"
-            for i in 1 2 3 4 5; do
-              git pull -q --rebase && git push -q && exit 0
-              sleep $((i * 10))
-            done
-            exit 1
-          fi
+      - name: Lagre data og oppdater nettsiden
+        env:
+          TZ: Europe/Oslo
+        run: bash lagre.sh "Bussdata $(date '+%Y-%m-%d %H:%M')"
