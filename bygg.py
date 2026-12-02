@@ -28,7 +28,7 @@ def busstype(nr):
     try:
         n = int(nr)
     except (TypeError, ValueError):
-        return "ukjent"
+        return "innleid" if nr else "ukjent"   # lånt/innleid buss uten vanlig Nobina-nummer
     if 1500 <= n <= 1579:
         return "rod-kort"
     if 1580 <= n <= 1603:

@@ -47,9 +47,20 @@ def gql(query, variables=None):
     return data["data"]
 
 
+NOBINA = re.compile(r"(^|:)254_")   # Nobina sin operatørkode i kjøretøy-ID-en
+
+
+def er_nobina(vid):
+    """Nobina-busser med norsk nummer (…_NO1587) og lånte/innleide busser med annen ID (…254_xxx)."""
+    return bool(re.search(r"_NO\d+$", vid or "") or NOBINA.search(vid or ""))
+
+
 def kort_nr(vid):
     m = re.search(r"_NO(\d+)$", vid or "") or re.search(r"_x0020_(\d+)$", vid or "")
-    return m.group(1) if m else vid
+    if m:
+        return m.group(1)
+    rest = NOBINA.split(vid or "")[-1] if NOBINA.search(vid or "") else (vid or "").split(":")[-1]
+    return re.sub(r"[^A-Za-z0-9-]", "", rest) or (vid or "")
 
 
 def hhmm(iso):
@@ -111,7 +122,7 @@ def hent_info(busser):
 def poll():
     alle = gql(Q_VEHICLES)["vehicles"] or []
     if LINJER == ["alle"]:
-        busser = [v for v in alle if re.search(r"_NO\d+$", v.get("vehicleId") or "") and jkey(v)
+        busser = [v for v in alle if er_nobina(v.get("vehicleId")) and jkey(v)
                   and (v.get("line") or {}).get("publicCode")]
     else:
         busser = [v for v in alle if (v.get("line") or {}).get("publicCode") in LINJER and v.get("vehicleId") and jkey(v)]
