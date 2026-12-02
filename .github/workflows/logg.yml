@@ -22,10 +22,10 @@ jobs:
         with:
           ref: main          # alltid siste versjon, også når runden ble startet før forrige lagret
 
-      - name: Logg busser i 25 minutter
+      - name: Logg busser i 15 minutter
         env:
           TZ: Europe/Oslo
-          VARIGHET_MIN: "25"
+          VARIGHET_MIN: "15"
         run: python3 -u logger.py
 
       - name: Start neste runde

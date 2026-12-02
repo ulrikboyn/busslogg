@@ -34,7 +34,7 @@ jobs:
           alder=$(( ( $(date +%s) - $(date -d "$sist" +%s) ) / 60 ))
           time=$(date +%-H)
           echo "Siste bussdata: $alder minutter siden. Aktive loggekjøringer: $aktive."
-          if [ "$time" -ge 7 ] && [ "$alder" -gt 90 ]; then
+          if [ "$time" -ge 7 ] && [ "$alder" -gt 45 ]; then
             problem="$problem Ingen nye bussdata på $alder minutter."
           fi
           igaar=$(date -d yesterday +%F)
