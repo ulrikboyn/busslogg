@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""
+Busslogger for GitHub Actions - Nobina i Østfold.
+
+Henter sanntidsdata fra Entur hvert 30. sekund i VARIGHET_MIN minutter, og lagrer
+hvilken buss som kjører hvilken tur i data/ÅÅÅÅ-MM-DD.csv (én fil per dag).
+Kjøres automatisk av .github/workflows/logg.yml. Kun Python standardbibliotek.
+"""
+import csv
+import json
+import os
+import re
+import time
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+LINJER = os.environ.get("LINJER", "1,2,4,5,7,8,10,114,115").split(",")
+VARIGHET = int(os.environ.get("VARIGHET_MIN", "25")) * 60
+INTERVALL = 30
+API_URL = "https://api.entur.io/realtime/v2/vehicles/graphql"
+CLIENT_NAME = "privat-ostfold-busslogger-github"
+DATA = Path(__file__).resolve().parent / "data"
+FELT = ["journey_key", "buss_nr", "dato", "linje", "avgang", "fra", "til",
+        "forste_sett", "sist_sett", "siste_forsinkelse", "maks_forsinkelse", "ant_obs"]
+
+Q_VEHICLES = """{ vehicles(codespaceId: "OST", maxDataAge: "PT10M") {
+  vehicleId line { publicCode } serviceJourney { id date }
+  datedServiceJourney { id operatingDay } destinationName delay
+} }"""
+Q_TIMETABLES = """query($sj: [ServiceJourneyIdAndDate]) {
+  timetables(serviceJourneyIdAndDates: $sj) {
+    serviceJourney { id date } calls { order aimedDepartureTime stopPoint { name } }
+  }
+}"""
+
+
+def gql(query, variables=None):
+    body = json.dumps({"query": query, "variables": variables or {}}).encode()
+    req = urllib.request.Request(API_URL, data=body, headers={
+        "Content-Type": "application/json", "ET-Client-Name": CLIENT_NAME})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.loads(r.read())
+    if data.get("errors"):
+        raise RuntimeError(data["errors"])
+    return data["data"]
+
+
+def kort_nr(vid):
+    m = re.search(r"_NO(\d+)$", vid or "") or re.search(r"_x0020_(\d+)$", vid or "")
+    return m.group(1) if m else vid
+
+
+def hhmm(iso):
+    try:
+        return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone().strftime("%H:%M")
+    except (AttributeError, ValueError):
+        return ""
+
+
+def jkey(v):
+    sj = v.get("serviceJourney") or {}
+    if sj.get("id"):
+        return f"{sj['id']}|{sj.get('date') or ''}"
+    return (v.get("datedServiceJourney") or {}).get("id")
+
+
+dager = {}        # dato -> {(journey_key, buss_nr): rad}
+endret = set()
+info = {}         # journey_key -> (avgang, fra)
+forsokt = {}
+
+
+def dag(dato):
+    if dato not in dager:
+        rader = {}
+        f = DATA / f"{dato}.csv"
+        if f.exists():
+            with f.open(encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    rader[(r["journey_key"], r["buss_nr"])] = r
+                    if r.get("avgang"):
+                        info.setdefault(r["journey_key"], (r["avgang"], r.get("fra", "")))
+        dager[dato] = rader
+    return dager[dato]
+
+
+def hent_info(busser):
+    sj = []
+    for v in busser:
+        k = jkey(v)
+        s = v.get("serviceJourney") or {}
+        if k in info or forsokt.get(k, 0) >= 3 or not s.get("id"):
+            continue
+        forsokt[k] = forsokt.get(k, 0) + 1
+        sj.append({"id": s["id"], **({"date": s["date"]} if s.get("date") else {})})
+    if not sj:
+        return
+    try:
+        for t in gql(Q_TIMETABLES, {"sj": sj}).get("timetables") or []:
+            calls = sorted(t.get("calls") or [], key=lambda c: c.get("order") or 0)
+            s = t.get("serviceJourney") or {}
+            if calls and s.get("id"):
+                info[f"{s['id']}|{s.get('date') or ''}"] = (
+                    hhmm(calls[0].get("aimedDepartureTime")), (calls[0].get("stopPoint") or {}).get("name") or "")
+    except Exception as e:
+        print("Avgangstider feilet:", e)
+
+
+def poll():
+    alle = gql(Q_VEHICLES)["vehicles"] or []
+    busser = [v for v in alle if (v.get("line") or {}).get("publicCode") in LINJER and v.get("vehicleId") and jkey(v)]
+    hent_info(busser)
+    na = datetime.now().astimezone().isoformat(timespec="seconds")
+    for v in busser:
+        k, nr = jkey(v), kort_nr(v["vehicleId"])
+        dato = (v.get("serviceJourney") or {}).get("date") or \
+               (v.get("datedServiceJourney") or {}).get("operatingDay") or na[:10]
+        fd = round(v.get("delay") or 0)
+        avg, fra = info.get(k, ("", ""))
+        rader = dag(dato)
+        r = rader.get((k, nr))
+        if r is None:
+            rader[(k, nr)] = {"journey_key": k, "buss_nr": nr, "dato": dato, "linje": v["line"]["publicCode"],
+                              "avgang": avg, "fra": fra, "til": v.get("destinationName") or "",
+                              "forste_sett": na, "sist_sett": na, "siste_forsinkelse": fd,
+                              "maks_forsinkelse": fd, "ant_obs": 1}
+        else:
+            r["sist_sett"] = na
+            r["siste_forsinkelse"] = fd
+            r["maks_forsinkelse"] = max(int(r.get("maks_forsinkelse") or fd), fd)
+            r["ant_obs"] = int(r.get("ant_obs") or 0) + 1
+            if not r.get("avgang") and avg:
+                r["avgang"], r["fra"] = avg, fra
+        endret.add(dato)
+    return len(busser)
+
+
+def lagre():
+    DATA.mkdir(exist_ok=True)
+    for dato in sorted(endret):
+        rader = sorted(dager[dato].values(), key=lambda r: (
+            int(r["linje"]) if str(r["linje"]).isdigit() else 999, r["forste_sett"]))
+        tmp = DATA / f"{dato}.csv.tmp"
+        with tmp.open("w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=FELT)
+            w.writeheader()
+            w.writerows(rader)
+        tmp.replace(DATA / f"{dato}.csv")
+    endret.clear()
+
+
+def main():
+    slutt = time.time() + VARIGHET
+    while True:
+        try:
+            n = poll()
+            lagre()
+            print(f"{datetime.now():%H:%M:%S} {n} busser")
+        except Exception as e:
+            print(f"{datetime.now():%H:%M:%S} feil: {e}")
+        if time.time() + INTERVALL > slutt:
+            break
+        time.sleep(INTERVALL)
+
+
+if __name__ == "__main__":
+    main()
