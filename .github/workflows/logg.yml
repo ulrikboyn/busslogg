@@ -2,7 +2,7 @@ name: Logg busser
 
 on:
   schedule:
-    - cron: "*/20 * * * *"   # starter hvert 20. minutt, hver kjøring logger i 25 min
+    - cron: "*/20 * * * *"   # reserve: hver kjøring starter selv neste runde (se siste steg)
   workflow_dispatch:          # gjør det mulig å starte manuelt fra Actions-fanen
 
 concurrency:
@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   logg:
@@ -24,6 +25,12 @@ jobs:
           TZ: Europe/Oslo
           VARIGHET_MIN: "25"
         run: python3 -u logger.py
+
+      - name: Start neste runde
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run logg.yml --ref main --repo "$GITHUB_REPOSITORY"
 
       - name: Lagre data
         run: |
