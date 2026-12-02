@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--ink:#16181d;--mut:#6b7280;--line:#e3e5e9;--rod:#d7191f;--rodl:#8f0f14;--gronn:#2f9e44;--ukj:#6b7280;--aksent:#2563eb}
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16181d;--mut:#6b7280;--line:#e3e5e9;--rod:#d7191f;--rodl:#8f0f14;--gronn:#2f9e44;--gronnl:#17602a;--ukj:#6b7280;--aksent:#2563eb}
 @media(prefers-color-scheme:dark){:root{--bg:#121418;--card:#1b1e24;--ink:#eef0f3;--mut:#9aa1ad;--line:#2a2e36;--aksent:#60a5fa}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
@@ -30,7 +30,7 @@ section{display:none}section.vis{display:block}
 h2{margin:0 0 12px;font-size:20px}h3{font-size:16px;margin:20px 0 8px}
 .rutenett{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
 .chip{display:inline-block;color:#fff;border-radius:99px;padding:1px 9px;font-weight:700;font-size:14px;text-align:center;min-width:52px}
-.rod-kort{background:var(--rod)}.rod-lang{background:var(--rodl)}.gronn{background:var(--gronn)}.innleid{background:#7c3aed}.ukjent{background:var(--ukj)}
+.rod-kort{background:var(--rod)}.rod-lang{background:var(--rodl)}.gronn,.gronn-kort{background:var(--gronn)}.gronn-lang{background:var(--gronnl)}.innleid{background:#7c3aed}.ukjent{background:var(--ukj)}
 .teller{display:flex;gap:6px;flex-wrap:wrap}.teller .chip{min-width:0;font-size:12px}
 .lkort h2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;margin-bottom:6px}
 .lkort h2 small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
@@ -59,8 +59,8 @@ tr.apne{cursor:pointer}tr.hist td{background:color-mix(in srgb,var(--ink) 4%,tra
 .hist .chip{margin:1px 2px;min-width:0;font-size:12px}
 .tall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
 .tall .kort{margin:0;border-top:6px solid}.tall b{font-size:30px;display:block;line-height:1.1}
-.tall .rod-kort,.tall .rod-lang,.tall .gronn,.tall .innleid,.tall .ukjent{background:var(--card)}
-.tall .rod-kort{border-top-color:var(--rod)}.tall .rod-lang{border-top-color:var(--rodl)}.tall .gronn{border-top-color:var(--gronn)}.tall .innleid{border-top-color:#7c3aed}.tall .ukjent{border-top-color:var(--ukj)}
+.tall .rod-kort,.tall .rod-lang,.tall .gronn,.tall .gronn-kort,.tall .gronn-lang,.tall .innleid,.tall .ukjent{background:var(--card)}
+.tall .rod-kort{border-top-color:var(--rod)}.tall .rod-lang{border-top-color:var(--rodl)}.tall .gronn,.tall .gronn-kort{border-top-color:var(--gronn)}.tall .gronn-lang{border-top-color:var(--gronnl)}.tall .innleid{border-top-color:#7c3aed}.tall .ukjent{border-top-color:var(--ukj)}
 .time{display:grid;grid-template-columns:44px 1fr 36px;gap:8px;align-items:center;font-size:13px;margin:2px 0}
 .stolpe{display:flex;height:15px;border-radius:4px;overflow:hidden}.stolpe span{display:block;height:100%}
 th.sort{cursor:pointer;text-decoration:underline dotted}
@@ -179,11 +179,11 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
   <div class="kort velkommen" id="velkommen" style="display:none"><h2>Velkommen!</h2>
     Her ser du hvilke Nobina-busser som kjører hvor i Fredrikstad og Sarpsborg – live, og bakover i tid.
     <ul><li><b>Trykk på et bussnummer</b> for å se alt den bussen har kjørt.</li><li><b>Trykk på et linjenummer</b> for neste avganger, hvilken buss som trolig kommer, og punktlighet.</li><li><b>☆</b> lagrer linjer og busser som favoritter. De vises øverst.</li><li>Søkefeltet finner busser, linjer og steder, for eksempel «1587», «12» eller «Kalnes».</li></ul>
-    <div class="legende" style="margin:0 0 10px"><span><i style="background:#d7191f"></i>Rød kort – BYD elbuss 12 m</span><span><i style="background:#8f0f14"></i>Rød lang – BYD elbuss 15 m</span><span><i style="background:#2f9e44"></i>Grønn – Scania biogass</span><span><i style="background:#7c3aed"></i>Lilla – lånt/innleid buss</span></div>
+    <div class="legende" style="margin:0 0 10px"><span><i style="background:#d7191f"></i>Rød kort – BYD elbuss 12 m</span><span><i style="background:#8f0f14"></i>Rød lang – BYD elbuss 15 m</span><span><i style="background:#2f9e44"></i>Grønn kort – Scania biogass 12,6 m</span><span><i style="background:#17602a"></i>Grønn lang – Scania biogass 14,9 m</span><span><i style="background:#7c3aed"></i>Lilla – lånt/innleid buss</span></div>
     <button id="lukkvelkommen">Skjønner</button></div>
   <div id="favbusser"></div>
   <div class="verktoy"><select id="lgruppe"><option value="">Alle linjer</option><option value="fav">Mine favoritter</option><option value="by">Bylinjer</option><option value="region">Regionale linjer</option><option value="skole">Skoleruter</option></select><select id="lsort"><option value="linje">Sorter etter linje</option><option value="forsinket">Mest forsinket først</option></select><span class="mut" id="lsummer"></span></div>
-  <div class="legende"><span><i style="background:#d7191f"></i>Rød kort</span><span><i style="background:#8f0f14"></i>Rød lang</span><span><i style="background:#2f9e44"></i>Grønn</span><span><i style="background:#7c3aed"></i>Innleid</span><span class="f-ok">i rute</span><span class="f-litt">3–9 min</span><span class="f-mye">10+ min</span></div>
+  <div class="legende"><span><i style="background:#d7191f"></i>Rød kort</span><span><i style="background:#8f0f14"></i>Rød lang</span><span><i style="background:#2f9e44"></i>Grønn kort</span><span><i style="background:#17602a"></i>Grønn lang</span><span><i style="background:#7c3aed"></i>Innleid</span><span class="f-ok">i rute</span><span class="f-litt">3–9 min</span><span class="f-mye">10+ min</span></div>
   <div class="rutenett" id="live"></div>
 </section>
 
@@ -225,7 +225,7 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
     <div class="oppdatert" id="soppdatert"></div>
     <h3>Per busstype</h3><div class="tall" id="styper"></div>
     <h3>Per linje (antall turer)</h3>
-    <div class="scroll"><table><thead><tr><th>Linje</th><th class="n">Rød kort</th><th class="n">Rød lang</th><th class="n">Grønn</th><th class="n">Innleid</th><th class="n skjul">Ukjent</th><th class="n">Totalt</th><th class="n">Snitt forsinket</th><th class="n skjul">&gt;3 min</th></tr></thead><tbody id="slinjer"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Linje</th><th class="n">Rød kort</th><th class="n">Rød lang</th><th class="n">Grønn kort</th><th class="n">Grønn lang</th><th class="n">Innleid</th><th class="n skjul">Ukjent</th><th class="n">Totalt</th><th class="n">Snitt forsinket</th><th class="n skjul">&gt;3 min</th></tr></thead><tbody id="slinjer"></tbody></table></div>
     <h3>Når på døgnet</h3><div id="stimer"></div>
     <h3>Per buss</h3>
     <div class="scroll"><table><thead><tr><th class="sort" data-k="nr">Buss</th><th class="sort skjul" data-k="typenavn">Type</th><th class="n sort" data-k="turer">Turer</th><th class="n sort skjul" data-k="dager">Dager</th><th>Linjer</th><th class="sort skjul" data-k="sist">Sist sett</th><th class="n sort" data-k="snitt">Snitt forsinket</th></tr></thead><tbody id="sbusser"></tbody></table></div>
@@ -277,13 +277,14 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 {
 // ---------- Felles ----------
 const PREFIX='OST:ServiceJourney:';
-const TYPER=[['rod-kort','Rød kort'],['rod-lang','Rød lang'],['gronn','Grønn'],['innleid','Innleid/lånt'],['ukjent','Ukjent']];
+const TYPER=[['rod-kort','Rød kort'],['rod-lang','Rød lang'],['gronn-kort','Grønn kort'],['gronn-lang','Grønn lang'],['innleid','Innleid/lånt'],['ukjent','Ukjent']];
 const TYPENAVN=Object.fromEntries(TYPER);
-const FARGE={'rod-kort':'#d7191f','rod-lang':'#8f0f14','gronn':'#2f9e44','innleid':'#7c3aed','ukjent':'#6b7280'};
+const FARGE={'rod-kort':'#d7191f','rod-lang':'#8f0f14','gronn-kort':'#2f9e44','gronn-lang':'#17602a','innleid':'#7c3aed','ukjent':'#6b7280'};
+TYPENAVN.gronn='Grønn';FARGE.gronn='#2f9e44';   // eldre filer før lengdeinndelingen
 const PAL=['#2563eb','#7c3aed','#0d9488','#ea580c','#db2777','#a16207','#4d7c0f','#0891b2','#475569','#9333ea','#0f766e','#b45309'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function busstype(nr){const n=parseInt(nr,10);if(isNaN(n))return nr?'innleid':'ukjent';if(n>=1500&&n<=1579)return 'rod-kort';if(n>=1580&&n<=1603)return 'rod-lang';if(n>=1604)return 'gronn';return 'ukjent'}
+function busstype(nr){const n=parseInt(nr,10);if(isNaN(n))return nr?'innleid':'ukjent';if(n>=1500&&n<=1577)return 'rod-kort';if(n>=1578&&n<=1601)return 'rod-lang';if(n>=1602&&n<=1671)return 'gronn-kort';if(n>=1672&&n<=1715)return 'gronn-lang';return 'ukjent'}
 const erNobina=v=>/_NO\d+$/.test(v||'')||/(^|:)254_/.test(v||'');
 const kortNr=v=>{const m=/_NO(\d+)$/.exec(v||'');if(m)return m[1];const t=(v||'').split(/(?:^|:)254_/).pop();return t.replace(/[^A-Za-z0-9-]/g,'')||v};
 const fmtMin=m=>m==null?'–':(m>0?'+':'')+m+' min';
@@ -575,7 +576,7 @@ async function visLogg(){
 // ---------- Bussprofil ----------
 function busStatus(live){const i=TURINFO[live.id]||{},f=forsinkelseFor(live);return `<span class="status-ute">Ute nå på ${lnr(live.linje)} ${esc(i.til?'mot '+i.til:NAVN[live.linje]||'')} ${fVis(f)} · <a href="#kart" data-fokus="${esc(live.nr)}">Vis på kart</a></span>`}
 function visBussLive(){const nr=bussNr();if(!nr||!$('bute'))return;const live=LIVE.busser.find(b=>b.nr===nr);$('bute').innerHTML=live?busStatus(live):'<span class="mut">Ikke ute akkurat nå</span>'}
-const MODELL={'rod-kort':'BYD elbuss, 12 m','rod-lang':'BYD elbuss, 15 m','gronn':'Scania Interlink LD, biogass','innleid':'Lånt eller innleid buss (ikke vanlig Nobina-nummer)','ukjent':'Ukjent type'};
+const MODELL={'rod-kort':'BYD K9UD elbuss, 12 m','rod-lang':'BYD B15 elbuss, 15 m','gronn-kort':'Scania Interlink LD biogass, 12,6 m · 2 aksler · 47 seter','gronn-lang':'Scania Interlink LD biogass, 14,9 m · 3 aksler · 59 seter','innleid':'Lånt eller innleid buss (ikke vanlig Nobina-nummer)','ukjent':'Ukjent type'};
 const bussNr=()=>(location.hash.match(/^#buss-([A-Za-z0-9-]+)$/)||[])[1];
 async function visBuss(){
   const nr=bussNr();if(!nr)return;const type=busstype(nr);

@@ -29,12 +29,15 @@ def busstype(nr):
         n = int(nr)
     except (TypeError, ValueError):
         return "innleid" if nr else "ukjent"   # lånt/innleid buss uten vanlig Nobina-nummer
-    if 1500 <= n <= 1579:
-        return "rod-kort"
-    if 1580 <= n <= 1603:
-        return "rod-lang"
-    if n >= 1604:
-        return "gronn"
+    # Flåteliste for Nobina Nedre Glomma (busphoto.eu, chassis/VIN): 148 busser levert 2023
+    if 1500 <= n <= 1577:
+        return "rod-kort"      # BYD K9UD, 12 m (1538–1577)
+    if 1578 <= n <= 1601:
+        return "rod-lang"      # BYD B15, 15 m
+    if 1602 <= n <= 1671:
+        return "gronn-kort"    # Scania Interlink LD CNG 4x2, 12,6 m (1602–1620, 1651–1671)
+    if 1672 <= n <= 1715:
+        return "gronn-lang"    # Scania Interlink LD CNG 6x2*4, 14,9 m
     return "ukjent"
 
 
