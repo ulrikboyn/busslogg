@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROT = Path(__file__).resolve().parent
 DATA, WEB = ROT / "data", ROT / "web"
-LINJER = os.environ.get("LINJER", "1,2,4,5,7,8,10,114,115").split(",")
+LINJER = os.environ.get("LINJER", "alle").split(",")   # "alle" = alle Nobina-linjer i dataene
 DAGTYPE = {0: "hverdag", 1: "hverdag", 2: "hverdag", 3: "hverdag", 4: "hverdag", 5: "lordag", 6: "sondag"}
 
 
@@ -95,12 +95,39 @@ def hhmm(iso):
     return iso[11:16] if iso and len(iso) >= 16 else ""
 
 
+def hent_linjenavn():
+    """Henter linjenavn fra Entur (f.eks. '7' -> 'Moum-Ambjørnrød'). Beholder gamle navn ved feil."""
+    import urllib.request
+    sti = WEB / "linjer.json"
+    try:
+        q = json.dumps({"query": '{ lines(codespaceId:"OST"){ lineRef publicCode lineName } }'}).encode()
+        req = urllib.request.Request("https://api.entur.io/realtime/v2/vehicles/graphql", data=q, headers={
+            "Content-Type": "application/json", "ET-Client-Name": "privat-ostfold-busslogger-github"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            linjer = json.loads(r.read())["data"]["lines"]
+        return {l["publicCode"]: l["lineName"] for l in linjer
+                if l.get("publicCode") and (l.get("lineRef") or "").startswith("OST:Line:1_")}
+    except Exception as e:
+        print("Klarte ikke hente linjenavn:", e)
+        return json.loads(sti.read_text(encoding="utf-8")) if sti.exists() else {}
+
+
 def main():
+    global LINJER
     dager_turer = sorted(p.stem for p in DATA.glob("????-??-??.csv"))
     dager_turer = sorted(set(dager_turer) | {p.stem for p in (DATA / "ekstra").glob("????-??-??.csv")})
     dager_arkiv = sorted(p.stem for p in (DATA / "arkiv").glob("????-??-??.csv"))
     i_dag = datetime.now().strftime("%Y-%m-%d")
     endret = 0
+    if LINJER == ["alle"]:
+        funnet = set()
+        for d in dager_arkiv[-14:]:
+            funnet |= {r["linje"] for r in les_csv(DATA / "arkiv" / f"{d}.csv")}
+        for d in dager_turer[-14:]:
+            funnet |= {t["linje"] for t in les_turer(d)}
+        LINJER = sorted(funnet, key=lambda x: (int(x) if x.isdigit() else 9999, x))
+    navn = hent_linjenavn()
+    endret += skriv(WEB / "linjer.json", {l: navn.get(l, "") for l in LINJER})
 
     # ---- arkiv: punktlighet per dag/linje + arkivtider per tur ----
     punkt, arkiv_tur = {}, {}

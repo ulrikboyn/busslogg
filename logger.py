@@ -15,7 +15,8 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
-LINJER = os.environ.get("LINJER", "1,2,4,5,7,8,10,114,115").split(",")
+# "alle" = alle Nobina-busser (alle linjer, også skoleruter). Ellers en kommaseparert liste med linjer.
+LINJER = os.environ.get("LINJER", "alle").split(",")
 VARIGHET = int(os.environ.get("VARIGHET_MIN", "25")) * 60
 INTERVALL = 30
 API_URL = "https://api.entur.io/realtime/v2/vehicles/graphql"
@@ -109,7 +110,11 @@ def hent_info(busser):
 
 def poll():
     alle = gql(Q_VEHICLES)["vehicles"] or []
-    busser = [v for v in alle if (v.get("line") or {}).get("publicCode") in LINJER and v.get("vehicleId") and jkey(v)]
+    if LINJER == ["alle"]:
+        busser = [v for v in alle if re.search(r"_NO\d+$", v.get("vehicleId") or "") and jkey(v)
+                  and (v.get("line") or {}).get("publicCode")]
+    else:
+        busser = [v for v in alle if (v.get("line") or {}).get("publicCode") in LINJER and v.get("vehicleId") and jkey(v)]
     hent_info(busser)
     na = datetime.now().astimezone().isoformat(timespec="seconds")
     for v in busser:

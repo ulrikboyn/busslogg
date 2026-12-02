@@ -25,6 +25,7 @@ h2{margin:0 0 12px;font-size:20px}h3{font-size:16px;margin:20px 0 8px}
 .rod-kort{background:var(--rod)}.rod-lang{background:var(--rodl)}.gronn{background:var(--gronn)}.ukjent{background:var(--ukj)}
 .teller{display:flex;gap:6px;flex-wrap:wrap}.teller .chip{min-width:0;font-size:12px}
 .lkort h2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;margin-bottom:6px}
+.lkort h2 small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
 .buss{display:grid;grid-template-columns:70px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .merke{border-radius:8px;color:#fff;font-weight:800;text-align:center;padding:6px 0;font-size:17px;line-height:1.1}
 .merke small{display:block;font-size:10px;font-weight:600;opacity:.9}
@@ -81,13 +82,14 @@ th.sort{cursor:pointer;text-decoration:underline dotted}
 <div id="feilboks"></div>
 
 <section id="s-live">
+  <div class="verktoy"><select id="lgruppe"><option value="">Alle linjer</option><option value="by">Bylinjer</option><option value="region">Regionale linjer</option><option value="skole">Skoleruter</option></select><span class="mut" id="lsummer"></span></div>
   <div class="rutenett" id="live"></div>
 </section>
 
 <section id="s-kart">
   <div class="filtre" id="kfilter"></div>
   <div id="kart"></div>
-  <p class="mut">Posisjonene oppdateres hvert 20. sekund. Klikk på en buss for detaljer.</p>
+  <p class="mut">Posisjonene oppdateres hvert 20. sekund. Trykk på en gruppe for å skjule den, og på en buss for detaljer.</p>
 </section>
 
 <section id="s-avganger">
@@ -128,7 +130,7 @@ th.sort{cursor:pointer;text-decoration:underline dotted}
 <section id="s-punkt">
   <div class="kort">
     <div class="verktoy"><select id="pperiode"><option value="7">Siste 7 dager</option><option value="30" selected>Siste 30 dager</option><option value="62">Siste 62 dager</option></select>
-      <label><input type="checkbox" id="palle"> Alle Nobina-linjer</label></div>
+      <select id="palle"><option value="">Alle linjer</option><option value="by">Bylinjer</option><option value="region">Regionale linjer</option><option value="skole">Skoleruter</option></select></div>
     <div class="mut" id="pinfo"></div>
     <div class="scroll"><table><thead><tr><th>Linje</th><th class="n">Turer</th><th class="n">Innstilt</th><th class="n skjul">Snitt avgang</th><th class="n">Snitt ankomst</th><th class="n">&gt;3 min</th></tr></thead><tbody id="ptabell"></tbody></table></div>
     <p class="mut">Fra Enturs arkiv over alle Nobina-turer, også de vi ikke har bussnummer på. Oppdateres hver morgen.</p>
@@ -164,8 +166,11 @@ const dagtypeFor=ds=>{const g=new Date(ds+'T12:00:00').getDay();return g===0?'so
 const teller=list=>TYPER.map(([k,n])=>{const c=list.filter(t=>t===k).length;return c?`<span class="chip ${k}">${c} ${n}</span>`:''}).join('');
 const sortLinje=(a,b)=>(parseInt(a)||999)-(parseInt(b)||999)||String(a).localeCompare(b);
 const minutter=iso=>{const d=new Date(iso);return d.getHours()*60+d.getMinutes()};
-let LINJER=['1','2','4','5','7','8','10','114','115'], INDEKS=null;
+let LINJER=['1','2','4','5','7','8','10','114','115'], INDEKS=null, NAVN={};
 const linjeFarge=l=>PAL[Math.max(0,LINJER.indexOf(l))%PAL.length];
+const gruppe=l=>{const n=NAVN[l];if(n?/skole|vgs/i.test(n):(+l>=150&&+l<200))return 'skole';return +l<100?'by':'region'};
+const GRUPPENAVN={by:'Bylinjer',region:'Regionale linjer',skole:'Skoleruter'};
+const linjeTittel=l=>NAVN[l]?`Linje ${l} – ${NAVN[l]}`:`Linje ${l}`;
 const cache={};
 async function hentJson(url,maksAlder=120000){
   const n=Date.now(),c=cache[url];if(c&&n-c.t<maksAlder)return c.v;
@@ -221,9 +226,8 @@ const AVG={};
 async function avgangerFor(l){if(!AVG[l])AVG[l]=await hentJson(`web/avganger/${l}.json`,600000);return AVG[l]}
 let TURINFO={};
 async function lagTurinfo(){
-  await Promise.all(LINJER.map(l=>avgangerFor(l).catch(()=>null)));
   const ti={};
-  for(const l of LINJER){const a=AVG[l];if(!a)continue;for(const dt of['hverdag','lordag','sondag'])for(const x of a[dt])ti[x.id]={avgang:x.avgang,til:x.til,fra:x.fra,linje:l}}
+  for(const l of Object.keys(AVG)){const a=AVG[l];if(!a)continue;for(const dt of['hverdag','lordag','sondag'])for(const x of a[dt])ti[x.id]={avgang:x.avgang,til:x.til,fra:x.fra,linje:l}}
   try{const d=await dagFil(iDag());for(const t of d.turer){const[id,,linje,avgang,fra,til]=t;ti[id]={...(ti[id]||{}),avgang:avgang||ti[id]?.avgang,til:til||ti[id]?.til,fra:fra||ti[id]?.fra,linje}}}catch(e){}
   TURINFO=ti}
 const DAG={};
@@ -231,10 +235,14 @@ async function dagFil(d){const alder=d===iDag()?120000:3600000;return hentJson(`
 
 // ---------- Live ----------
 async function visLive(){
-  const busser=LIVE.busser.filter(b=>LINJER.includes(b.linje));
-  $('live').innerHTML=LINJER.map(l=>{
+  const g=$('lgruppe').value;
+  const busser=LIVE.busser.filter(b=>!g||gruppe(b.linje)===g);
+  const aktive=[...new Set(busser.map(b=>b.linje))].sort(sortLinje);
+  $('lsummer').textContent=`${busser.length} busser på ${aktive.length} linjer`;
+  if(!aktive.length){$('live').innerHTML='<div class="tom">Ingen busser ute akkurat nå</div>';return}
+  $('live').innerHTML=aktive.map(l=>{
     const bl=busser.filter(b=>b.linje===l).map(b=>({...b,info:TURINFO[b.id]||{},f:forsinkelseFor(b)})).sort((a,b)=>(a.info.avgang||'').localeCompare(b.info.avgang||''));
-    return `<div class="kort lkort"><h2>Linje ${esc(l)} <span class="teller">${teller(bl.map(b=>b.type))}</span></h2>`+
+    return `<div class="kort lkort"><h2><span>Linje ${esc(l)}${NAVN[l]?`<small>${esc(NAVN[l])}</small>`:''}</span> <span class="teller">${teller(bl.map(b=>b.type))}</span></h2>`+
       (bl.length?bl.map(b=>`<div class="buss"><div class="merke ${b.type}">${esc(b.nr)}<small>${esc(TYPENAVN[b.type])}</small></div>
         <div><div class="til">${esc(b.info.til||'–')}</div><div class="mut">Avgang ${esc(b.info.avgang||'–')}${b.info.fra?' fra '+esc(b.info.fra):''}</div></div>
         <div class="${b.f>2?'sent':'ok'}">${b.f==null?'':b.f>0?'+'+b.f+' min':b.f<0?b.f+' min':'i rute'}</div></div>`).join(''):'<div class="tom">Ingen busser ute akkurat nå</div>')+'</div>'}).join('')}
@@ -246,19 +254,20 @@ function lagKart(){
   kart=L.map('kart',{zoomControl:true}).setView([59.235,11.0],12);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap-bidragsytere'}).addTo(kart);
   lag=L.layerGroup().addTo(kart);
-  $('kfilter').innerHTML=LINJER.map(l=>`<button data-l="${esc(l)}" style="border-color:${linjeFarge(l)}">Linje ${esc(l)}</button>`).join('');
-  $('kfilter').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const l=b.dataset.l;skjulte.has(l)?skjulte.delete(l):skjulte.add(l);b.classList.toggle('av');visKart()}))}
+  $('kfilter').innerHTML=Object.entries(GRUPPENAVN).map(([k,n])=>`<button data-g="${k}">${n}</button>`).join('');
+  $('kfilter').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const g=b.dataset.g;skjulte.has(g)?skjulte.delete(g):skjulte.add(g);b.classList.toggle('av');visKart()}))}
 function visKart(){
   if(!kart){lagKart();if(!kart)return}
   setTimeout(()=>kart.invalidateSize(),50);
   lag.clearLayers();
-  for(const b of LIVE.busser){if(!LINJER.includes(b.linje)||skjulte.has(b.linje)||b.lat==null)continue;
+  for(const b of LIVE.busser){if(skjulte.has(gruppe(b.linje))||b.lat==null)continue;
     const info=TURINFO[b.id]||{},f=forsinkelseFor(b);
     const ikon=L.divIcon({className:'',html:`<div class="mk"><b style="background:${FARGE[b.type]}">${esc(b.nr)}</b><i style="border:1.5px solid ${linjeFarge(b.linje)}">${esc(b.linje)}</i></div>`,iconSize:[0,0]});
-    L.marker([b.lat,b.lon],{icon:ikon}).bindPopup(`<b>${esc(b.nr)}</b> · ${esc(TYPENAVN[b.type])}<br>Linje ${esc(b.linje)} → ${esc(info.til||'?')}<br>Avgang ${esc(info.avgang||'–')} · ${esc(fmtMin(f))}<br><span style="color:#888">Posisjon ${new Date(b.ts*1000).toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span>`).addTo(lag)}}
+    L.marker([b.lat,b.lon],{icon:ikon}).bindPopup(`<b>${esc(b.nr)}</b> · ${esc(TYPENAVN[b.type])}<br>${esc(linjeTittel(b.linje))}<br>→ ${esc(info.til||'?')}<br>Avgang ${esc(info.avgang||'–')} · ${esc(fmtMin(f))}<br><span style="color:#888">Posisjon ${new Date(b.ts*1000).toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span>`).addTo(lag)}}
 
 // ---------- Avganger og gjetning ----------
-function fyllLinjevalg(sel,medAlle){sel.innerHTML=(medAlle?'<option value="">Alle linjer</option>':'')+LINJER.map(l=>`<option value="${esc(l)}">Linje ${esc(l)}</option>`).join('')}
+function fyllLinjevalg(sel,medAlle){sel.innerHTML=(medAlle?'<option value="">Alle linjer</option>':'')+Object.entries(GRUPPENAVN).map(([g,n])=>{
+  const l=LINJER.filter(x=>gruppe(x)===g);return l.length?`<optgroup label="${n}">${l.map(x=>`<option value="${esc(x)}">${esc(linjeTittel(x))}</option>`).join('')}</optgroup>`:''}).join('')}
 let avgData=null;
 async function visAvganger(){
   const l=$('alinje').value,dt=$('adagtype').value;
@@ -305,7 +314,8 @@ let omlopBusser=[];
 async function visOmlop(){
   const d=$('odato').value;let data;
   try{data=await dagFil(d)}catch(e){$('ogantt').innerHTML='<div class="tom" style="padding:12px">Ingen data for denne dagen</div>';return}
-  $('oforkl').innerHTML=LINJER.map(l=>`<span><i style="background:${linjeFarge(l)}"></i>Linje ${esc(l)}</span>`).join('')+'<span class="mut">Lys blokk = omtrentlig tid</span>';
+  const dagLinjer=[...new Set(data.turer.map(t=>t[2]))].sort(sortLinje);
+  $('oforkl').innerHTML=dagLinjer.map(l=>`<span><i style="background:${linjeFarge(l)}"></i>${esc(l)}</span>`).join('')+'<span class="mut">Lys blokk = omtrentlig tid</span>';
   const per={};
   for(const[id,nr,linje,avgang,fra,til,forst,sist,fs,]of data.turer){
     const a=data.arkiv[id];let start=a?a[2]:null,omtr=false;
@@ -365,9 +375,9 @@ async function visPunkt(){
   const n=+$('pperiode').value,fra=dagStr(new Date(Date.now()-n*864e5)),dager=Object.keys(p.dager).filter(d=>d>=fra).sort();
   const sum={};for(const d of dager)for(const[l,v]of Object.entries(p.dager[d])){const s=sum[l]=sum[l]||[0,0,0,0,0,0,0];v.forEach((x,i)=>s[i]+=x)}
   $('pinfo').textContent=dager.length?`${dager.length} dager med arkivdata (${dager[0]} – ${dager[dager.length-1]})`:'Ingen arkivdata i perioden';
-  const alle=$('palle').checked;
-  $('ptabell').innerHTML=Object.keys(sum).filter(l=>alle||LINJER.includes(l)).sort((a,b)=>(LINJER.includes(b)-LINJER.includes(a))||sortLinje(a,b)).map(l=>{const s=sum[l];
-    return `<tr><td><b>${esc(l)}</b>${LINJER.includes(l)?'':' <span class="mut">(ikke fulgt)</span>'}</td><td class="n">${s[0]}</td><td class="n">${s[1]||''}</td><td class="n skjul">${s[3]?fmtMin(Math.round(s[2]/s[3]/6)/10):'–'}</td><td class="n">${s[5]?fmtMin(Math.round(s[4]/s[5]/6)/10):'–'}</td><td class="n">${s[5]?Math.round(100*s[6]/s[5])+' %':'–'}</td></tr>`}).join('')}
+  const g=$('palle').value;
+  $('ptabell').innerHTML=Object.keys(sum).filter(l=>!g||gruppe(l)===g).sort(sortLinje).map(l=>{const s=sum[l];
+    return `<tr><td><b>${esc(l)}</b> <span class="mut skjul">${esc(NAVN[l]||'')}</span></td><td class="n">${s[0]}</td><td class="n">${s[1]||''}</td><td class="n skjul">${s[3]?fmtMin(Math.round(s[2]/s[3]/6)/10):'–'}</td><td class="n">${s[5]?fmtMin(Math.round(s[4]/s[5]/6)/10):'–'}</td><td class="n">${s[5]?Math.round(100*s[6]/s[5])+' %':'–'}</td></tr>`}).join('')}
 
 // ---------- Logg ----------
 async function visLogg(){
@@ -386,11 +396,14 @@ function bytt(){const a=aktiv();document.querySelectorAll('section').forEach(s=>
 window.addEventListener('hashchange',bytt);
 async function oppdaterLive(){
   try{await hentLive();visFeil('');
-    $('status').textContent=`Live ${LIVE.tid.toLocaleTimeString('no-NO')} · ${LIVE.busser.filter(b=>LINJER.includes(b.linje)).length} busser ute`;
+    const mangler=[...new Set(LIVE.busser.map(b=>b.linje))].filter(l=>!AVG[l]);
+    if(mangler.length){await Promise.all(mangler.map(l=>avgangerFor(l).catch(()=>{AVG[l]={hverdag:[],lordag:[],sondag:[]}})));await lagTurinfo().catch(()=>{})}
+    $('status').textContent=`Live ${LIVE.tid.toLocaleTimeString('no-NO')} · ${LIVE.busser.length} Nobina-busser ute`;
     const a=aktiv();if(a==='live'||a==='kart'||a==='avganger')Promise.resolve().then(()=>VIS[a]()).catch(()=>{})}
   catch(e){$('status').textContent='Får ikke kontakt med Entur – prøver igjen';}}
 (async()=>{
   try{INDEKS=await hentJson('web/indeks.json',300000);LINJER=INDEKS.linjer||LINJER}catch(e){}
+  try{NAVN=await hentJson('web/linjer.json',3600000)}catch(e){}
   fyllLinjevalg($('alinje'));fyllLinjevalg($('llinje'),true);
   $('adagtype').value=dagtypeFor(iDag());
   const dager=[...new Set([...(INDEKS?.dager||[]),iDag()])].sort().reverse();
@@ -400,6 +413,7 @@ async function oppdaterLive(){
   $('odato').addEventListener('change',visOmlop);$('speriode').addEventListener('change',visStat);
   $('pperiode').addEventListener('change',visPunkt);$('palle').addEventListener('change',visPunkt);
   $('ldato').addEventListener('change',visLogg);$('llinje').addEventListener('change',visLogg);
+  $('lgruppe').addEventListener('change',visLive);
   await lagTurinfo().catch(()=>{});
   bytt();await oppdaterLive();
   setInterval(()=>{if(!document.hidden)oppdaterLive()},20000);
