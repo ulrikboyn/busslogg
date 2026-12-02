@@ -23,7 +23,7 @@ jobs:
         env:
           TZ: Europe/Oslo
           VARIGHET_MIN: "25"
-        run: python3 logger.py
+        run: python3 -u logger.py
 
       - name: Lagre data
         run: |
@@ -34,6 +34,9 @@ jobs:
             echo "Ingen nye data"
           else
             git commit -q -m "Bussdata $(TZ=Europe/Oslo date '+%Y-%m-%d %H:%M')"
-            git pull -q --rebase
-            git push -q
+            for i in 1 2 3 4 5; do
+              git pull -q --rebase && git push -q && exit 0
+              sleep $((i * 10))
+            done
+            exit 1
           fi
