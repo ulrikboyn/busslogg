@@ -12,7 +12,7 @@ import os
 import re
 import time
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 # "alle" = alle Nobina-busser (alle linjer, også skoleruter). Ellers en kommaseparert liste med linjer.
@@ -23,7 +23,9 @@ API_URL = "https://api.entur.io/realtime/v2/vehicles/graphql"
 CLIENT_NAME = "privat-ostfold-busslogger-github"
 DATA = Path(__file__).resolve().parent / "data"
 FELT = ["journey_key", "buss_nr", "dato", "linje", "avgang", "fra", "til",
-        "forste_sett", "sist_sett", "siste_forsinkelse", "maks_forsinkelse", "ant_obs"]
+        "forste_sett", "sist_sett", "siste_forsinkelse", "maks_forsinkelse", "ant_obs", "ankomst"]
+FERDIG_MARGIN = 20 * 60   # sekunder etter (planlagt ankomst + forsinkelse) før en tur regnes som ferdig
+MAKS_FORSINKELSE = 45 * 60   # en fastlåst buss kan melde absurde forsinkelser; regn maks 45 min
 
 Q_VEHICLES = """{ vehicles(codespaceId: "OST", maxDataAge: "PT10M") {
   vehicleId line { publicCode } serviceJourney { id date }
@@ -31,7 +33,7 @@ Q_VEHICLES = """{ vehicles(codespaceId: "OST", maxDataAge: "PT10M") {
 } }"""
 Q_TIMETABLES = """query($sj: [ServiceJourneyIdAndDate]) {
   timetables(serviceJourneyIdAndDates: $sj) {
-    serviceJourney { id date } calls { order aimedDepartureTime stopPoint { name } }
+    serviceJourney { id date } calls { order aimedDepartureTime aimedArrivalTime stopPoint { name } }
   }
 }"""
 
@@ -70,6 +72,24 @@ def hhmm(iso):
         return ""
 
 
+def ankomst_tid(dato, avgang, ankomst):
+    """Planlagt ankomst (HH:MM) som datetime. Turer over midnatt havner på neste dag."""
+    try:
+        t = datetime.fromisoformat(f"{dato}T{ankomst}:00").astimezone()
+    except ValueError:
+        return None
+    if avgang and ankomst < avgang:
+        t += timedelta(days=1)
+    return t
+
+
+def parse_tid(iso):
+    try:
+        return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone()
+    except (AttributeError, ValueError):
+        return None
+
+
 def jkey(v):
     sj = v.get("serviceJourney") or {}
     if sj.get("id"):
@@ -79,7 +99,7 @@ def jkey(v):
 
 dager = {}        # dato -> {(journey_key, buss_nr): rad}
 endret = set()
-info = {}         # journey_key -> (avgang, fra)
+info = {}         # journey_key -> (avgang, fra, planlagt ankomst som datetime eller None)
 forsokt = {}
 
 
@@ -91,8 +111,9 @@ def dag(dato):
             with f.open(encoding="utf-8") as fh:
                 for r in csv.DictReader(fh):
                     rader[(r["journey_key"], r["buss_nr"])] = r
-                    if r.get("avgang"):
-                        info.setdefault(r["journey_key"], (r["avgang"], r.get("fra", "")))
+                    if r.get("avgang") and r.get("ankomst"):
+                        info.setdefault(r["journey_key"], (r["avgang"], r.get("fra", ""),
+                                                           ankomst_tid(dato, r["avgang"], r["ankomst"])))
         dager[dato] = rader
     return dager[dato]
 
@@ -114,7 +135,8 @@ def hent_info(busser):
             s = t.get("serviceJourney") or {}
             if calls and s.get("id"):
                 info[f"{s['id']}|{s.get('date') or ''}"] = (
-                    hhmm(calls[0].get("aimedDepartureTime")), (calls[0].get("stopPoint") or {}).get("name") or "")
+                    hhmm(calls[0].get("aimedDepartureTime")), (calls[0].get("stopPoint") or {}).get("name") or "",
+                    parse_tid(calls[-1].get("aimedArrivalTime") or calls[-1].get("aimedDepartureTime")))
     except Exception as e:
         print("Avgangstider feilet:", e)
 
@@ -127,20 +149,31 @@ def poll():
     else:
         busser = [v for v in alle if (v.get("line") or {}).get("publicCode") in LINJER and v.get("vehicleId") and jkey(v)]
     hent_info(busser)
-    na = datetime.now().astimezone().isoformat(timespec="seconds")
+    naa = datetime.now().astimezone()
+    na = naa.isoformat(timespec="seconds")
+    ferdige = 0
     for v in busser:
         k, nr = jkey(v), kort_nr(v["vehicleId"])
         dato = (v.get("serviceJourney") or {}).get("date") or \
                (v.get("datedServiceJourney") or {}).get("operatingDay") or na[:10]
         fd = round(v.get("delay") or 0)
-        avg, fra = info.get(k, ("", ""))
+        avg, fra, ank = info.get(k, ("", "", None))
+        # Bussen kan bli hengende på en gammel tur etter at den er ferdig. Da oppdaterer vi ikke turen.
+        ank_txt = ank.strftime("%H:%M") if ank else ""
+        if ank and naa > ank + timedelta(seconds=min(max(fd, 0), MAKS_FORSINKELSE) + FERDIG_MARGIN):
+            ferdige += 1
+            gammel = dag(dato).get((k, nr))
+            if gammel is not None and not gammel.get("ankomst"):
+                gammel["ankomst"] = ank_txt
+                endret.add(dato)
+            continue
         rader = dag(dato)
         r = rader.get((k, nr))
         if r is None:
             rader[(k, nr)] = {"journey_key": k, "buss_nr": nr, "dato": dato, "linje": v["line"]["publicCode"],
                               "avgang": avg, "fra": fra, "til": v.get("destinationName") or "",
                               "forste_sett": na, "sist_sett": na, "siste_forsinkelse": fd,
-                              "maks_forsinkelse": fd, "ant_obs": 1}
+                              "maks_forsinkelse": fd, "ant_obs": 1, "ankomst": ank_txt}
         else:
             r["sist_sett"] = na
             r["siste_forsinkelse"] = fd
@@ -148,8 +181,12 @@ def poll():
             r["ant_obs"] = int(r.get("ant_obs") or 0) + 1
             if not r.get("avgang") and avg:
                 r["avgang"], r["fra"] = avg, fra
+            if not r.get("ankomst") and ank_txt:
+                r["ankomst"] = ank_txt
         endret.add(dato)
-    return len(busser)
+    if ferdige:
+        print(f"  {ferdige} busser hang igjen på ferdige turer og ble hoppet over")
+    return len(busser) - ferdige
 
 
 def lagre():

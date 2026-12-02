@@ -95,6 +95,26 @@ def hhmm(iso):
     return iso[11:16] if iso and len(iso) >= 16 else ""
 
 
+def avgrens_sist(t):
+    """Busser kan henge igjen på en gammel tur i sanntidsdataene. Kutt «sist sett» til
+    planlagt ankomst + forsinkelse når den ligger urimelig langt etter."""
+    sist = t["sist_sett"][:19]
+    ank, avg = t.get("ankomst") or "", t.get("avgang") or ""
+    if not ank:
+        return sist
+    try:
+        a = datetime.fromisoformat(f"{t['forste_sett'][:10]}T{ank}:00")
+        if avg and ank < avg and t["forste_sett"][11:16] >= avg:
+            a += timedelta(days=1)
+        f = min(max(0, tall(t.get("siste_forsinkelse")) or 0), 45 * 60)
+        grense = a + timedelta(seconds=f + 20 * 60)
+        if datetime.fromisoformat(sist) > grense:
+            return (a + timedelta(seconds=f)).isoformat()[:19]
+    except ValueError:
+        pass
+    return sist
+
+
 def hent_linjenavn():
     """Henter linjenavn fra Entur (f.eks. '7' -> 'Moum-Ambjørnrød'). Beholder gamle navn ved feil."""
     import urllib.request
@@ -148,6 +168,7 @@ def main():
                 arkiv_tur[r["journey_key"]] = {
                     "dato": d, "linje": r["linje"], "avgang": hhmm(r["avgang_plan"]),
                     "start": r["start"], "slutt": r["slutt"], "ank": tall(r["ankomst_forsinkelse"]),
+                    "ank_plan": hhmm(r["ankomst_plan"]),
                     "maks": tall(r["maks_forsinkelse"]), "innstilt": r["innstilt"] == "1"}
         punkt[d] = dict(pr)
     endret += skriv(WEB / "punkt.json", {"dager": punkt})
@@ -162,10 +183,11 @@ def main():
         for t in turer:
             a = ark.get(t["journey_key"], {})
             rader.append([kort(t["journey_key"]), t["buss_nr"], t["linje"], a.get("avgang") or t.get("avgang") or "",
-                          t.get("fra") or "", t.get("til") or "", t["forste_sett"][:19], t["sist_sett"][:19],
-                          tall(t["siste_forsinkelse"]), tall(t["maks_forsinkelse"])])
+                          t.get("fra") or "", t.get("til") or "", t["forste_sett"][:19], avgrens_sist(t),
+                          tall(t["siste_forsinkelse"]), tall(t["maks_forsinkelse"]),
+                          a.get("ank_plan") or t.get("ankomst") or ""])
         arkiv_kort = {kort(k): [v["linje"], v["avgang"], v["start"][:19], v["slutt"][:19], v["ank"], v["maks"],
-                                int(v["innstilt"])] for k, v in ark.items()}
+                                int(v["innstilt"]), v.get("ank_plan") or ""] for k, v in ark.items()}
         if rader or arkiv_kort:
             endret += skriv(WEB / "dag" / f"{d}.json", {"dato": d, "turer": rader, "arkiv": arkiv_kort})
 

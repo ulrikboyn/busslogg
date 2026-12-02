@@ -44,7 +44,7 @@ def main(vare, data):
         mal = data / f.name
         felt_a, a = les(mal)
         felt_b, b = les(f)
-        felt = felt_a or felt_b
+        felt = list(felt_a) + [x for x in felt_b if x not in felt_a]   # nye kolonner (f.eks. ankomst) beholdes
         for k, r in b.items():
             a[k] = flett_rad(a[k], r) if k in a else r
         rader = sorted(a.values(), key=lambda r: (
