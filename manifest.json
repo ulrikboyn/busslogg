@@ -1,0 +1,16 @@
+{
+  "name": "Nobina-busser i Østfold",
+  "short_name": "Busslogg",
+  "description": "Live-posisjoner, omløp, statistikk og punktlighet for Nobina-bussene i Fredrikstad og Sarpsborg.",
+  "lang": "no",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121418",
+  "theme_color": "#d7191f",
+  "icons": [
+    {"src": "ikon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "ikon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
