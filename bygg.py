@@ -281,13 +281,17 @@ def bygg_idag(alle_turer, arkiv_tur, dager_avvik, i_dag):
     best = None
     for t in turer:
         a = arkiv_tur.get(t["journey_key"])
-        f = a["maks"] if a and a.get("maks") is not None else tall(t.get("maks_forsinkelse"))
+        if a and a.get("maks") is not None:
+            f = a["maks"]
+        else:   # sanntid kan gi enkeltstående hopp – maks godtas bare litt over siste observerte forsinkelse
+            siste, maks = tall(t.get("siste_forsinkelse")), tall(t.get("maks_forsinkelse"))
+            f = None if siste is None else max(siste, min(maks if maks is not None else siste, siste + 600))
         if f is not None and f <= 3600 and (best is None or f > best[0]):
             best = (f, t)
     if best and best[0] >= 300:
         t = best[1]
         P.append({"type": "forsinket", "ikon": "⏱", "tekst": f"Mest forsinket: linje {t['linje']} kl. {t.get('avgang') or '?'}"
-                  + (f" mot {t['til']}" if t.get('til') else "") + f", opptil {round(best[0] / 60)} min",
+                  + (f" mot {t['til']}" if t.get('til') else "") + f", {round(best[0] / 60)} min forsinket",
                   "buss": t["buss_nr"], "linje": t["linje"]})
 
     # flest turer i dag + rekord
@@ -774,7 +778,8 @@ def main():
     endret += skriv(WEB / "uke.json", bygg_uke(arkiv_tur, alle_turer, dager_avvik, i_dag))
     endret += skriv(WEB / "indeks.json", {
         "linjer": LINJER, "dager_turer": dager_turer, "dager_arkiv": dager_arkiv,
-        "dager": sorted(p.stem for p in (WEB / "dag").glob("*.json"))})
+        # dager etter i dag (SIRI-ET melder innstillinger for i morgen) vises ikke i datovelgerne
+        "dager": sorted(p.stem for p in (WEB / "dag").glob("*.json") if p.stem <= i_dag)})
     print(f"bygg.py: {endret} filer oppdatert")
 
 
