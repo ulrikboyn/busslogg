@@ -17,8 +17,9 @@ for i in 1 2 3 4 5 6; do
   git fetch -q origin main && git reset -q --hard origin/main || { sleep $((i * 5)); continue; }
   # Dagsfiler i data/ flettes; andre filer (f.eks. data/arkiv/) kopieres som de er
   if ls "$TMP"/data/*.csv >/dev/null 2>&1; then python3 flett.py "$TMP/data" data; fi
+  if ls "$TMP"/data/avvik/*.csv >/dev/null 2>&1; then python3 flett.py "$TMP/data/avvik" data/avvik journey_key; fi
   if [ -d "$TMP/data" ]; then
-    ( cd "$TMP" && find data -mindepth 2 -type f ) | while read -r f; do mkdir -p "$(dirname "$f")"; cp "$TMP/$f" "$f"; done
+    ( cd "$TMP" && find data -mindepth 2 -type f -not -path 'data/avvik/*' ) | while read -r f; do mkdir -p "$(dirname "$f")"; cp "$TMP/$f" "$f"; done
   fi
   python3 bygg.py || echo "::warning::bygg.py feilet – lagrer data uten å oppdatere nettsiden"
   git add data web

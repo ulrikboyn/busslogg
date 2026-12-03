@@ -15,6 +15,8 @@ import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import avvik   # innstilte/delvis innstilte/ekstra turer fra SIRI-ET
+
 # "alle" = alle Nobina-busser (alle linjer, også skoleruter). Ellers en kommaseparert liste med linjer.
 LINJER = os.environ.get("LINJER", "alle").split(",")
 VARIGHET = int(os.environ.get("VARIGHET_MIN", "25")) * 60
@@ -26,6 +28,7 @@ FELT = ["journey_key", "buss_nr", "dato", "linje", "avgang", "fra", "til",
         "forste_sett", "sist_sett", "siste_forsinkelse", "maks_forsinkelse", "ant_obs", "ankomst"]
 FERDIG_MARGIN = 20 * 60   # sekunder etter (planlagt ankomst + forsinkelse) før en tur regnes som ferdig
 MAKS_FORSINKELSE = 45 * 60   # en fastlåst buss kan melde absurde forsinkelser; regn maks 45 min
+MAKS_TURTID = int(2.5 * 3600)  # uten kjent ankomst: en tur regnes som ferdig 2,5 t etter avgang (+ forsinkelse)
 
 Q_VEHICLES = """{ vehicles(codespaceId: "OST", maxDataAge: "PT10M") {
   vehicleId line { publicCode } serviceJourney { id date }
@@ -38,15 +41,15 @@ Q_TIMETABLES = """query($sj: [ServiceJourneyIdAndDate]) {
 }"""
 
 
-def gql(query, variables=None):
+def gql(query, variables=None, delvis=False):
     body = json.dumps({"query": query, "variables": variables or {}}).encode()
     req = urllib.request.Request(API_URL, data=body, headers={
         "Content-Type": "application/json", "ET-Client-Name": CLIENT_NAME})
     with urllib.request.urlopen(req, timeout=30) as r:
         data = json.loads(r.read())
-    if data.get("errors"):
+    if data.get("errors") and not (delvis and data.get("data")):
         raise RuntimeError(data["errors"])
-    return data["data"]
+    return data["data"] or {}
 
 
 NOBINA = re.compile(r"(^|:)254_")   # Nobina sin operatørkode i kjøretøy-ID-en
@@ -81,6 +84,15 @@ def ankomst_tid(dato, avgang, ankomst):
     if avgang and ankomst < avgang:
         t += timedelta(days=1)
     return t
+
+
+def avgang_tid(dato, avgang):
+    """Avgang (HH:MM) på driftsdøgnet som datetime. Avganger før 04:00 hører til natten etter."""
+    try:
+        t = datetime.fromisoformat(f"{dato}T{avgang}:00").astimezone()
+    except ValueError:
+        return None
+    return t + timedelta(days=1) if avgang < "04:00" else t
 
 
 def parse_tid(iso):
@@ -127,18 +139,30 @@ def hent_info(busser):
             continue
         forsokt[k] = forsokt.get(k, 0) + 1
         sj.append({"id": s["id"], **({"date": s["date"]} if s.get("date") else {})})
-    if not sj:
-        return
+    for i in range(0, len(sj), 25):
+        hent_tabeller(sj[i:i + 25])
+
+
+def hent_tabeller(sj):
+    """Henter rutetider for en pulje turer. Feiler puljen, prøves turene én og én,
+    så én problematisk tur ikke stopper resten."""
+    datoer = {x["id"]: x.get("date", "") for x in sj}
     try:
-        for t in gql(Q_TIMETABLES, {"sj": sj}).get("timetables") or []:
-            calls = sorted(t.get("calls") or [], key=lambda c: c.get("order") or 0)
-            s = t.get("serviceJourney") or {}
-            if calls and s.get("id"):
-                info[f"{s['id']}|{s.get('date') or ''}"] = (
-                    hhmm(calls[0].get("aimedDepartureTime")), (calls[0].get("stopPoint") or {}).get("name") or "",
-                    parse_tid(calls[-1].get("aimedArrivalTime") or calls[-1].get("aimedDepartureTime")))
+        svar = gql(Q_TIMETABLES, {"sj": sj}, delvis=True).get("timetables") or []
     except Exception as e:
-        print("Avgangstider feilet:", e)
+        if len(sj) > 1:
+            for x in sj:
+                hent_tabeller([x])
+        else:
+            print("Avgangstider feilet for", sj[0].get("id"), e)
+        return
+    for t in svar:
+        calls = sorted(t.get("calls") or [], key=lambda c: c.get("order") or 0)
+        s = t.get("serviceJourney") or {}
+        if calls and s.get("id"):
+            info[f"{s['id']}|{s.get('date') or datoer.get(s['id'], '')}"] = (
+                hhmm(calls[0].get("aimedDepartureTime")), (calls[0].get("stopPoint") or {}).get("name") or "",
+                parse_tid(calls[-1].get("aimedArrivalTime") or calls[-1].get("aimedDepartureTime")))
 
 
 def poll():
@@ -158,9 +182,14 @@ def poll():
                (v.get("datedServiceJourney") or {}).get("operatingDay") or na[:10]
         fd = round(v.get("delay") or 0)
         avg, fra, ank = info.get(k, ("", "", None))
+        tidligere = dag(dato).get((k, nr)) or {}
+        avg_kjent = avg or tidligere.get("avgang") or ""
         # Bussen kan bli hengende på en gammel tur etter at den er ferdig. Da oppdaterer vi ikke turen.
         ank_txt = ank.strftime("%H:%M") if ank else ""
-        if ank and naa > ank + timedelta(seconds=min(max(fd, 0), MAKS_FORSINKELSE) + FERDIG_MARGIN):
+        slakk = timedelta(seconds=min(max(fd, 0), MAKS_FORSINKELSE))
+        a_tid = None if ank or not avg_kjent else avgang_tid(dato, avg_kjent)
+        if (ank and naa > ank + slakk + timedelta(seconds=FERDIG_MARGIN)) or \
+           (a_tid and naa > a_tid + slakk + timedelta(seconds=MAKS_TURTID)):
             ferdige += 1
             gammel = dag(dato).get((k, nr))
             if gammel is not None and not gammel.get("ankomst"):
@@ -205,6 +234,7 @@ def lagre():
 
 def main():
     slutt = time.time() + VARIGHET
+    runde = 0
     while True:
         try:
             n = poll()
@@ -212,6 +242,14 @@ def main():
             print(f"{datetime.now():%H:%M:%S} {n} busser")
         except Exception as e:
             print(f"{datetime.now():%H:%M:%S} feil: {e}")
+        if runde % 4 == 0:            # avvik (innstilte turer) fra SIRI-ET hvert 2. minutt
+            try:
+                n = avvik.hent()
+                avvik.lagre()
+                print(f"{datetime.now():%H:%M:%S} avvik: {n} nå · {avvik.oppsummering()}")
+            except Exception as e:
+                print(f"{datetime.now():%H:%M:%S} avvik feilet: {e}")
+        runde += 1
         if time.time() + INTERVALL > slutt:
             break
         time.sleep(INTERVALL)
