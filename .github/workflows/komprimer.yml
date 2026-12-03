@@ -1,0 +1,48 @@
+name: Komprimer historikk
+
+# Kjøres bare manuelt (Actions → Komprimer historikk → Run workflow), når siden «Drift» varsler om
+# at repoet nærmer seg 1 GB. All data beholdes – bare den gamle commit-historikken fjernes:
+# main erstattes av én ny commit med nøyaktig de samme filene. Kan ikke angres.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bekreft:
+        description: 'Skriv JA for å erstatte historikken med én commit (filene beholdes)'
+        required: true
+        default: 'nei'
+
+concurrency:
+  group: busslogg-komprimer
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  komprimer:
+    if: ${{ github.event.inputs.bekreft == 'JA' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Lag én ny commit med dagens filer og erstatt main
+        run: |
+          git config user.name "busslogger"
+          git config user.email "busslogger@users.noreply.github.com"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q --depth 1 origin main
+            sha=$(git rev-parse FETCH_HEAD)
+            tre=$(git rev-parse "FETCH_HEAD^{tree}")
+            ny=$(git commit-tree "$tre" -m "Komprimert historikk $(date '+%Y-%m-%d') – alle filer beholdt")
+            # --force-with-lease: avbryter hvis loggeren rakk å lagre i mellomtiden, så ingen data går tapt
+            if git push -q --force-with-lease="main:$sha" origin "$ny:refs/heads/main"; then
+              echo "Ferdig: main er nå én commit ($ny) med samme filer som $sha."
+              exit 0
+            fi
+            echo "main endret seg underveis – prøver igjen"; sleep 20
+          done
+          echo "::error::Klarte ikke komprimere"; exit 1

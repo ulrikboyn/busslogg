@@ -37,6 +37,7 @@ jobs:
       - name: Lagre data og oppdater nettsiden
         env:
           TZ: Europe/Oslo
+          GH_TOKEN: ${{ github.token }}
         run: bash lagre.sh "Bussdata $(date '+%Y-%m-%d %H:%M')"
 
       - name: Start arkivhenting om morgenen hvis gårsdagen mangler
