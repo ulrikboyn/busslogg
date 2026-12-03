@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import avvik   # innstilte/delvis innstilte/ekstra turer fra SIRI-ET
+import varsler # push-varsler via ntfy
 
 # "alle" = alle Nobina-busser (alle linjer, også skoleruter). Ellers en kommaseparert liste med linjer.
 LINJER = os.environ.get("LINJER", "alle").split(",")
@@ -23,7 +24,8 @@ VARIGHET = int(os.environ.get("VARIGHET_MIN", "25")) * 60
 INTERVALL = 30
 API_URL = "https://api.entur.io/realtime/v2/vehicles/graphql"
 CLIENT_NAME = "privat-ostfold-busslogger-github"
-DATA = Path(__file__).resolve().parent / "data"
+ROT = Path(__file__).resolve().parent
+DATA = ROT / "data"
 FELT = ["journey_key", "buss_nr", "dato", "linje", "avgang", "fra", "til",
         "forste_sett", "sist_sett", "siste_forsinkelse", "maks_forsinkelse", "ant_obs", "ankomst"]
 FERDIG_MARGIN = 20 * 60   # sekunder etter (planlagt ankomst + forsinkelse) før en tur regnes som ferdig
@@ -199,6 +201,8 @@ def poll():
         rader = dag(dato)
         r = rader.get((k, nr))
         if r is None:
+            if not any(n == nr for (_, n) in rader):
+                varsler.buss_ute(nr, v["line"]["publicCode"], avg, v.get("destinationName") or "", dato)
             rader[(k, nr)] = {"journey_key": k, "buss_nr": nr, "dato": dato, "linje": v["line"]["publicCode"],
                               "avgang": avg, "fra": fra, "til": v.get("destinationName") or "",
                               "forste_sett": na, "sist_sett": na, "siste_forsinkelse": fd,
@@ -213,6 +217,9 @@ def poll():
             if not r.get("ankomst") and ank_txt:
                 r["ankomst"] = ank_txt
         endret.add(dato)
+        if fd >= varsler.GRENSE_FORSINKELSE:
+            rad = rader[(k, nr)]
+            varsler.forsinket(k, nr, rad["linje"], rad.get("avgang"), rad.get("fra"), rad.get("til"), fd, dato)
     if ferdige:
         print(f"  {ferdige} busser hang igjen på ferdige turer og ble hoppet over")
     return len(busser) - ferdige
@@ -230,6 +237,30 @@ def lagre():
             w.writerows(rader)
         tmp.replace(DATA / f"{dato}.csv")
     endret.clear()
+    varsler.lagre()
+
+
+def varsle_avvik():
+    """Push-varsel for innstilte og delvis innstilte turer som ikke har gått ennå."""
+    for dato, rader in avvik._dager.items():
+        for r in rader.values():
+            if r.get("type") in ("innstilt", "delvis"):
+                varsler.innstilt(r["journey_key"], r.get("linje", ""), r.get("avgang", ""), r.get("fra", ""),
+                                 r.get("til", ""), dato, r["type"], r.get("stopp_innstilt"), r.get("stopp_totalt"))
+
+
+def ukesrapport():
+    """Mandag fra kl. 07: send forrige ukes rapport (fra web/uke.json) én gang."""
+    na = datetime.now()
+    if na.weekday() != 0 or na.hour < 7:
+        return
+    try:
+        uker = json.loads((ROT / "web" / "uke.json").read_text(encoding="utf-8"))["uker"]
+    except (OSError, ValueError, KeyError):
+        return
+    forrige = (na - timedelta(days=7)).strftime("%G-W%V")
+    uke = next((u for u in uker if u.get("uke") == forrige), None)
+    varsler.ukesrapport(uke)
 
 
 def main():
@@ -247,6 +278,10 @@ def main():
                 n = avvik.hent()
                 avvik.lagre()
                 print(f"{datetime.now():%H:%M:%S} avvik: {n} nå · {avvik.oppsummering()}")
+                varsle_avvik()
+                if runde == 0:
+                    ukesrapport()
+                varsler.lagre()
             except Exception as e:
                 print(f"{datetime.now():%H:%M:%S} avvik feilet: {e}")
         runde += 1

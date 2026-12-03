@@ -148,6 +148,105 @@ def hent_linjenavn():
         return json.loads(sti.read_text(encoding="utf-8")) if sti.exists() else {}
 
 
+# ---- Flåten (busphoto.eu, Nobina Nedre Glomma, levert 2023) ----
+FLATE = list(range(1538, 1602)) + list(range(1602, 1621)) + list(range(1651, 1716))
+TYPENAVN = {"rod-kort": "Rød kort", "rod-lang": "Rød lang", "gronn-kort": "Grønn kort",
+            "gronn-lang": "Grønn lang", "innleid": "Innleid/lånt", "ukjent": "Ukjent"}
+
+
+def bygg_flate(alle_turer, dager_turer, i_dag):
+    """Alle busser i flåten + andre som er sett: sist sett, turer og dager i drift siste 30 dager."""
+    fra30 = (date.fromisoformat(i_dag) - timedelta(days=29)).isoformat()
+    info = {}
+    for d, turer in alle_turer.items():
+        for t in turer:
+            nr = t["buss_nr"]
+            x = info.setdefault(nr, {"forste": "", "sist": "", "linje": "", "turer": 0, "dager": set()})
+            f, s = t["forste_sett"][:19], avgrens_sist(t)
+            if not x["forste"] or f < x["forste"]:
+                x["forste"] = f
+            if s > x["sist"]:
+                x["sist"], x["linje"] = s, t["linje"]
+            if d >= fra30:
+                x["turer"] += 1
+                x["dager"].add(d)
+    nr_liste = [str(n) for n in FLATE] + sorted(n for n in info if not (n.isdigit() and int(n) in FLATE))
+    busser = []
+    for nr in nr_liste:
+        x = info.get(nr)
+        busser.append([nr, busstype(nr), x["sist"] if x else "", x["forste"] if x else "", x["turer"] if x else 0,
+                       len(x["dager"]) if x else 0, x["linje"] if x else ""])
+    return {"logget_fra": dager_turer[0] if dager_turer else "", "i_flaten": len(FLATE), "busser": busser}
+
+
+def _snitt(sum_, n):
+    return round(sum_ / n / 60, 1) if n else None
+
+
+def bygg_uke(arkiv_tur, alle_turer, dager_avvik, i_dag):
+    """Ukesrapporter (ISO-uker) for de siste 8 ukene, fra arkivet (punktlighet, innstillinger)
+    og loggen (hvilke busser og busstyper)."""
+    buss_for = {}
+    for d, turer in alle_turer.items():
+        for t in turer:
+            buss_for.setdefault(kort(t["journey_key"]), t["buss_nr"])
+    uker = defaultdict(lambda: {"turer": 0, "innstilt": 0, "sum": 0, "n": 0, "sent": 0, "dager": set(),
+                                "linjer": defaultdict(lambda: [0, 0, 0, 0, 0]),
+                                "typer": defaultdict(lambda: [0, 0, 0, 0]), "busser": Counter(),
+                                "bussdager": set(), "innstilt_id": set()})
+    for k, a in arkiv_tur.items():
+        if a["dato"] >= i_dag:
+            continue
+        u = uker[date.fromisoformat(a["dato"]).strftime("%G-W%V")]
+        u["dager"].add(a["dato"])
+        u["turer"] += 1
+        li = u["linjer"][a["linje"]]
+        li[0] += 1
+        if a["innstilt"]:
+            u["innstilt"] += 1; li[1] += 1; u["innstilt_id"].add(kort(k))
+            continue
+        if a["ank"] is not None:
+            u["sum"] += a["ank"]; u["n"] += 1; u["sent"] += a["ank"] > 180
+            li[2] += a["ank"]; li[3] += 1; li[4] += a["ank"] > 180
+            nr = buss_for.get(kort(k))
+            if nr:
+                ty = u["typer"][busstype(nr)]
+                ty[0] += 1; ty[1] += a["ank"]; ty[2] += 1; ty[3] += a["ank"] > 180
+    # innstillinger logget fra SIRI-ET som ikke finnes i arkivet
+    for d in dager_avvik:
+        if d >= i_dag:
+            continue
+        u = uker[date.fromisoformat(d).strftime("%G-W%V")]
+        for r in les_csv(DATA / "avvik" / f"{d}.csv"):
+            if r.get("type") == "innstilt" and kort(r["journey_key"]) not in u["innstilt_id"] and r.get("linje") in LINJER:
+                u["innstilt"] += 1; u["linjer"][r["linje"]][1] += 1
+    for d, turer in alle_turer.items():
+        if d >= i_dag:
+            continue
+        u = uker[date.fromisoformat(d).strftime("%G-W%V")]
+        if turer:
+            u["bussdager"].add(d)
+        for t in turer:
+            u["busser"][t["buss_nr"]] += 1
+    ut = []
+    for uke in sorted(uker)[-8:]:
+        u = uker[uke]
+        man = date.fromisoformat(min(u["dager"] | u["bussdager"] or {i_dag}))
+        man -= timedelta(days=man.weekday())
+        linjer = [[l, x[0], x[1], _snitt(x[2], x[3]), round(100 * x[4] / x[3]) if x[3] else None]
+                  for l, x in sorted(u["linjer"].items(), key=lambda kv: (int(kv[0]) if kv[0].isdigit() else 9999, kv[0]))]
+        typer = [[ty, TYPENAVN.get(ty, ty), x[0], _snitt(x[1], x[2]), round(100 * x[3] / x[2]) if x[2] else None]
+                 for ty, x in sorted(u["typer"].items()) if x[0]]
+        ut.append({"uke": uke, "fra": man.isoformat(), "til": (man + timedelta(days=6)).isoformat(),
+                   "dager": len(u["dager"]), "bussdager": len(u["bussdager"]), "turer": u["turer"],
+                   "innstilt": u["innstilt"], "snitt_min": _snitt(u["sum"], u["n"]) or 0.0,
+                   "andel_sent": round(100 * u["sent"] / u["n"]) if u["n"] else 0,
+                   "linjer": linjer, "typer": typer,
+                   "busser": [[nr, n] for nr, n in u["busser"].most_common(10)],
+                   "ant_busser": len(u["busser"])})
+    return {"uker": ut}
+
+
 def main():
     global LINJER
     dager_turer = sorted(p.stem for p in DATA.glob("????-??-??.csv"))
@@ -296,6 +395,8 @@ def main():
             ut[dt].sort(key=lambda x: (x["avgang"] or "99", x["id"]))
         endret += skriv(WEB / "avganger" / f"{linje}.json", ut)
 
+    endret += skriv(WEB / "flate.json", bygg_flate(alle_turer, dager_turer, i_dag))
+    endret += skriv(WEB / "uke.json", bygg_uke(arkiv_tur, alle_turer, dager_avvik, i_dag))
     endret += skriv(WEB / "indeks.json", {
         "linjer": LINJER, "dager_turer": dager_turer, "dager_arkiv": dager_arkiv,
         "dager": sorted(p.stem for p in (WEB / "dag").glob("*.json"))})
