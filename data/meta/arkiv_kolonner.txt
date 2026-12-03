@@ -1,0 +1,2 @@
+recordedAtTime,lineRef,directionRef,operatingDate,dayOfTheWeek,serviceJourneyId,datedServiceJourneyId,operatorRef,vehicleMode,extraJourney,journeyCancellation,stopPointRef,sequenceNr,stopPointName,originName,destinationName,extraCall,stopCancellation,estimated,aimedArrivalTime,arrivalTime,aimedDepartureTime,departureTime,dataSource,dataSourceName
+stopp: stopPointRef
