@@ -38,3 +38,17 @@ jobs:
         env:
           TZ: Europe/Oslo
         run: bash lagre.sh "Bussdata $(date '+%Y-%m-%d %H:%M')"
+
+      - name: Start arkivhenting om morgenen hvis gårsdagen mangler
+        if: always()
+        env:
+          TZ: Europe/Oslo
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch -q origin main && git reset -q --hard origin/main || true
+          igaar=$(date -d yesterday +%F); time=$(date +%-H); min=$(date +%-M)
+          # GitHubs tidsstyring av arkiv.yml er upålitelig, så loggeren sjekker selv ca. én gang i timen 07–14
+          if [ ! -f "data/arkiv/$igaar.csv" ] && [ "$time" -ge 7 ] && [ "$time" -le 14 ] && [ "$min" -lt 16 ]; then
+            echo "Arkivet for $igaar mangler – starter arkivhenting"
+            gh workflow run arkiv.yml --ref main --repo "$GITHUB_REPOSITORY"
+          fi
