@@ -1,5 +1,6 @@
 journey_key,dato,linje,avgang,ankomst,fra,til,type,stopp_innstilt,stopp_totalt,registrert,forste_sett,sist_sett
 OST:ServiceJourney:8_260325121471907_11|2026-12-03,2026-12-03,8,08:10,08:50,Øra Havnekontoret,Rekustad skole,innstilt,40,40,2026-12-03T06:09,2026-12-03T08:39:41+01:00,2026-12-03T08:58:54+01:00
 OST:ServiceJourney:12_260325121472867_23|2026-12-03,2026-12-03,12,08:20,08:55,Rokkeveien snuplass,Sykehuset Østfold Kalnes,innstilt,28,28,2026-12-03T05:44,2026-12-03T08:39:41+01:00,2026-12-03T09:05:07+01:00
+OST:ServiceJourney:110_260429061627087_4|2026-12-03,2026-12-03,110,11:30,11:55,Fredrikstad bussterminal,Fredrikstad bussterminal,innstilt,30,30,2026-12-03T11:48,2026-12-03T11:49:53+01:00,2026-12-03T11:53:58+01:00
 OST:ServiceJourney:117_260325121470755_3|2026-12-03,2026-12-03,117,11:00,11:26,Fredrikstad bussterminal,Fredrikstad bussterminal,innstilt,27,27,2026-12-03T11:24,2026-12-03T11:24:40+01:00,2026-12-03T11:34:53+01:00
 OST:ServiceJourney:136_260325121470933_2|2026-12-03,2026-12-03,136,07:35,07:50,Sarpsborg bussterminal,Sarpsborg bussterminal,innstilt,17,17,2026-12-03T08:38,2026-12-03T08:39:41+01:00,2026-12-03T09:03:03+01:00
