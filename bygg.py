@@ -154,6 +154,360 @@ TYPENAVN = {"rod-kort": "Rød kort", "rod-lang": "Rød lang", "gronn-kort": "Gr�
             "gronn-lang": "Grønn lang", "innleid": "Innleid/lånt", "ukjent": "Ukjent"}
 
 
+def tur_tid(d, t, arkiv_tur):
+    """(start, slutt) for en logget tur som 'ÅÅÅÅ-MM-DDTHH:MM:SS'. Arkivtider brukes når de finnes."""
+    a = arkiv_tur.get(t["journey_key"])
+    if a and a["start"]:
+        start = a["start"][:19]
+    elif t.get("avgang"):
+        dd = datetime.fromisoformat(d) + (timedelta(days=1) if t["avgang"] < "04:00" else timedelta())
+        start = f"{dd:%Y-%m-%d}T{t['avgang']}:00"
+    else:
+        start = t["forste_sett"][:19]
+    slutt = (a["slutt"][:19] if a and a["slutt"] else avgrens_sist(t))
+    if slutt < start:
+        slutt = start
+    return start, slutt
+
+
+def _dt(s):
+    return datetime.fromisoformat(s[:19])
+
+
+PAUSE_MIN = 30      # opphold på minst så mange minutter mellom to turer regnes som pause (lading/depot)
+
+
+def bussdager(alle_turer, arkiv_tur, dager):
+    """{dato: {buss: [(start, slutt, linje, avgang, fra, til), ...]}} sortert på start."""
+    ut = {}
+    for d in dager:
+        per = defaultdict(list)
+        for t in alle_turer.get(d, []):
+            if t["journey_key"].startswith("tidlig|") or not t.get("buss_nr"):
+                continue
+            s, e = tur_tid(d, t, arkiv_tur)
+            per[t["buss_nr"]].append((s, e, t["linje"], t.get("avgang") or "", t.get("fra") or "", t.get("til") or ""))
+        for lst in per.values():
+            lst.sort()
+        ut[d] = dict(per)
+    return ut
+
+
+def bygg_lading(alle_turer, arkiv_tur, i_dag):
+    """Pauser midt i driftsdagen per buss. Elbussene (røde) må lade, biogassbussene (grønne) er kontrollgruppe."""
+    dager = sorted(alle_turer)[-15:]
+    bd = bussdager(alle_turer, arkiv_tur, dager)
+    per_dag, agg = {}, defaultdict(lambda: {"dager": 0, "turer": 0, "drift_min": 0, "med_pause": 0, "pauser": 0,
+                                            "pause_min": 0, "lengste_strekk_min": 0, "turer_per_strekk": 0,
+                                            "strekk": 0, "start_time": [0] * 24, "lengder": []})
+    forste_logg = min((d for d in alle_turer if alle_turer[d]), default=i_dag)
+    for d in dager:
+        rader = []
+        # første loggedag startet midt på dagen – den teller ikke i snittene
+        hel_dag = d < i_dag and d != forste_logg
+        for nr, lst in sorted(bd[d].items()):
+            # slå sammen overlappende turer (samme buss logget på to turer samtidig)
+            blokker, pauser = [], []
+            for s, e, linje, avg, fra, til in lst:
+                if blokker and (_dt(s) - _dt(blokker[-1][1])).total_seconds() < PAUSE_MIN * 60:
+                    b = blokker[-1]
+                    b[1] = max(b[1], e); b[2] += 1; b[3].add(linje); b[5] = til
+                else:
+                    if blokker:
+                        p0 = blokker[-1][1]
+                        pauser.append([p0[11:16], s[11:16], round((_dt(s) - _dt(p0)).total_seconds() / 60),
+                                       blokker[-1][5], fra])
+                    blokker.append([s, e, 1, {linje}, fra, til])
+            if not blokker:
+                continue
+            type_ = busstype(nr)
+            rader.append([nr, type_, blokker[0][0][11:16], blokker[-1][1][11:16], len(lst),
+                          [[b[0][11:16], b[1][11:16], b[2], sorted(b[3], key=lambda x: (len(x), x))] for b in blokker],
+                          pauser])
+            if not hel_dag or len(lst) < 3:
+                continue                                    # bare hele dager i snittene
+            a = agg[type_]
+            a["dager"] += 1
+            a["turer"] += len(lst)
+            a["drift_min"] += (_dt(blokker[-1][1]) - _dt(blokker[0][0])).total_seconds() / 60
+            a["med_pause"] += bool(pauser)
+            a["pauser"] += len(pauser)
+            for p in pauser:
+                a["pause_min"] += p[2]
+                a["lengder"].append(p[2])
+                a["start_time"][int(p[0][:2])] += 1
+            lengste = max(blokker, key=lambda b: _dt(b[1]) - _dt(b[0]))
+            a["lengste_strekk_min"] += (_dt(lengste[1]) - _dt(lengste[0])).total_seconds() / 60
+            a["turer_per_strekk"] += sum(b[2] for b in blokker)
+            a["strekk"] += len(blokker)
+        per_dag[d] = rader
+    typer = {}
+    for type_, a in agg.items():
+        n = a["dager"]
+        if not n:
+            continue
+        lengder = sorted(a["lengder"])
+        typer[type_] = {
+            "bussdager": n,
+            "turer": round(a["turer"] / n, 1),
+            "drift_t": round(a["drift_min"] / n / 60, 1),
+            "andel_pause": round(100 * a["med_pause"] / n),
+            "pauser": round(a["pauser"] / n, 2),
+            "pause_snitt": round(a["pause_min"] / a["pauser"]) if a["pauser"] else None,
+            "pause_median": lengder[len(lengder) // 2] if lengder else None,
+            "lengste_strekk_t": round(a["lengste_strekk_min"] / n / 60, 1),
+            "turer_per_strekk": round(a["turer_per_strekk"] / a["strekk"], 1) if a["strekk"] else None,
+            "start_time": a["start_time"],
+        }
+    vis = [d for d in dager if per_dag.get(d)][-7:]
+    return {"pause_min": PAUSE_MIN, "dager": vis, "typer": typer, "per_dag": {d: per_dag[d] for d in vis}}
+
+
+def bygg_idag(alle_turer, arkiv_tur, dager_avvik, i_dag):
+    """Dagens rariteter og rekorder til forsiden."""
+    turer = [t for t in alle_turer.get(i_dag, []) if t.get("buss_nr") and not t["journey_key"].startswith("tidlig|")]
+    ut = {"dato": i_dag, "busser": len({t["buss_nr"] for t in turer}), "turer": len(turer), "punkter": []}
+    if not turer:
+        return ut
+    tidligere = [d for d in sorted(alle_turer) if d < i_dag and alle_turer[d]]   # dager med bussnummer
+    # snitt antall busser på samme dagtype
+    dt = DAGTYPE[date.fromisoformat(i_dag).weekday()]
+    like = [len({t["buss_nr"] for t in alle_turer[d]}) for d in tidligere
+            if DAGTYPE[date.fromisoformat(d).weekday()] == dt and alle_turer[d]]
+    ut["snitt_busser"] = round(sum(like) / len(like)) if like else None
+    P = ut["punkter"]
+
+    # mest forsinket akkurat nå / i dag (maks forsinkelse, ser bort fra åpenbare feil over 60 min)
+    best = None
+    for t in turer:
+        a = arkiv_tur.get(t["journey_key"])
+        f = a["maks"] if a and a.get("maks") is not None else tall(t.get("maks_forsinkelse"))
+        if f is not None and f <= 3600 and (best is None or f > best[0]):
+            best = (f, t)
+    if best and best[0] >= 300:
+        t = best[1]
+        P.append({"type": "forsinket", "ikon": "⏱", "tekst": f"Mest forsinket: linje {t['linje']} kl. {t.get('avgang') or '?'}"
+                  + (f" mot {t['til']}" if t.get('til') else "") + f", opptil {round(best[0] / 60)} min",
+                  "buss": t["buss_nr"], "linje": t["linje"]})
+
+    # flest turer i dag + rekord
+    teller = Counter(t["buss_nr"] for t in turer)
+    nr, n = teller.most_common(1)[0]
+    rekord = 0
+    for d in tidligere:
+        c = Counter(t["buss_nr"] for t in alle_turer[d] if not t["journey_key"].startswith("tidlig|"))
+        if c:
+            rekord = max(rekord, c.most_common(1)[0][1])
+    P.append({"type": "flest", "ikon": "🏆", "tekst": f"Flest turer: buss {nr} med {n} turer"
+              + (" – ny rekord!" if tidligere and n > rekord else (f" (rekord {rekord})" if rekord else "")), "buss": nr})
+
+    # første buss ute
+    forst = min(turer, key=lambda t: tur_tid(i_dag, t, arkiv_tur)[0])
+    s = tur_tid(i_dag, forst, arkiv_tur)[0]
+    P.append({"type": "forst", "ikon": "🌅", "tekst": f"Første buss ute: {forst['buss_nr']} på linje {forst['linje']} kl. {s[11:16]}",
+              "buss": forst["buss_nr"]})
+
+    # lengst i drift
+    bd = bussdager(alle_turer, arkiv_tur, [i_dag])[i_dag]
+    if bd:
+        lengst = max(bd.items(), key=lambda kv: _dt(kv[1][-1][1]) - _dt(kv[1][0][0]))
+        timer = (_dt(lengst[1][-1][1]) - _dt(lengst[1][0][0])).total_seconds() / 3600
+        if timer >= 6:
+            P.append({"type": "lengst", "ikon": "🔋", "tekst": f"Lengst i drift: buss {lengst[0]}, {lengst[1][0][0][11:16]}–{lengst[1][-1][1][11:16]} "
+                      f"({str(round(timer, 1)).replace('.', ',')} t)", "buss": lengst[0]})
+
+    # lånte/innleide busser
+    innleid = sorted({t["buss_nr"] for t in turer if busstype(t["buss_nr"]) in ("innleid", "ukjent")})
+    for b in innleid[:4]:
+        linjer = sorted({t["linje"] for t in turer if t["buss_nr"] == b}, key=lambda x: (len(x), x))
+        P.append({"type": "innleid", "ikon": "🔁", "tekst": f"Lånt/innleid buss {b} kjører linje {', '.join(linjer)}", "buss": b})
+
+    # uvanlig busstype på en linje (under 8 % av linjens turer de siste 30 dagene, minst 40 turer)
+    hist = defaultdict(Counter)
+    for d in tidligere[-30:]:
+        for t in alle_turer[d]:
+            hist[t["linje"]][busstype(t["buss_nr"])] += 1
+    sett = set()
+    for t in turer:
+        ty, h = busstype(t["buss_nr"]), hist.get(t["linje"])
+        if not h or ty in ("innleid", "ukjent") or (t["buss_nr"], t["linje"]) in sett:
+            continue
+        tot = sum(h.values())
+        if tot >= 40 and h[ty] / tot < 0.08:
+            sett.add((t["buss_nr"], t["linje"]))
+            P.append({"type": "uvanlig", "ikon": "👀", "tekst": f"Uvanlig: {TYPENAVN.get(ty, ty)} {t['buss_nr']} på linje {t['linje']} "
+                      f"(bare {round(100 * h[ty] / tot)} % av turene der)", "buss": t["buss_nr"], "linje": t["linje"]})
+            if len(sett) >= 4:
+                break
+
+    # tilbake etter fravær / sett for første gang
+    if len(tidligere) >= 7:
+        sist_sett = {}
+        for d in tidligere:
+            for t in alle_turer[d]:
+                sist_sett[t["buss_nr"]] = d
+        for b in sorted({t["buss_nr"] for t in turer}):
+            if busstype(b) in ("innleid", "ukjent"):
+                continue
+            if b not in sist_sett and len(tidligere) >= 14:
+                P.append({"type": "ny", "ikon": "✨", "tekst": f"Buss {b} er sett for første gang siden loggingen startet", "buss": b})
+            elif b in sist_sett:
+                borte = (date.fromisoformat(i_dag) - date.fromisoformat(sist_sett[b])).days
+                if borte >= 4:
+                    P.append({"type": "tilbake", "ikon": "👋", "tekst": f"Buss {b} er tilbake etter {borte} dager borte", "buss": b})
+
+    # innstilte i dag
+    if i_dag in dager_avvik:
+        inn = [a for a in les_csv(DATA / "avvik" / f"{i_dag}.csv") if a.get("type") == "innstilt"]
+        if inn:
+            linjer = Counter(a["linje"] for a in inn)
+            l, ln = linjer.most_common(1)[0]
+            P.append({"type": "innstilt", "ikon": "⚠", "tekst": f"{len(inn)} innstilte turer i dag" + (f", flest på linje {l} ({ln})" if len(linjer) > 1 and ln >= 2 else "")})
+    return ut
+
+
+TEMP_GRUPPER = [("Under −5 °C", -99, -5), ("−5 til 0 °C", -5, 0), ("0 til 5 °C", 0, 5), ("Over 5 °C", 5, 99)]
+
+
+def les_vaer():
+    v = {}
+    for p in sorted((DATA / "vaer").glob("????-??.csv")):
+        for r in les_csv(p):
+            v[r["tid"]] = r
+    return v
+
+
+def vaerklasse(r):
+    if not r:
+        return None
+    temp, ned, sno = tall_f(r.get("temp")), tall_f(r.get("nedbor")) or 0, tall_f(r.get("sno")) or 0
+    if sno >= 0.1 or (ned >= 0.2 and temp is not None and temp <= 0.5):
+        return "Snø"
+    if ned >= 0.2:
+        return "Regn"
+    return "Opphold"
+
+
+def tall_f(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def bygg_vaer(arkiv_tur, alle_turer, i_dag):
+    vaer = les_vaer()
+    if not vaer:
+        return None
+    # baseline: snitt forsinkelse per linje, time og dagtype, så værvirkningen ikke blandes med rushtid
+    turer = []
+    for k, a in arkiv_tur.items():
+        if a["innstilt"] or a["ank"] is None or not a["start"] or a["dato"] >= i_dag:
+            continue
+        if abs(a["ank"]) > 3600:
+            continue
+        time_ = a["start"][:13] + ":00"
+        turer.append((k, a, vaer.get(time_)))
+    base = defaultdict(lambda: [0, 0])
+    for k, a, _ in turer:
+        b = base[(a["linje"], a["start"][11:13], DAGTYPE[date.fromisoformat(a["dato"]).weekday()])]
+        b[0] += a["ank"]; b[1] += 1
+    # busstype per tur fra loggen
+    typ = {}
+    for d, lst in alle_turer.items():
+        for t in lst:
+            typ[t["journey_key"]] = busstype(t["buss_nr"])
+    klasser, temp, typer = defaultdict(lambda: [0, 0, 0, 0]), defaultdict(lambda: [0, 0, 0, 0]), defaultdict(lambda: defaultdict(lambda: [0, 0]))
+    dager = defaultdict(lambda: [0, 0, 0, 0])      # turer, sum_ank, n_sent, innstilt
+    for k, a, r in turer:
+        b = base[(a["linje"], a["start"][11:13], DAGTYPE[date.fromisoformat(a["dato"]).weekday()])]
+        rest = a["ank"] - b[0] / b[1] if b[1] >= 5 else None
+        dd = dager[a["dato"]]
+        dd[0] += 1; dd[1] += a["ank"]; dd[2] += a["ank"] > 180
+        if r is None or rest is None:
+            continue
+        kl = vaerklasse(r)
+        for grupper, nokkel in ((klasser, kl),):
+            g = grupper[nokkel]
+            g[0] += 1; g[1] += a["ank"]; g[2] += rest; g[3] += a["ank"] > 180
+        t = tall_f(r.get("temp"))
+        if t is not None:
+            tg = next(n for n, lo, hi in TEMP_GRUPPER if lo <= t < hi)
+            g = temp[tg]
+            g[0] += 1; g[1] += a["ank"]; g[2] += rest; g[3] += a["ank"] > 180
+            ty = typ.get(k)
+            if ty and ty not in ("ukjent",):
+                x = typer[ty][tg]
+                x[0] += 1; x[1] += rest
+    for k, a in arkiv_tur.items():
+        if a["innstilt"] and a["dato"] < i_dag:
+            dager[a["dato"]][3] += 1
+    per_dag = []
+    for d in sorted(dager):
+        timer = [vaer.get(f"{d}T{h:02d}:00") for h in range(24)]
+        timer = [x for x in timer if x]
+        if not timer:
+            continue
+        temps = [tall_f(x["temp"]) for x in timer if tall_f(x["temp"]) is not None]
+        dd = dager[d]
+        per_dag.append([d, min(temps) if temps else None, max(temps) if temps else None,
+                        round(sum(temps) / len(temps), 1) if temps else None,
+                        round(sum(tall_f(x["nedbor"]) or 0 for x in timer), 1),
+                        round(sum(tall_f(x["sno"]) or 0 for x in timer), 1),
+                        max((tall_f(x["snodybde"]) or 0 for x in timer), default=0),
+                        max((tall_f(x["vind"]) or 0 for x in timer), default=0),
+                        dd[0], round(dd[1] / dd[0] / 60, 1) if dd[0] else None,
+                        round(100 * dd[2] / dd[0]) if dd[0] else None, dd[3]])
+
+    def rad(navn, g):
+        return [navn, g[0], round(g[1] / g[0] / 60, 1), round(g[2] / g[0] / 60, 2), round(100 * g[3] / g[0])] if g[0] else [navn, 0, None, None, None]
+    siste = max(vaer)
+    naa = vaer[siste]
+    return {
+        "kilde": "Open-Meteo (modelldata, bl.a. MET Norway) – CC BY 4.0", "sted": "Nedre Glomma (Rolvsøy)",
+        "naa": [siste, tall_f(naa["temp"]), tall_f(naa["nedbor"]), tall_f(naa["sno"]), tall_f(naa["snodybde"]), tall_f(naa["vind"]), tall(naa["kode"])],
+        "dager": per_dag,
+        "klasser": [rad(n, klasser[n]) for n in ("Opphold", "Regn", "Snø")],
+        "temp": [rad(n, temp[n]) for n, _, _ in TEMP_GRUPPER],
+        "typer": {ty: [[n, v[n][0], round(v[n][1] / v[n][0] / 60, 2) if v[n][0] else None] for n, _, _ in TEMP_GRUPPER]
+                  for ty, v in typer.items()},
+    }
+
+
+def bygg_strekning(i_dag):
+    filer = sorted((DATA / "strekning").glob("????-??-??.csv"))[-30:]
+    if not filer:
+        return None
+    try:
+        stopp = json.loads((DATA / "meta" / "stopp.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        stopp = {}
+    agg = defaultdict(lambda: [0, 0, 0, 0])
+    for p in filer:
+        for r in les_csv(p):
+            if r["fra"] not in stopp or r["til"] not in stopp:
+                continue
+            x = agg[(r["linje"], r["fra"], r["til"], r["periode"], r["dagtype"])]
+            x[0] += int(r["n"]); x[1] += int(r["sum_tapt"]); x[2] += int(r["sum_plan"]); x[3] += int(r["n_sent"])
+    brukt, idx = [], {}
+
+    def i(q):
+        if q not in idx:
+            idx[q] = len(brukt)
+            s = stopp[q]
+            brukt.append([s[0], s[1], s[2]])
+        return idx[q]
+    perioder = ["morgen", "dag", "ettermiddag", "kveld"]
+    rader = []
+    for (linje, fra, til, per, dt), x in sorted(agg.items()):
+        if x[0] < 3:
+            continue
+        rader.append([linje, i(fra), i(til), perioder.index(per) if per in perioder else 3, 0 if dt == "hverdag" else 1,
+                      x[0], x[1], x[2], x[3]])
+    return {"fra": filer[0].stem, "til": filer[-1].stem, "dager": len(filer), "perioder": perioder,
+            "stopp": brukt, "rader": rader}
+
+
 def bygg_flate(alle_turer, dager_turer, i_dag):
     """Alle busser i flåten + andre som er sett: sist sett, turer og dager i drift siste 30 dager."""
     fra30 = (date.fromisoformat(i_dag) - timedelta(days=29)).isoformat()
@@ -170,13 +524,24 @@ def bygg_flate(alle_turer, dager_turer, i_dag):
             if d >= fra30:
                 x["turer"] += 1
                 x["dager"].add(d)
+    try:   # busser som bare finnes i dager vedlikehold.py har pakket bort
+        for nr, (forste, sist, linje) in json.loads((DATA / "meta" / "sist_sett.json").read_text(encoding="utf-8")).items():
+            x = info.setdefault(nr, {"forste": forste, "sist": sist, "linje": linje, "turer": 0, "dager": set()})
+            x["forste"] = min(x["forste"] or forste, forste)
+    except (OSError, ValueError):
+        pass
     nr_liste = [str(n) for n in FLATE] + sorted(n for n in info if not (n.isdigit() and int(n) in FLATE))
     busser = []
     for nr in nr_liste:
         x = info.get(nr)
         busser.append([nr, busstype(nr), x["sist"] if x else "", x["forste"] if x else "", x["turer"] if x else 0,
                        len(x["dager"]) if x else 0, x["linje"] if x else ""])
-    return {"logget_fra": dager_turer[0] if dager_turer else "", "i_flaten": len(FLATE), "busser": busser}
+    fra = dager_turer[0] if dager_turer else ""
+    try:   # vedlikehold.py husker første loggedag når gamle dager pakkes bort
+        fra = min(fra or "9999", (DATA / "meta" / "forste_dag.txt").read_text().strip()) or fra
+    except OSError:
+        pass
+    return {"logget_fra": fra, "i_flaten": len(FLATE), "busser": busser}
 
 
 def _snitt(sum_, n):
@@ -396,6 +761,16 @@ def main():
         endret += skriv(WEB / "avganger" / f"{linje}.json", ut)
 
     endret += skriv(WEB / "flate.json", bygg_flate(alle_turer, dager_turer, i_dag))
+    for navn, lag in (("lading", lambda: bygg_lading(alle_turer, arkiv_tur, i_dag)),
+                      ("idag", lambda: bygg_idag(alle_turer, arkiv_tur, dager_avvik, i_dag)),
+                      ("vaer", lambda: bygg_vaer(arkiv_tur, alle_turer, i_dag)),
+                      ("strekning", lambda: bygg_strekning(i_dag))):
+        try:
+            obj = lag()
+            if obj:
+                endret += skriv(WEB / f"{navn}.json", obj)
+        except Exception as e:                       # en feil her skal ikke stoppe resten av nettsiden
+            print(f"bygg.py: {navn} feilet: {e}")
     endret += skriv(WEB / "uke.json", bygg_uke(arkiv_tur, alle_turer, dager_avvik, i_dag))
     endret += skriv(WEB / "indeks.json", {
         "linjer": LINJER, "dager_turer": dager_turer, "dager_arkiv": dager_arkiv,

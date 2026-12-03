@@ -17,6 +17,7 @@ from pathlib import Path
 
 import avvik   # innstilte/delvis innstilte/ekstra turer fra SIRI-ET
 import varsler # push-varsler via ntfy
+import vaer    # været time for time (Open-Meteo)
 
 # "alle" = alle Nobina-busser (alle linjer, også skoleruter). Ellers en kommaseparert liste med linjer.
 LINJER = os.environ.get("LINJER", "alle").split(",")
@@ -284,6 +285,13 @@ def main():
                 varsler.lagre()
             except Exception as e:
                 print(f"{datetime.now():%H:%M:%S} avvik feilet: {e}")
+        if runde == 0:                # været (hentes bare når siste lagrede time er over en time gammel)
+            try:
+                n = vaer.hent()
+                if n:
+                    print(f"{datetime.now():%H:%M:%S} vær: {n} timer oppdatert")
+            except Exception as e:
+                print(f"{datetime.now():%H:%M:%S} vær feilet: {e}")
         runde += 1
         if time.time() + INTERVALL > slutt:
             break

@@ -21,6 +21,7 @@ for i in 1 2 3 4 5 6; do
   if [ -d "$TMP/data" ]; then
     ( cd "$TMP" && find data -mindepth 2 -type f -not -path 'data/avvik/*' ) | while read -r f; do mkdir -p "$(dirname "$f")"; cp "$TMP/$f" "$f"; done
   fi
+  python3 vedlikehold.py || echo "::warning::vedlikehold.py feilet"
   python3 bygg.py || echo "::warning::bygg.py feilet – lagrer data uten å oppdatere nettsiden"
   git add data web
   if git diff --cached --quiet; then echo "Ingenting nytt å lagre"; exit 0; fi
