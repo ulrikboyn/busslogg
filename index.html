@@ -525,7 +525,12 @@ const DAG={};
 // Dagens avvik (innstilte, delvis innstilte og ekstra turer) fra loggerens SIRI-ET-data
 let AVVIK_IDAG={};
 let SIST_DAG=null;
-function lagAvvik(d){if(d)SIST_DAG=d;else d=SIST_DAG;const ut={};for(const a of (d&&d.avvik)||[])ut[a[0]]={id:a[0],linje:a[1],avg:a[2],fra:a[3],til:a[4],type:a[5],n:a[6],tot:a[7],reg:a[8],ank:a[9]};
+function lagAvvik(d){if(d)SIST_DAG=d;else d=SIST_DAG;const ut={};
+  // en dagfil fra en annen dag (f.eks. i går, når siden har stått åpen over midnatt) skal ikke vises som dagens avvik –
+  // bortsett fra nattavgangene etter midnatt som hører til gårsdagens trafikkdøgn
+  const annenDag=d&&d.dato&&d.dato!==iDag(),natt=naHHMM()<'04:00';
+  for(const a of (d&&d.avvik)||[]){if(annenDag&&!(natt&&a[2]&&a[2]<'04:00'&&d.dato===dagStr(new Date(Date.now()-864e5))))continue;
+    ut[a[0]]={id:a[0],linje:a[1],avg:a[2],fra:a[3],til:a[4],type:a[5],n:a[6],tot:a[7],reg:a[8],ank:a[9]}}
   // Legg til ØKTs meldinger som loggeren ikke har fått med seg ennå (samme linje og avgang = samme tur)
   const har=new Set(Object.values(ut).map(a=>a.linje+'|'+a.avg));
   for(const a of OKT)if(a.dato===iDag()&&(!LINJER.length||LINJER.includes(a.linje))&&!har.has(a.linje+'|'+a.avg)){ut[a.id]=a;har.add(a.linje+'|'+a.avg)}
@@ -811,7 +816,9 @@ async function visAvvik(){
   visAvvikLive();
   await visAvvikHistorikk()}
 async function visAvvikIdag(){
-  await hentOKT();let d=null;try{d=await dagFil(iDag())}catch(e){}lagAvvik(d);
+  await hentOKT();let d=null;try{d=await dagFil(iDag())}catch(e){}
+  if(!d&&naHHMM()<'04:00')try{d=await dagFil(dagStr(new Date(Date.now()-864e5)))}catch(e){}   // nattavganger fra i går
+  lagAvvik(d||{dato:iDag(),avvik:[]});
   const liste=Object.values(AVVIK_IDAG).sort((a,b)=>(a.avg||'').localeCompare(b.avg||''));
   const inn=liste.filter(a=>a.type==='innstilt'),del=liste.filter(a=>a.type==='delvis'),eks=liste.filter(a=>a.type==='ekstra');
   const fot=`<p class="mut" style="margin-top:10px">Kilder: Østfold kollektivtrafikks trafikkmeldinger (sanntid) og Enturs sanntidsdata (SIRI-ET, lagret ca. hvert 15. minutt). ${oppdatertTekst(d?[d]:[])}</p>`;
