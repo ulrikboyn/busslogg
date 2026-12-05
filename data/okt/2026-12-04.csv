@@ -1,0 +1,22 @@
+id,dato,linje,avgang,fra,type,publisert,tittel,tekst
+urn:situation:dc868977-60dc-435f-b182-ec62fdf51117,2026-12-04,1,15:15,Sarpsborg bussterminal,innstilt,2026-12-04T15:14,Linje 1: Innstilt reise,Reisen fra Sarpsborg bussterminal kl. 15:15 er innstilt.
+urn:situation:9c2fdfe4-7cd4-4aba-8053-f725ac372a3f,2026-12-04,2,15:43,Fredrikstad bussterminal,innstilt,2026-12-04T15:14,Linje 2: Innstilt reise,Reisen fra Fredrikstad bussterminal kl. 15:43 er innstilt.
+urn:situation:93f1bb15-9d03-4c2f-811f-a3d18a288087,2026-12-04,1,16:23,Sarpsborg bussterminal,innstilt,2026-12-04T15:14,Linje 1: Innstilt reise,Reisen fra Sarpsborg bussterminal kl. 16:23 er innstilt.
+urn:situation:dc51c420-083f-4419-ae46-1a67edc0f614,2026-12-04,302,16:57,Holtet,innstilt,2026-12-04T16:29,Linje 302: Innstilt avgang,Avgangen fra Holtet kl. 16:57 er innstilt.
+urn:situation:71d9fd83-98f4-4cb8-932c-e7e4aa1179a3,2026-12-04,1,17:00,Fredrikstad bussterminal,innstilt,2026-12-04T15:14,Linje 1: Innstilt reise,Reisen fra Fredrikstad bussterminal kl. 17:00 er innstilt.
+urn:situation:7a2bd313-2182-4e15-acf6-8f2aa62e9997,2026-12-04,634,17:00,Mysen stasjon,innstilt,2026-12-04T17:20,Linje 634: Innstilt reise,Reisen fra Mysen stasjon kl. 17:00 er innstilt.
+urn:situation:f7cb0a21-988c-48da-99a6-6a5e471f393e,2026-12-04,2,17:30,Sarpsborg bussterminal,innstilt,2026-12-04T15:14,Linje 2: Innstilt reise,Reisen fra Sarpsborg bussterminal kl. 17:30 er innstilt.
+urn:situation:55e5bc86-4d74-401d-a5ca-08892c329cb3,2026-12-04,136,18:35,Sarpsborg bussterminal,innstilt,2026-12-04T15:14,Linje 136: Innstilt reise,Reisen fra Sarpsborg bussterminal kl. 18:35 er innstilt.
+urn:situation:447c75a1-db72-4f85-9e82-856d0be936ec,2026-12-04,2,19:00,Sarpsborg bussterminal,innstilt,2026-12-04T19:41,Linje 2: Innstilt reise,Reisen fra Sarpsborg bussterminal kl. 19:00 er innstilt.
+urn:situation:aaa53546-c5b2-40d0-87c4-fce9cd3d6da5,2026-12-04,2,19:00,Sarpsborg bussterminal,innstilt,2026-12-04T15:14,Linje 2: Innstilt reise,Reisen fra Sarpsborg bussterminal kl. 19:00 er innstilt.
+urn:situation:2b3159fd-8fa4-4561-baf8-8eca842c5e2d,2026-12-04,116,19:10,Skjærviken snuplass,innstilt,2026-12-04T15:14,Linje 116: Innstilt reise,Reisen fra Skjærviken snuplass kl. 19:10 er innstilt.
+urn:situation:52433393-d5a7-4f4b-8fc0-b7a24eb8ca55,2026-12-04,1,19:34,Fredrikstad bussterminal,innstilt,2026-12-04T19:41,Linje 1: Innstilt reise,Reisen fra Fredrikstad bussterminal kl. 19:34 er innstilt.
+urn:situation:1a2629c6-1cad-4e46-a9df-3c60f7eab41a,2026-12-04,131,20:05,Sarpsborg bussterminal,innstilt,2026-12-04T19:41,Linje 131: Innstilt reise,Reisen fra Sarpsborg bussterminal kl. 20:05 er innstilt.
+urn:situation:9cbf0260-e305-46f7-bda4-6132df902b60,2026-12-04,131,20:40,Kvastebyen,innstilt,2026-12-04T19:41,Linje 131: Innstilt reise,Reisen fra Kvastebyen kl. 20:40 er innstilt.
+urn:situation:f120d35d-56ca-4216-8f85-1b2857ee8f0b,2026-12-04,2,21:30,Sarpsborg bussterminal,innstilt,2026-12-04T19:41,Linje 2: Innstilt reise,Reisen fra Sarpsborg bussterminal kl. 21:30 er innstilt.
+urn:situation:f71e05f7-553e-4c17-aee8-0888ea206e87,2026-12-04,1,22:01,Fredrikstad bussterminal,innstilt,2026-12-04T19:41,Linje 1: Innstilt reise,Reisen fra Fredrikstad bussterminal kl. 22:01 er innstilt.
+urn:situation:488c7dec-adf5-42bd-ba5a-c5fa4586d307,2026-12-04,2,22:30,Sarpsborg bussterminal,innstilt,2026-12-04T19:41,Linje 2: Innstilt reise,Reisen fra Sarpsborg bussterminal kl. 22:30 er innstilt.
+urn:situation:9601108b-466f-48af-9cd6-f4d4fdba9de9,2026-12-04,116,22:35,Fredrikstad bussterminal,innstilt,2026-12-04T15:14,Linje 116: Innstilt reise,Reisen fra Fredrikstad bussterminal kl. 22:35 er innstilt.
+urn:situation:0db6b869-a0c8-4ecd-ae91-aa9c97c9a933,2026-12-04,1,23:01,Fredrikstad bussterminal,innstilt,2026-12-04T19:41,Linje 1: Innstilt reise,Reisen fra Fredrikstad bussterminal kl. 23:01 er innstilt.
+urn:situation:6da3dceb-79bb-4fc0-8f0d-f377537d1bf5,2026-12-04,1,23:01,Fredrikstad bussterminal,innstilt,2026-12-04T15:14,Linje 1: Innstilt reise,Reisen fra Fredrikstad bussterminal kl. 23:01 er innstilt.
+urn:situation:73f72ac7-e3f7-4358-b9eb-8808287aae9e,2026-12-04,116,23:10,Skjærviken snuplass,innstilt,2026-12-04T15:14,Linje 116: Innstilt reise,Reisen fra Skjærviken snuplass kl. 23:10 er innstilt.
