@@ -149,6 +149,8 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .vnaa{display:flex;gap:14px;align-items:center}.vik{font-size:46px;line-height:1}
 .bprog{margin:8px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.prog{margin:0;padding-left:20px}.prog li{margin:3px 0}.prog li.innstilt{text-decoration:line-through;opacity:.7}
 .batt{white-space:nowrap}
+.omrad{border-top:1px solid var(--line);padding:6px 0}.omrad summary{display:grid;grid-template-columns:34px 112px 1fr auto;gap:8px;align-items:center;cursor:pointer;list-style:none}
+.omrad summary::-webkit-details-marker{display:none}.omnr{font-weight:700;color:var(--mut)}.omtid{font-variant-numeric:tabular-nums;white-space:nowrap}.omstat .chip{text-decoration:none}.omp{list-style:none;margin-left:-18px;font-size:13px}
 .dbar{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;margin:6px 0}.dbar span{display:block;height:100%}
 @media(max-width:700px){
   #meny{display:none}
@@ -262,6 +264,7 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
     <div class="gantt"><div class="ginn" id="ogantt"></div></div>
     <div id="odetalj"><p class="mut">Klikk på en buss for å se turene i rekkefølge.</p></div>
   </div>
+  <div id="oplan"></div>
 </section>
 
 <section id="s-stat">
@@ -667,22 +670,21 @@ function visAvgTabell(){
     const a=liste[+r.dataset.i],tr=document.createElement('tr');tr.className='hist';
     tr.innerHTML=`<td colspan="7">${a.historikk.length?a.historikk.map(([d,b])=>`<span class="mut">${esc(d.slice(5))}</span> ${b.map(n=>`<span class="chip ${busstype(n)}">${esc(n)}</span>`).join('')}`).join(' &nbsp; '):'Ingen bussnummer registrert ennå'}
       ${a.forgjengere.length?`<div class="mut" style="margin-top:6px">Bussen kjører vanligvis før dette: ${a.forgjengere.map(p=>`linje ${esc(p[1])} ${esc(p[2])} (${p[4]} %)`).join(', ')}</div>`:''}</td>`;r.after(tr)}))}
-// ---------- Prognose: omløpskjeder, kalibrert treffsikkerhet, forsinkelse og batteri ----------
-let TREFF=null,KJEDE={},TEMP=null;
+// ---------- Prognose: omløp på tvers av linjer, kalibrert treffsikkerhet, avvik, forsinkelse og batteri ----------
+let TREFF=null,OMLOP={},TEMP=null;
 async function hentPrognosedata(){
   try{TREFF=await hentJson('web/treff.json',600000)}catch(e){}
   try{const v=await hentJson('web/vaer.json',600000);TEMP=v.naa?.[1]??null}catch(e){}
-  const dt=dagtypeFor(iDag());if(!KJEDE[dt])try{KJEDE[dt]=await hentJson(`web/kjede/${dt}.json`,1800000)}catch(e){}}
-// Treffsikkerhet målt på tidligere dager (bygg.py etterprøver prognosen hver natt), etter antall kjedeledd og om
-// omløpet har vært likt alle dager («sikker»). Standardverdier fra testen på 3.–4. desember.
-const KAL_STD={'1|s':94,'1|u':70,'2|s':82,'2|u':67,'3|s':81,'3|u':72};
-function kalib(steg,sikker){const k=`${Math.min(steg,3)}|${sikker?'s':'u'}`;return TREFF?.kalibrering?.[k]?.[1]??KAL_STD[k]}
+  const dt=dagtypeFor(iDag());try{OMLOP[dt]=await hentJson(`web/omlop/${dt}.json`,900000)}catch(e){}}
+// Treffsikkerhet målt på tidligere dager (bygg.py etterprøver prognosen hver natt) etter antall ledd bakover i omløpet,
+// om overgangene har vært like alle dager («s»), og om bussen allerede har gått ut av omløpet («avvik»).
+const KAL_STD={'1|s':95,'1|u':72,'2|s':92,'2|u':68,'3|s':89,'3|u':78,'avvik':22};
+function kalib(k){return TREFF?.kalibrering?.[k]?.[1]??KAL_STD[k]}
+const kalNokkel=(steg,pmin,nmin)=>`${Math.min(steg,3)}|${pmin>=90&&nmin>=2?'s':'u'}`;
 function dagIDag(){return SIST_DAG&&SIST_DAG.dato===iDag()?SIST_DAG:null}
 // --- Batteri / drivstoff (anslag) ---
-// Elbusser: brukbar kapasitet og forbruk er anslag ut fra BYDs oppgitte data (12 m: opptil ca. 450 km, 15 m: ca. 400 km),
-// justert for vinterdrift. Biogassbusser: andel av antatt rekkevidde (fylles om natta).
 const BATT={'rod-kort':{el:true,kap:380,kwh:1.15},'rod-lang':{el:true,kap:460,kwh:1.45},'gronn-kort':{el:false,km:450},'gronn-lang':{el:false,km:400}};
-const KMT=24,LADE_KW=120,START_PCT=95;   // snittfart i rute (km/t), ladeeffekt på depot, lading om natta
+const KMT=24,LADE_KW=120,START_PCT=95;
 function forbruk(B,km,temp){const kald=Math.max(0,15-(temp??5));return B.el?100*km*B.kwh*(1+0.015*kald)/B.kap:100*km*(1+0.005*kald)/B.km}
 function lading(B,pauseMin,pct){if(!B.el||pauseMin<40)return 0;return Math.max(0,Math.min(START_PCT-pct,100*LADE_KW*(pauseMin-20)/60/B.kap))}
 function turerIDag(nr,dag){
@@ -695,59 +697,97 @@ function batteri(nr,dag){
   const na=Date.now();let pct=START_PCT,km=0,ladet=0,forrige=null;
   for(const x of turer){
     if(forrige!=null){const l=lading(B,(x.s-forrige)/60000,pct);pct+=l;ladet+=l}
-    const min=Math.max(0,(Math.min(isNaN(x.e)?na:x.e,na)-x.s)/60000),k=min/60*KMT*1.08;   // +8 % for tomkjøring
+    const min=Math.max(0,(Math.min(isNaN(x.e)?na:x.e,na)-x.s)/60000),k=min/60*KMT*1.08;
     km+=k;pct-=forbruk(B,k,TEMP);forrige=Math.max(forrige??0,isNaN(x.e)?x.s:x.e)}
   return{pct:Math.max(0,Math.round(pct)),km:Math.round(km),ladet:Math.round(ladet),el:B.el,sist:forrige}}
 function battVis(b,kort){if(!b)return'';const f=b.pct<20?'#dc2626':b.pct<40?'#ea580c':'#16a34a';
   return `<span class="batt" title="Anslag ut fra kjørt tid i dag${TEMP!=null?` og ${String(TEMP).replace('.',',')} °C`:''}, ikke målt">${b.el?'🔋':'⛽'} <b style="color:${f}">ca. ${b.pct} %</b>${kort?'':` <span class="mut">· ca. ${b.km} km i dag${b.ladet?` · ladet ca. ${b.ladet} %-poeng`:''}</span>`}</span>`}
-function visTreff(){const T=TREFF;if(!T||!T.dager?.length||!$('treffnotat'))return;const d=T.dager[T.dager.length-1],tot=T.dager.reduce((s,x)=>[s[0]+x[2],s[1]+x[3]],[0,0]);
-  $('treffnotat').textContent=`«Trolig buss»-gjetningene følger omløpet (rekkefølgen turene kjøres i), justert for forsinkelse og batteri. Etterprøvd på ${T.dager.length} dager: ${Math.round(100*tot[1]/tot[0])} % stemte (sist ${new Date(d[0]+'T12:00').toLocaleDateString('no-NO',{weekday:'long'})}: ${Math.round(100*d[3]/d[2])} %).`}
-// --- Ankomsttid for en tur (fra omløpsfila) ---
-const ankFor=id=>KJEDE[dagtypeFor(iDag())]?.turer?.[id]?.[2]||TURINFO[id]?.ank||'';
+// --- Dagens tilstand: hvilken buss har kjørt / kjører hvilken tur ---
+function dagsTilstand(idag){
+  const kjent={},siste={},tidAv={},inn=new Set((dagIDag()?.avvik||[]).filter(a=>a[5]==='innstilt').map(a=>a[0]));
+  for(const[id,t]of Object.entries(idag||{})){kjent[id]=t[1];const s=t[6]||'';if(!siste[t[1]]||s>tidAv[t[1]]){siste[t[1]]=id;tidAv[t[1]]=s}}
+  for(const b of LIVE.busser){kjent[b.id]=b.nr;siste[b.nr]=b.id;tidAv[b.nr]='9'}
+  return{kjent,siste,inn}}
+function omlopNr(dt,id){const O=OMLOP[dt];if(!O)return null;if(!O._nr){O._nr={};O.omlop.forEach((k,i)=>k.forEach(t=>O._nr[t]=i+1))}return O._nr[id]||null}
+// Går bakover i omløpet fra turen til siste tur der bussen er kjent i dag (logget eller live). Innstilte turer hoppes over.
+function stiBakover(id,O,T){let cur=id,steg=0,pmin=100,nmin=99;const sti=[id];
+  while(O.forrige[cur]&&steg<15){const[a,p,n]=O.forrige[cur];steg++;pmin=Math.min(pmin,p);nmin=Math.min(nmin,n);sti.push(a);
+    if(T.kjent[a])return{nr:T.kjent[a],fra:a,steg,pmin,nmin,sti};cur=a}
+  return{nr:null,steg,pmin,nmin,sti}}
 function gjett(x,idag,brukt,spaadd){
   const live=LIVE.busser.find(b=>b.id===x.id);
   if(live)return{nr:live.nr,andel:100,steg:0,html:`<span class="chip ${live.type}">${esc(live.nr)}</span> ${esc(TYPENAVN[live.type])} <span class="sikker">LIVE</span> ${fVis(forsinkelseFor(live))}`,hvorfor:'Bussen er allerede logget på denne turen.'};
   if(idag[x.id])return{nr:idag[x.id][1],andel:100,steg:0,html:`<span class="chip ${busstype(idag[x.id][1])}">${esc(idag[x.id][1])}</span> ${esc(TYPENAVN[busstype(idag[x.id][1])])} <span class="sikker">LOGGET</span>`,hvorfor:'Registrert på turen i dag.'};
-  for(const[p,pl,pa,n,andel]of x.forgjengere){
-    if(andel<40)continue;
-    const sikker=andel>=99&&n>=2;let nr=null,steg=1,grunn='';
-    const sp=spaadd[p],b=LIVE.busser.find(v=>v.id===p),t=idag[p];
-    if(b&&!brukt.has(b.nr)){nr=b.nr;grunn=`kjører nå linje ${esc(pl)} ${esc(pa)}`}
-    else if(t&&!brukt.has(t[1])&&!LIVE.busser.some(v=>v.nr===t[1]&&v.id!==p&&(TURINFO[v.id]?.avgang||'')>pa)){nr=t[1];grunn=`kjørte linje ${esc(pl)} ${esc(pa)} i dag`}
-    else if(sp&&!brukt.has(sp.nr)){nr=sp.nr;steg=sp.steg+1;grunn=`ventes å kjøre ${esc(sp.avgang)}-turen først`}
-    if(!nr)continue;
-    let pst=kalib(steg,sikker);const tillegg=[];
-    // forsinket på turen før: rekker den ikke frem, kan en annen buss settes inn
-    const ank=ankFor(p);
-    if(b&&ank&&x.avgang){const f=forsinkelseFor(b)||0,ventet=plussMin(ank,Math.round(f));if(ventet>plussMin(x.avgang,10)){pst=Math.round(pst*0.6);tillegg.push(`den er ${Math.round(f)} min forsinket og er ventet frem ${ventet}, så en annen buss kan bli satt inn`)}}
-    const bt=batteri(nr);if(bt&&bt.el&&bt.pct<15){pst=Math.round(pst*0.7);tillegg.push(`batteriet er anslått til bare ca. ${bt.pct} %, så den kan bli byttet ut for lading`)}
-    const kjede=sikker?`omløpet har vært likt alle ${n} dagene`:`omløpet har gått slik ${andel} % av dagene`;
-    return{nr,andel:pst,steg,html:`Trolig <span class="chip ${busstype(nr)}">${esc(nr)}</span> ${esc(TYPENAVN[busstype(nr)])} <span class="sikker">${pst} %</span>${bt?' '+battVis(bt,true):''}`,
-      hvorfor:`Bussen ${grunn}, og ${kjede}${steg>1?` (${steg} turer frem i kjeden)`:''}. ${tillegg.length?'Men '+tillegg.join(', og ')+'. ':''}Slike gjetninger har stemt ${kalib(steg,sikker)} % av gangene.`}}
-  if(x.gjetning){const top=x.busser[0];return{html:`Trolig ${esc(TYPENAVN[x.gjetning[0]])} <span class="sikker">${x.gjetning[1]} %</span>`,hvorfor:`Ingen kjent buss i omløpet før denne turen ennå (ofte første tur fra depot). Typen er gjettet ut fra ${x.dager_sett} tidligere dager${top?`. Oftest buss ${esc(top[0])} (${top[1]}×)`:''}.`}}
+  const dt=dagtypeFor(iDag()),O=OMLOP[dt];
+  if(O&&O.forrige){
+    const T=dagsTilstand(idag),r=stiBakover(x.id,O,T);
+    if(r.nr){
+      const nr=r.nr,fra=O.turer[r.fra]||[],faktorer=[];let k=kalNokkel(r.steg,r.pmin,r.nmin);
+      // 1) har bussen allerede gått over i et annet omløp?
+      const naa=T.siste[nr];if(naa&&!r.sti.includes(naa)){k='avvik';const q=O.turer[naa]||TURINFO[naa]||{};faktorer.push(`bussen kjører nå en tur som ikke hører til dette omløpet${q[0]||q.linje?` (linje ${esc(q[0]||q.linje)})`:''}, så den har trolig byttet omløp`)}
+      let pst=kalib(k);
+      // 2) rekker den frem? (forsinkelse på turen den kjører nå)
+      const lv=LIVE.busser.find(b=>b.nr===nr);
+      if(lv&&k!=='avvik'&&x.avgang){const ank=O.turer[lv.id]?.[2]||TURINFO[lv.id]?.ank;const f=Math.round(forsinkelseFor(lv)||0);
+        if(ank&&f>0){const ventet=plussMin(ank,f);if(ventet>plussMin(x.avgang,10)){pst=Math.round(pst*0.6);faktorer.push(`den er ${f} min forsinket og ventes frem ${ventet}, så en annen buss kan bli satt inn`)}}}
+      // 3) batteri
+      const bt=batteri(nr);if(bt&&bt.el&&bt.pct<15){pst=Math.round(pst*0.7);faktorer.push(`batteriet er anslått til bare ca. ${bt.pct} %, så den kan bli byttet ut for lading`)}
+      // 4) innstilte turer på veien
+      const innPaa=r.sti.filter(t=>T.inn.has(t)).length;if(innPaa)faktorer.push(`${innPaa} tur${innPaa>1?'er':''} før i omløpet er innstilt, men bussen ventes å fortsette`);
+      const omn=omlopNr(dt,x.id),grunnlag=r.pmin>=90&&r.nmin>=2?`overgangene har vært like alle dagene`:`minst sikre overgang har gått slik ${r.pmin} % av gangene`;
+      return{nr,andel:pst,steg:r.steg,html:`Trolig <span class="chip ${busstype(nr)}">${esc(nr)}</span> ${esc(TYPENAVN[busstype(nr)])} <span class="sikker">${pst} %</span>${bt?' '+battVis(bt,true):''}`,
+        hvorfor:`Omløp ${omn??'?'}: bussen ${T.kjent[r.fra]&&LIVE.busser.some(b=>b.id===r.fra)?'kjører nå':'kjørte'} linje ${esc(fra[0]||'?')} ${esc(fra[1]||'')}, ${r.steg} tur${r.steg>1?'er':''} tidligere i samme omløp, og ${grunnlag}. ${faktorer.length?'Men '+faktorer.join(', og ')+'. ':''}Slike gjetninger har stemt ${kalib(k)} % av gangene.`}}}
+  if(x.gjetning){const top=x.busser[0];return{html:`Trolig ${esc(TYPENAVN[x.gjetning[0]])} <span class="sikker">${x.gjetning[1]} %</span>`,hvorfor:`Ingen buss er sett i omløpet før denne turen ennå (ofte første tur fra depot). Typen er gjettet ut fra ${x.dager_sett} tidligere dager${top?`. Oftest buss ${esc(top[0])} (${top[1]}×)`:''} – hvilken buss som settes på et omløp varierer fra dag til dag.`}}
   return{html:'<span class="mut">Ukjent – for lite data</span>',hvorfor:'Gjetningene blir bedre etter noen dager med logging.'}}
-// --- Neste turer for én buss (følger omløpskjeden fremover) ---
+// --- Neste turer for én buss (følger omløpet fremover) ---
 function bussPrognose(nr){
-  const dt=dagtypeFor(iDag()),K=KJEDE[dt],dag=dagIDag();if(!K||!dag)return null;
+  const dt=dagtypeFor(iDag()),O=OMLOP[dt],dag=dagIDag();if(!O||!dag)return null;
   const B=BATT[busstype(nr)],live=LIVE.busser.find(b=>b.nr===nr),turer=turerIDag(nr,dag);
   let cur=live?.id||(turer.length?turer[turer.length-1].id:null);if(!cur)return null;
   const loggetAv={};for(const t of dag.turer)loggetAv[t[0]]=t[1];
   const inn=new Set((dag.avvik||[]).filter(a=>a[5]==='innstilt').map(a=>a[0]));
-  const bt=batteri(nr,dag);let pct=bt?.pct,slutt=K.turer[cur]?.[2]||null,ut=[],steg=0,sannsynlig=100;
-  while(ut.length<10){
-    const nx=(K.neste[cur]||[]).find(v=>v[2]>=40);if(!nx)break;const[id,n,andel]=nx,info=K.turer[id];if(!info)break;
-    steg++;const sikker=andel>=99&&n>=2;sannsynlig=Math.min(sannsynlig,kalib(steg,sikker));
+  const bt=batteri(nr,dag);let pct=bt?.pct,slutt=O.turer[cur]?.[2]||null,ut=[],steg=0,pmin=100,nmin=99;
+  while(ut.length<12){
+    const nx=O.neste[cur];if(!nx)break;const[id,p,n]=nx,info=O.turer[id];if(!info)break;
+    steg++;pmin=Math.min(pmin,p);nmin=Math.min(nmin,n);
     const annen=loggetAv[id]&&loggetAv[id]!==nr;
     if(annen){ut.push({id,info,annen:loggetAv[id]});break}
-    if(B&&pct!=null&&info[1]){if(slutt)pct+=lading(B,(Date.parse(`${iDag()}T${info[1]}:00`)-Date.parse(`${iDag()}T${slutt}:00`))/60000,pct);
+    let pause=null;
+    if(slutt&&info[1]){pause=(Date.parse(`${iDag()}T${info[1]}:00`)-Date.parse(`${iDag()}T${slutt}:00`))/60000}
+    if(B&&pct!=null&&info[1]){if(pause!=null)pct+=lading(B,pause,pct);
       const min=info[2]?Math.max(5,(Date.parse(`${iDag()}T${info[2]}:00`)-Date.parse(`${iDag()}T${info[1]}:00`))/60000):30;pct=Math.max(0,pct-forbruk(B,min/60*KMT*1.08,TEMP))}
-    ut.push({id,info,pst:sannsynlig,pct:pct!=null?Math.round(pct):null,innstilt:inn.has(id)});
+    ut.push({id,info,pst:kalib(kalNokkel(steg,pmin,nmin)),pct:pct!=null?Math.round(pct):null,innstilt:inn.has(id),pause:pause!=null&&pause>=40?Math.round(pause):null});
     slutt=info[2]||slutt;cur=id}
   return ut}
+// --- Omløp-siden: planlagte omløp i dag ---
+function visPlanlagteOmlop(){
+  const dt=dagtypeFor(iDag()),O=OMLOP[dt],el=$('oplan');if(!el)return;
+  if($('odato').value!==iDag()){el.innerHTML='';return}
+  if(!O||!O.omlop?.length){el.innerHTML='<div class="kort"><h3>Omløp i dag</h3><p class="mut">Ingen omløp er lært for '+(dt==='hverdag'?'hverdager':dt==='lordag'?'lørdager':'søndager')+' ennå. De kommer etter første loggede dag av denne typen.</p></div>';return}
+  const idag={};for(const t of (dagIDag()?.turer||[]))idag[t[0]]=t;const T=dagsTilstand(idag),na=naHHMM();
+  const rader=O.omlop.map((k,i)=>{const fT=O.turer[k[0]],sT=O.turer[k[k.length-1]];let nr=null,kilde='';
+    for(let j=k.length-1;j>=0;j--)if(T.kjent[k[j]]){nr=T.kjent[k[j]];kilde=LIVE.busser.some(b=>b.id===k[j])?'live':'logget';break}
+    const nesteTur=k.find(t=>(O.turer[t]?.[1]||'')>=na&&!(O.turer[t]?.[1]<'04:00'&&na>'04:00'));
+    const status=!nesteTur?'ferdig':nr?'i drift':'ikke startet';
+    const linjer=[...new Set(k.map(t=>O.turer[t]?.[0]))].sort(sortLinje);
+    let pauser=0;for(let j=1;j<k.length;j++){const a=O.turer[k[j-1]],b=O.turer[k[j]];if(a?.[2]&&b?.[1]&&tilMinutt(b[1])-tilMinutt(a[2])>=40)pauser++}
+    const avvek=status==='i drift'&&nr&&T.siste[nr]&&!k.includes(T.siste[nr]);
+    return{i:i+1,k,fT,sT,nr,kilde,status,linjer,pauser,nesteTur,avvek}});
+  const filt=$('oplanfilter')?.value??'aktive';const vis=rader.filter(r=>filt==='alle'||(filt==='aktive'?r.status!=='ferdig':r.status===filt));
+  el.innerHTML=`<div class="kort"><h3>Omløp i dag (${O.omlop.length})</h3>
+    <p class="mut">Et omløp er turene én buss kjører etter hverandre, ofte på flere linjer. Rekkefølgen er lært fra ${O.dager.length} tidligere ${dt==='hverdag'?'hverdager':dt==='lordag'?'lørdager':'søndager'}, med mest vekt på de nyeste${Object.keys(O.likhet||{}).length?` og på dagene som ligner mest på i dag (${Object.entries(O.likhet).sort((a,b)=>b[1]-a[1]).map(([d,p])=>`${new Date(d+'T12:00').toLocaleDateString('no-NO',{weekday:'short',day:'numeric',month:'short'})}: ${p} % like overganger`).join(', ')})`:''}. Bussen er den som sist er sett på et av omløpets turer i dag.</p>
+    <div class="verktoy"><select id="oplanfilter"><option value="aktive">I drift og ikke startet</option><option value="alle">Alle omløp</option><option value="i drift">I drift</option><option value="ikke startet">Ikke startet</option><option value="ferdig">Ferdige</option></select></div>
+    ${vis.map(r=>`<details class="omrad"><summary><span class="omnr">${r.i}</span><span class="omtid">${esc(r.fT?.[1]||'')}–${esc(r.sT?.[2]||r.sT?.[1]||'')}</span><span>${r.linjer.map(lnr).join(' ')}</span><span class="omstat">${r.nr?`<a class="chip ${busstype(r.nr)}" href="#buss-${esc(r.nr)}">${esc(r.nr)}</a>${r.avvek?' <span class="mut" title="Bussen kjører nå en tur utenfor dette omløpet">byttet?</span>':''}`:`<span class="mut">${r.status}</span>`}</span></summary>
+      <ol class="prog">${r.k.map((t,j)=>{const x=O.turer[t]||[],lg=idag[t],inn=T.inn.has(t),nx=O.neste[t],pa=j&&O.turer[r.k[j-1]]?.[2]&&x[1]?tilMinutt(x[1])-tilMinutt(O.turer[r.k[j-1]][2]):0;
+        return `${pa>=40?`<li class="mut omp">⏸ pause ${pa} min${r.nr&&BATT[busstype(r.nr)]?.el?' – trolig lading':''}</li>`:''}<li class="${inn?'innstilt':''}${(x[1]||'')<na&&!lg?' mut':''}"><b>${tidsrom(x[1],x[2])}</b> ${lnr(x[0]||'?')} ${esc(x[3]||'')} → ${esc(x[4]||'')}${lg?` <span class="chip ${busstype(lg[1])}">${esc(lg[1])}</span>`:''}${inn?' <span class="sent">Innstilt</span>':''}${nx&&nx[1]<90?` <span class="mut" title="Overgangen til neste tur har gått slik ${nx[1]} % av dagene">↓ ${nx[1]} %</span>`:''}</li>`}).join('')}</ol></details>`).join('')||'<p class="tom">Ingen omløp med dette valget.</p>'}</div>`;
+  $('oplanfilter').value=filt;$('oplanfilter').onchange=visPlanlagteOmlop}
 
+function visTreff(){const T=TREFF;if(!T||!T.dager?.length||!$('treffnotat'))return;const d=T.dager[T.dager.length-1],tot=T.dager.reduce((s,x)=>[s[0]+x[2],s[1]+x[3]],[0,0]);
+  $('treffnotat').textContent=`«Trolig buss» følger omløpet – turene én buss kjører etter hverandre, også på andre linjer – og tar hensyn til om bussen har byttet omløp, forsinkelse, innstilte turer og batteri. Etterprøvd på ${T.dager.length} dager: ${Math.round(100*tot[1]/tot[0])} % stemte (sist ${new Date(d[0]+'T12:00').toLocaleDateString('no-NO',{weekday:'long'})}: ${Math.round(100*d[3]/d[2])} %).`}
 // ---------- Omløp ----------
 let omlopBusser=[];
 async function visOmlop(){
+  hentPrognosedata().then(()=>{try{lagAvvik(null)}catch(e){}visPlanlagteOmlop()});
   const d=$('odato').value;let data;
   try{data=await dagFil(d)}catch(e){$('ogantt').innerHTML='<div class="tom" style="padding:12px">Ingen data for denne dagen</div>';return}
   $('ooppdatert').textContent=oppdatertTekst([data]);
@@ -834,9 +874,9 @@ async function visBussPrognose(nr){
   const bt=batteri(nr,dag),pr=bussPrognose(nr),B=BATT[busstype(nr)];
   if(!bt&&!pr?.length){$('bprognose').innerHTML='';return}
   $('bprognose').innerHTML=`<div class="bprog">${bt?`<div><b>${bt.el?'Batteri':'Drivstoff'} nå (anslag):</b> ${battVis(bt)}</div>`:''}
-    ${pr&&pr.length?`<h3 style="margin:10px 0 4px">Neste turer i omløpet (prognose)</h3><ol class="prog">${pr.map(p=>p.annen?`<li class="mut">${esc(p.info[1])} linje ${esc(p.info[0])}: kjøres i dag av <a href="#buss-${esc(p.annen)}">${esc(p.annen)}</a> – kjeden er brutt</li>`:
-      `<li${p.innstilt?' class="innstilt"':''}><b>${tidsrom(p.info[1],p.info[2])}</b> ${lnr(p.info[0])} ${esc(p.info[3]||'')} → ${esc(p.info[4]||'')} <span class="sikker">${p.pst} %</span>${p.pct!=null?` <span class="mut">${B?.el?'🔋':'⛽'} ca. ${p.pct} % etterpå</span>`:''}${p.innstilt?' <span class="sent">Innstilt</span>':''}</li>`).join('')}</ol>`:''}
-    <p class="mut" style="font-size:12px;margin:6px 0 0">${bt?.el?'Batteriet er regnet ut fra hvor lenge bussen har kjørt i dag, temperaturen og antatt lading i pauser på minst 40 minutter – det er ikke målt. ':bt?'Drivstoff er andel av antatt rekkevidde, regnet ut fra kjørt tid i dag. ':''}Turene videre følger omløpet bussen pleier å kjøre; prosenten er hvor ofte slike gjetninger har stemt tidligere.</p></div>`}
+    ${pr&&pr.length?`<h3 style="margin:10px 0 4px">Neste turer i omløpet${(()=>{const n=omlopNr(dagtypeFor(iDag()),LIVE.busser.find(b=>b.nr===nr)?.id||turerIDag(nr,dag).slice(-1)[0]?.id);return n?` (omløp ${n})`:''})()} – prognose</h3><ol class="prog">${pr.map(p=>p.annen?`<li class="mut">${esc(p.info[1])} linje ${esc(p.info[0])}: kjøres i dag av <a href="#buss-${esc(p.annen)}">${esc(p.annen)}</a> – kjeden er brutt</li>`:
+      `${p.pause?`<li class="mut omp">⏸ pause ${p.pause} min${B?.el?' – trolig lading':''}</li>`:''}<li${p.innstilt?' class="innstilt"':''}><b>${tidsrom(p.info[1],p.info[2])}</b> ${lnr(p.info[0])} ${esc(p.info[3]||'')} → ${esc(p.info[4]||'')} <span class="sikker">${p.pst} %</span>${p.pct!=null?` <span class="mut">${B?.el?'🔋':'⛽'} ca. ${p.pct} % etterpå</span>`:''}${p.innstilt?' <span class="sent">Innstilt</span>':''}</li>`).join('')}</ol>`:''}
+    <p class="mut" style="font-size:12px;margin:6px 0 0">${bt?.el?'Batteriet er regnet ut fra hvor lenge bussen har kjørt i dag, temperaturen og antatt lading i pauser på minst 40 minutter – det er ikke målt. ':bt?'Drivstoff er andel av antatt rekkevidde, regnet ut fra kjørt tid i dag. ':''}Turene videre følger omløpet bussen er på (lært fra tidligere dager, også på andre linjer); prosenten er hvor ofte slike gjetninger har stemt.</p></div>`}
 function visBussLive(){const nr=bussNr();if(!nr||!$('bute'))return;const live=LIVE.busser.find(b=>b.nr===nr);$('bute').innerHTML=live?busStatus(live):'<span class="mut">Ikke ute akkurat nå</span>'}
 const MODELL={'rod-kort':'BYD K9UD elbuss, 12 m','rod-lang':'BYD B15 elbuss, 15 m','gronn-kort':'Scania Interlink LD biogass, 12,6 m · 2 aksler · 47 seter','gronn-lang':'Scania Interlink LD biogass, 14,9 m · 3 aksler · 59 seter','innleid':'Lånt eller innleid buss (ikke vanlig Nobina-nummer)','ukjent':'Ukjent type'};
 const bussNr=()=>(location.hash.match(/^#buss-([A-Za-z0-9-]+)$/)||[])[1];
