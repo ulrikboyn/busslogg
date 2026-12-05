@@ -154,6 +154,37 @@ TYPENAVN = {"rod-kort": "Rød kort", "rod-lang": "Rød lang", "gronn-kort": "Gr�
             "gronn-lang": "Grønn lang", "innleid": "Innleid/lånt", "ukjent": "Ukjent"}
 
 
+def avvik_dag(d, arkiv_tur):
+    """Alle avvik for en dag i dag-JSON-format, slått sammen fra tre kilder:
+    1) SIRI-ET logget gjennom dagen (data/avvik), 2) Enturs arkiv dagen etter (innstilt-flagget),
+    3) ØKTs trafikkmeldinger (data/okt). Samme tur telles én gang (samme tur-id, eller samme linje og avgang)."""
+    ut, ider, lin_avg = [], set(), set()
+    for a in les_csv(DATA / "avvik" / f"{d}.csv"):
+        if a.get("type") not in ("innstilt", "delvis", "ekstra") or a.get("linje") not in LINJER:
+            continue
+        k = kort(a["journey_key"])
+        ut.append([k, a["linje"], a["avgang"], a.get("fra") or "", a.get("til") or "",
+                   a["type"], tall(a.get("stopp_innstilt")), tall(a.get("stopp_totalt")),
+                   a.get("registrert") or "", a.get("ankomst") or ""])
+        ider.add(k); lin_avg.add((a["linje"], a["avgang"]))
+    for jk, v in arkiv_tur.items():
+        if v["dato"] != d or not v["innstilt"]:
+            continue
+        k = kort(jk)
+        if k in ider or (v["linje"], v["avgang"]) in lin_avg:
+            continue
+        ut.append([k, v["linje"], v["avgang"], v.get("fra") or "", v.get("til") or "", "innstilt", None, None, "", v.get("ank_plan") or ""])
+        ider.add(k); lin_avg.add((v["linje"], v["avgang"]))
+    for r in les_csv(DATA / "okt" / f"{d}.csv"):
+        if r.get("linje") not in LINJER or (r["linje"], r["avgang"]) in lin_avg:
+            continue
+        ut.append(["okt:" + r["id"], r["linje"], r["avgang"], r.get("fra") or "", "", r.get("type") or "innstilt",
+                   None, None, r.get("publisert") or "", ""])
+        lin_avg.add((r["linje"], r["avgang"]))
+    ut.sort(key=lambda a: (a[2] < "04:00", a[2], a[1]))
+    return ut
+
+
 def tur_tid(d, t, arkiv_tur):
     """(start, slutt) for en logget tur som 'ÅÅÅÅ-MM-DDTHH:MM:SS'. Arkivtider brukes når de finnes."""
     a = arkiv_tur.get(t["journey_key"])
@@ -362,9 +393,9 @@ def bygg_idag(alle_turer, arkiv_tur, dager_avvik, i_dag):
 
     # innstilte i dag
     if i_dag in dager_avvik:
-        inn = [a for a in les_csv(DATA / "avvik" / f"{i_dag}.csv") if a.get("type") == "innstilt"]
+        inn = [a for a in avvik_dag(i_dag, arkiv_tur) if a[5] == "innstilt"]
         if inn:
-            linjer = Counter(a["linje"] for a in inn)
+            linjer = Counter(a[1] for a in inn)
             l, ln = linjer.most_common(1)[0]
             P.append({"type": "innstilt", "ikon": "⚠", "tekst": f"{len(inn)} innstilte turer i dag" + (f", flest på linje {l} ({ln})" if len(linjer) > 1 and ln >= 2 else "")})
     return ut
@@ -586,9 +617,9 @@ def bygg_uke(arkiv_tur, alle_turer, dager_avvik, i_dag):
         if d >= i_dag:
             continue
         u = uker[date.fromisoformat(d).strftime("%G-W%V")]
-        for r in les_csv(DATA / "avvik" / f"{d}.csv"):
-            if r.get("type") == "innstilt" and kort(r["journey_key"]) not in u["innstilt_id"] and r.get("linje") in LINJER:
-                u["innstilt"] += 1; u["linjer"][r["linje"]][1] += 1
+        for a in avvik_dag(d, arkiv_tur):
+            if a[5] == "innstilt" and a[0] not in u["innstilt_id"]:
+                u["innstilt"] += 1; u["linjer"][a[1]][1] += 1; u["innstilt_id"].add(a[0])
     for d, turer in alle_turer.items():
         if d >= i_dag:
             continue
@@ -621,7 +652,8 @@ def main():
     dager_turer = sorted(p.stem for p in DATA.glob("????-??-??.csv"))
     dager_turer = sorted(set(dager_turer) | {p.stem for p in (DATA / "ekstra").glob("????-??-??.csv")})
     dager_arkiv = sorted(p.stem for p in (DATA / "arkiv").glob("????-??-??.csv"))
-    dager_avvik = sorted(p.stem for p in (DATA / "avvik").glob("????-??-??.csv"))
+    dager_avvik = sorted({p.stem for p in (DATA / "avvik").glob("????-??-??.csv")}
+                         | {p.stem for p in (DATA / "okt").glob("????-??-??.csv")})
     i_dag = datetime.now().strftime("%Y-%m-%d")
     endret = 0
     if LINJER == ["alle"]:
@@ -663,11 +695,7 @@ def main():
     for d in sorted(set(dager_turer) | set(dager_arkiv) | set(dager_avvik)):
         turer = [t for t in les_turer(d) if t["linje"] in LINJER]
         # Avvik fra SIRI-ET (innstilte, delvis innstilte og ekstra turer), logget gjennom dagen
-        avvik = [[kort(a["journey_key"]), a["linje"], a["avgang"], a.get("fra") or "", a.get("til") or "",
-                  a["type"], tall(a.get("stopp_innstilt")), tall(a.get("stopp_totalt")),
-                  a.get("registrert") or "", a.get("ankomst") or ""]
-                 for a in (les_csv(DATA / "avvik" / f"{d}.csv") if d in dager_avvik else [])
-                 if a.get("type") in ("innstilt", "delvis", "ekstra")]
+        avvik = avvik_dag(d, arkiv_tur)
         alle_turer[d] = turer
         ark = {k: v for k, v in arkiv_tur.items() if v["dato"] == d}
         rader = []

@@ -18,6 +18,7 @@ from pathlib import Path
 import avvik   # innstilte/delvis innstilte/ekstra turer fra SIRI-ET
 import varsler # push-varsler via ntfy
 import vaer    # været time for time (Open-Meteo)
+import okt     # Østfold kollektivtrafikks meldinger om innstilte turer (RSS)
 
 # "alle" = alle Nobina-busser (alle linjer, også skoleruter). Ellers en kommaseparert liste med linjer.
 LINJER = os.environ.get("LINJER", "alle").split(",")
@@ -248,6 +249,12 @@ def varsle_avvik():
             if r.get("type") in ("innstilt", "delvis"):
                 varsler.innstilt(r["journey_key"], r.get("linje", ""), r.get("avgang", ""), r.get("fra", ""),
                                  r.get("til", ""), dato, r["type"], r.get("stopp_innstilt"), r.get("stopp_totalt"))
+    # ØKTs meldinger om turer som ikke finnes i SIRI-ET (samme linje og avgang = samme tur)
+    for dato, rader in okt._dager.items():
+        har = {(r.get("linje"), r.get("avgang")) for r in avvik._dager.get(dato, {}).values()}
+        for r in rader.values():
+            if (r["linje"], r["avgang"]) not in har:
+                varsler.innstilt("okt:" + r["id"], r["linje"], r["avgang"], r["fra"], "", dato, r["type"], None, None)
 
 
 def ukesrapport():
@@ -275,6 +282,13 @@ def main():
         except Exception as e:
             print(f"{datetime.now():%H:%M:%S} feil: {e}")
         if runde % 4 == 0:            # avvik (innstilte turer) fra SIRI-ET hvert 2. minutt
+            try:
+                n = okt.hent()
+                okt.lagre()
+                if n:
+                    print(f"{datetime.now():%H:%M:%S} ØKT: {n} nye meldinger")
+            except Exception as e:
+                print(f"{datetime.now():%H:%M:%S} ØKT feilet: {e}")
             try:
                 n = avvik.hent()
                 avvik.lagre()

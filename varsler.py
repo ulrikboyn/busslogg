@@ -105,7 +105,8 @@ def innstilt(nokkel, linje, avgang, fra, til, dato, typ="innstilt", n=None, tot=
     if t is not None and (t - na).total_seconds() < -300:
         merk_sendt(f"i|{nokkel}", dato)
         return
-    hva = "er innstilt" if typ == "innstilt" else f"er delvis innstilt ({n} av {tot} stopp utgår)"
+    hva = ("er innstilt" if typ == "innstilt" else
+           f"er delvis innstilt ({n} av {tot} stopp utgår)" if n is not None and tot else "er delvis innstilt")
     varsle(f"i|{nokkel}", [f"l{linje}", "alle"], f"Linje {linje}: tur {avgang} {hva.split(' (')[0]}",
            f"Turen kl. {avgang}" + (f" fra {fra}" if fra else "") + (f" mot {til}" if til else "") + f" {hva}.",
            f"{SIDE}#linje-{linje}", "warning", dato)
