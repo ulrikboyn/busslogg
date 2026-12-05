@@ -147,6 +147,8 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .ltekst{grid-column:2;font-size:13px}
 #skart{height:min(70vh,620px);min-height:380px;border-radius:12px;border:1px solid var(--line);margin-bottom:16px}
 .vnaa{display:flex;gap:14px;align-items:center}.vik{font-size:46px;line-height:1}
+.bprog{margin:8px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.prog{margin:0;padding-left:20px}.prog li{margin:3px 0}.prog li.innstilt{text-decoration:line-through;opacity:.7}
+.batt{white-space:nowrap}
 .dbar{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;margin:6px 0}.dbar span{display:block;height:100%}
 @media(max-width:700px){
   #meny{display:none}
@@ -243,6 +245,7 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
   <div class="kort">
     <h2>Neste avganger</h2>
     <div id="neste"></div>
+    <p class="mut" id="treffnotat" style="font-size:12px"></p>
   </div>
   <details class="kort alle" id="aalle"><summary><h2>Alle avganger og historikk</h2><span class="mut" id="aantall"></span></summary>
     <div class="verktoy" style="margin-top:12px"><select id="adagtype"><option value="hverdag">Hverdag</option><option value="lordag">Lørdag</option><option value="sondag">Søndag</option></select></div>
@@ -297,6 +300,7 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
   <div class="kort">
     <div class="verktoy"><a href="#" id="btilbake">← Tilbake</a><select id="bperiode"><option value="14">Siste 14 dager</option><option value="30" selected>Siste 30 dager</option><option value="62">Siste 62 dager</option></select></div>
     <div class="profil" id="bhode"></div>
+    <div id="bprognose"></div>
     <div class="tall" id="btall"></div>
     <h3>Linjer bussen har kjørt</h3><div id="blinjer"></div>
     <h3>Når på døgnet</h3><div id="btimer"></div>
@@ -601,7 +605,7 @@ function visKart(){
   for(const b of LIVE.busser){if(skjulte.has(gruppe(b.linje))||b.lat==null)continue;
     const info=TURINFO[b.id]||{},f=forsinkelseFor(b);
     const ikon=L.divIcon({className:'',html:`<div class="mk"><b style="background:${FARGE[b.type]}">${esc(b.nr)}</b><i style="border:1.5px solid ${linjeFarge(b.linje)}">${esc(b.linje)}</i></div>`,iconSize:[0,0]});
-    const m=L.marker([b.lat,b.lon],{icon:ikon}).bindPopup(`<b>${esc(b.nr)}</b> · ${esc(TYPENAVN[b.type])}<br><a href="#linje-${encodeURIComponent(b.linje)}">${esc(linjeTittel(b.linje))}</a>${info.til?'<br>→ '+esc(info.til):''}<br>Avgang ${esc(info.avgang||'ukjent')} · ${fVis(f)||'forsinkelse ukjent'}<br><span style="color:#888">Posisjon ${new Date(b.ts*1000).toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span><br><a href="#buss-${esc(b.nr)}">Se historikk for ${esc(b.nr)} →</a>`).addTo(lag);
+    const m=L.marker([b.lat,b.lon],{icon:ikon}).bindPopup(`<b>${esc(b.nr)}</b> · ${esc(TYPENAVN[b.type])}<br><a href="#linje-${encodeURIComponent(b.linje)}">${esc(linjeTittel(b.linje))}</a>${info.til?'<br>→ '+esc(info.til):''}<br>Avgang ${esc(info.avgang||'ukjent')} · ${fVis(f)||'forsinkelse ukjent'}${(()=>{const bt=batteri(b.nr);return bt?'<br>'+battVis(bt,true):''})()}<br><span style="color:#888">Posisjon ${new Date(b.ts*1000).toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span><br><a href="#buss-${esc(b.nr)}">Se historikk for ${esc(b.nr)} →</a>`).addTo(lag);
     if(FOKUS===b.nr){kart.setView([b.lat,b.lon],15);m.openPopup();FOKUS=null}}}
 
 // ---------- «Sist oppdatert» ----------
@@ -645,7 +649,7 @@ async function visLinjeLive(){
   $('neste').innerHTML=kom.length?kom.map(x=>{const av=AVVIK_IDAG[x.id]||Object.values(AVVIK_IDAG).find(a=>a.kilde==='ØKT'&&a.linje===l&&a.avg===x.avgang);
     if(av&&av.type==='innstilt')return `<div class="neste innstilt"><div class="kl">${esc(x.avgang)}<span class="om">${omTekst(tilMin(x)-nm)}</span></div>
       <div><div class="hvem"><span class="sent">Innstilt</span></div>${x.til?`<div class="mut">${x.fra?esc(x.fra)+' ':''}→ ${esc(x.til)}</div>`:''}</div><div class="hvorfor">Turen er innstilt i dag${av.reg?` (registrert ${esc(regTekst(av.reg))})`:''}.</div></div>`;
-    const g=gjett(x,idag,brukt,spaadd);if(g.nr){brukt.add(g.nr);spaadd[x.id]={nr:g.nr,andel:g.andel??100,avgang:x.avgang}}return `<div class="neste"><div class="kl">${esc(x.avgang)}<span class="om">${omTekst(tilMin(x)-nm)}</span></div>
+    const g=gjett(x,idag,brukt,spaadd);if(g.nr){brukt.add(g.nr);spaadd[x.id]={nr:g.nr,andel:g.andel??100,steg:g.steg||0,avgang:x.avgang}}return `<div class="neste"><div class="kl">${esc(x.avgang)}<span class="om">${omTekst(tilMin(x)-nm)}</span></div>
     <div><div class="hvem">${g.html}</div>${x.til?`<div class="mut">${x.fra?esc(x.fra)+' ':''}→ ${esc(x.til)}</div>`:''}</div><div class="hvorfor">${g.hvorfor}${av&&av.type==='delvis'?`<br><b class="sent">Delvis innstilt: ${av.n} av ${av.tot} stopp utgår.</b>`:''}</div></div>`}).filter((_,i)=>flereNeste||i<5).join('')+(kom.length>5&&!flereNeste?`<button class="flere" id="flereneste">Vis ${kom.length-5} flere avganger</button>`:'')
     :`<p class="tom">${liste.length?'Ingen avganger de neste to timene.':'Ingen avganger registrert på denne linjen ennå.'}</p>`}
 function visAvgTabell(){
@@ -663,20 +667,83 @@ function visAvgTabell(){
     const a=liste[+r.dataset.i],tr=document.createElement('tr');tr.className='hist';
     tr.innerHTML=`<td colspan="7">${a.historikk.length?a.historikk.map(([d,b])=>`<span class="mut">${esc(d.slice(5))}</span> ${b.map(n=>`<span class="chip ${busstype(n)}">${esc(n)}</span>`).join('')}`).join(' &nbsp; '):'Ingen bussnummer registrert ennå'}
       ${a.forgjengere.length?`<div class="mut" style="margin-top:6px">Bussen kjører vanligvis før dette: ${a.forgjengere.map(p=>`linje ${esc(p[1])} ${esc(p[2])} (${p[4]} %)`).join(', ')}</div>`:''}</td>`;r.after(tr)}))}
+// ---------- Prognose: omløpskjeder, kalibrert treffsikkerhet, forsinkelse og batteri ----------
+let TREFF=null,KJEDE={},TEMP=null;
+async function hentPrognosedata(){
+  try{TREFF=await hentJson('web/treff.json',600000)}catch(e){}
+  try{const v=await hentJson('web/vaer.json',600000);TEMP=v.naa?.[1]??null}catch(e){}
+  const dt=dagtypeFor(iDag());if(!KJEDE[dt])try{KJEDE[dt]=await hentJson(`web/kjede/${dt}.json`,1800000)}catch(e){}}
+// Treffsikkerhet målt på tidligere dager (bygg.py etterprøver prognosen hver natt), etter antall kjedeledd og om
+// omløpet har vært likt alle dager («sikker»). Standardverdier fra testen på 3.–4. desember.
+const KAL_STD={'1|s':94,'1|u':70,'2|s':82,'2|u':67,'3|s':81,'3|u':72};
+function kalib(steg,sikker){const k=`${Math.min(steg,3)}|${sikker?'s':'u'}`;return TREFF?.kalibrering?.[k]?.[1]??KAL_STD[k]}
+function dagIDag(){return SIST_DAG&&SIST_DAG.dato===iDag()?SIST_DAG:null}
+// --- Batteri / drivstoff (anslag) ---
+// Elbusser: brukbar kapasitet og forbruk er anslag ut fra BYDs oppgitte data (12 m: opptil ca. 450 km, 15 m: ca. 400 km),
+// justert for vinterdrift. Biogassbusser: andel av antatt rekkevidde (fylles om natta).
+const BATT={'rod-kort':{el:true,kap:380,kwh:1.15},'rod-lang':{el:true,kap:460,kwh:1.45},'gronn-kort':{el:false,km:450},'gronn-lang':{el:false,km:400}};
+const KMT=24,LADE_KW=120,START_PCT=95;   // snittfart i rute (km/t), ladeeffekt på depot, lading om natta
+function forbruk(B,km,temp){const kald=Math.max(0,15-(temp??5));return B.el?100*km*B.kwh*(1+0.015*kald)/B.kap:100*km*(1+0.005*kald)/B.km}
+function lading(B,pauseMin,pct){if(!B.el||pauseMin<40)return 0;return Math.max(0,Math.min(START_PCT-pct,100*LADE_KW*(pauseMin-20)/60/B.kap))}
+function turerIDag(nr,dag){
+  return (dag?.turer||[]).filter(t=>t[1]===nr).map(t=>{const a=dag.arkiv?.[t[0]];let s=a?a[2]:null;
+    if(!s&&t[3]){const dd=new Date(dag.dato+'T00:00:00');if(t[3]<'04:00')dd.setDate(dd.getDate()+1);s=`${dagStr(dd)}T${t[3]}:00`}
+    if(!s)s=t[6];const e=a&&a[3]?a[3]:t[7];return{id:t[0],linje:t[2],s:Date.parse(s),e:Date.parse(e)}}).filter(x=>!isNaN(x.s)&&x.s<=Date.now()).sort((a,b)=>a.s-b.s)}
+function batteri(nr,dag){
+  const B=BATT[busstype(nr)];dag=dag||dagIDag();if(!B||!dag)return null;
+  const turer=turerIDag(nr,dag);if(!turer.length)return null;
+  const na=Date.now();let pct=START_PCT,km=0,ladet=0,forrige=null;
+  for(const x of turer){
+    if(forrige!=null){const l=lading(B,(x.s-forrige)/60000,pct);pct+=l;ladet+=l}
+    const min=Math.max(0,(Math.min(isNaN(x.e)?na:x.e,na)-x.s)/60000),k=min/60*KMT*1.08;   // +8 % for tomkjøring
+    km+=k;pct-=forbruk(B,k,TEMP);forrige=Math.max(forrige??0,isNaN(x.e)?x.s:x.e)}
+  return{pct:Math.max(0,Math.round(pct)),km:Math.round(km),ladet:Math.round(ladet),el:B.el,sist:forrige}}
+function battVis(b,kort){if(!b)return'';const f=b.pct<20?'#dc2626':b.pct<40?'#ea580c':'#16a34a';
+  return `<span class="batt" title="Anslag ut fra kjørt tid i dag${TEMP!=null?` og ${String(TEMP).replace('.',',')} °C`:''}, ikke målt">${b.el?'🔋':'⛽'} <b style="color:${f}">ca. ${b.pct} %</b>${kort?'':` <span class="mut">· ca. ${b.km} km i dag${b.ladet?` · ladet ca. ${b.ladet} %-poeng`:''}</span>`}</span>`}
+function visTreff(){const T=TREFF;if(!T||!T.dager?.length||!$('treffnotat'))return;const d=T.dager[T.dager.length-1],tot=T.dager.reduce((s,x)=>[s[0]+x[2],s[1]+x[3]],[0,0]);
+  $('treffnotat').textContent=`«Trolig buss»-gjetningene følger omløpet (rekkefølgen turene kjøres i), justert for forsinkelse og batteri. Etterprøvd på ${T.dager.length} dager: ${Math.round(100*tot[1]/tot[0])} % stemte (sist ${new Date(d[0]+'T12:00').toLocaleDateString('no-NO',{weekday:'long'})}: ${Math.round(100*d[3]/d[2])} %).`}
+// --- Ankomsttid for en tur (fra omløpsfila) ---
+const ankFor=id=>KJEDE[dagtypeFor(iDag())]?.turer?.[id]?.[2]||TURINFO[id]?.ank||'';
 function gjett(x,idag,brukt,spaadd){
   const live=LIVE.busser.find(b=>b.id===x.id);
-  if(live)return{nr:live.nr,andel:100,html:`<span class="chip ${live.type}">${esc(live.nr)}</span> ${esc(TYPENAVN[live.type])} <span class="sikker">LIVE</span> ${fVis(forsinkelseFor(live))}`,hvorfor:'Bussen er allerede logget på denne turen.'};
-  if(idag[x.id])return{nr:idag[x.id][1],andel:100,html:`<span class="chip ${busstype(idag[x.id][1])}">${esc(idag[x.id][1])}</span> ${esc(TYPENAVN[busstype(idag[x.id][1])])} <span class="sikker">LOGGET</span>`,hvorfor:'Registrert på turen i dag.'};
+  if(live)return{nr:live.nr,andel:100,steg:0,html:`<span class="chip ${live.type}">${esc(live.nr)}</span> ${esc(TYPENAVN[live.type])} <span class="sikker">LIVE</span> ${fVis(forsinkelseFor(live))}`,hvorfor:'Bussen er allerede logget på denne turen.'};
+  if(idag[x.id])return{nr:idag[x.id][1],andel:100,steg:0,html:`<span class="chip ${busstype(idag[x.id][1])}">${esc(idag[x.id][1])}</span> ${esc(TYPENAVN[busstype(idag[x.id][1])])} <span class="sikker">LOGGET</span>`,hvorfor:'Registrert på turen i dag.'};
   for(const[p,pl,pa,n,andel]of x.forgjengere){
     if(andel<40)continue;
-    const sp=spaadd[p];
-    if(sp&&!brukt.has(sp.nr)){const a=Math.round(andel*sp.andel/100);if(a>=30)return{nr:sp.nr,andel:a,html:`Trolig <span class="chip ${busstype(sp.nr)}">${esc(sp.nr)}</span> ${esc(TYPENAVN[busstype(sp.nr)])} <span class="sikker">${a} %</span>`,hvorfor:`Ventes å kjøre ${esc(sp.avgang)}-turen først, og fortsetter vanligvis hit.`}}
-    const b=LIVE.busser.find(b=>b.id===p);
-    if(b&&!brukt.has(b.nr))return{nr:b.nr,andel,html:`Trolig <span class="chip ${b.type}">${esc(b.nr)}</span> ${esc(TYPENAVN[b.type])} <span class="sikker">${andel} %</span>`,hvorfor:`Kjører nå linje ${esc(pl)} ${esc(pa)}, og i ${andel} % av dagene fortsetter den bussen hit.`};
-    const t=idag[p];
-    if(t&&!brukt.has(t[1])&&!LIVE.busser.some(v=>v.nr===t[1]&&v.id!==p&&(TURINFO[v.id]?.avgang||'')>pa))return{nr:t[1],andel,html:`Trolig <span class="chip ${busstype(t[1])}">${esc(t[1])}</span> ${esc(TYPENAVN[busstype(t[1])])} <span class="sikker">${andel} %</span>`,hvorfor:`Kjørte linje ${esc(pl)} ${esc(pa)} i dag, og i ${andel} % av dagene fortsetter den bussen hit.`}}
-  if(x.gjetning){const top=x.busser[0];return{html:`Trolig ${esc(TYPENAVN[x.gjetning[0]])} <span class="sikker">${x.gjetning[1]} %</span>`,hvorfor:`Ut fra ${x.dager_sett} tidligere dager${top?`. Oftest buss ${esc(top[0])} (${top[1]}×)`:''}.`}}
+    const sikker=andel>=99&&n>=2;let nr=null,steg=1,grunn='';
+    const sp=spaadd[p],b=LIVE.busser.find(v=>v.id===p),t=idag[p];
+    if(b&&!brukt.has(b.nr)){nr=b.nr;grunn=`kjører nå linje ${esc(pl)} ${esc(pa)}`}
+    else if(t&&!brukt.has(t[1])&&!LIVE.busser.some(v=>v.nr===t[1]&&v.id!==p&&(TURINFO[v.id]?.avgang||'')>pa)){nr=t[1];grunn=`kjørte linje ${esc(pl)} ${esc(pa)} i dag`}
+    else if(sp&&!brukt.has(sp.nr)){nr=sp.nr;steg=sp.steg+1;grunn=`ventes å kjøre ${esc(sp.avgang)}-turen først`}
+    if(!nr)continue;
+    let pst=kalib(steg,sikker);const tillegg=[];
+    // forsinket på turen før: rekker den ikke frem, kan en annen buss settes inn
+    const ank=ankFor(p);
+    if(b&&ank&&x.avgang){const f=forsinkelseFor(b)||0,ventet=plussMin(ank,Math.round(f));if(ventet>plussMin(x.avgang,10)){pst=Math.round(pst*0.6);tillegg.push(`den er ${Math.round(f)} min forsinket og er ventet frem ${ventet}, så en annen buss kan bli satt inn`)}}
+    const bt=batteri(nr);if(bt&&bt.el&&bt.pct<15){pst=Math.round(pst*0.7);tillegg.push(`batteriet er anslått til bare ca. ${bt.pct} %, så den kan bli byttet ut for lading`)}
+    const kjede=sikker?`omløpet har vært likt alle ${n} dagene`:`omløpet har gått slik ${andel} % av dagene`;
+    return{nr,andel:pst,steg,html:`Trolig <span class="chip ${busstype(nr)}">${esc(nr)}</span> ${esc(TYPENAVN[busstype(nr)])} <span class="sikker">${pst} %</span>${bt?' '+battVis(bt,true):''}`,
+      hvorfor:`Bussen ${grunn}, og ${kjede}${steg>1?` (${steg} turer frem i kjeden)`:''}. ${tillegg.length?'Men '+tillegg.join(', og ')+'. ':''}Slike gjetninger har stemt ${kalib(steg,sikker)} % av gangene.`}}
+  if(x.gjetning){const top=x.busser[0];return{html:`Trolig ${esc(TYPENAVN[x.gjetning[0]])} <span class="sikker">${x.gjetning[1]} %</span>`,hvorfor:`Ingen kjent buss i omløpet før denne turen ennå (ofte første tur fra depot). Typen er gjettet ut fra ${x.dager_sett} tidligere dager${top?`. Oftest buss ${esc(top[0])} (${top[1]}×)`:''}.`}}
   return{html:'<span class="mut">Ukjent – for lite data</span>',hvorfor:'Gjetningene blir bedre etter noen dager med logging.'}}
+// --- Neste turer for én buss (følger omløpskjeden fremover) ---
+function bussPrognose(nr){
+  const dt=dagtypeFor(iDag()),K=KJEDE[dt],dag=dagIDag();if(!K||!dag)return null;
+  const B=BATT[busstype(nr)],live=LIVE.busser.find(b=>b.nr===nr),turer=turerIDag(nr,dag);
+  let cur=live?.id||(turer.length?turer[turer.length-1].id:null);if(!cur)return null;
+  const loggetAv={};for(const t of dag.turer)loggetAv[t[0]]=t[1];
+  const inn=new Set((dag.avvik||[]).filter(a=>a[5]==='innstilt').map(a=>a[0]));
+  const bt=batteri(nr,dag);let pct=bt?.pct,slutt=K.turer[cur]?.[2]||null,ut=[],steg=0,sannsynlig=100;
+  while(ut.length<10){
+    const nx=(K.neste[cur]||[]).find(v=>v[2]>=40);if(!nx)break;const[id,n,andel]=nx,info=K.turer[id];if(!info)break;
+    steg++;const sikker=andel>=99&&n>=2;sannsynlig=Math.min(sannsynlig,kalib(steg,sikker));
+    const annen=loggetAv[id]&&loggetAv[id]!==nr;
+    if(annen){ut.push({id,info,annen:loggetAv[id]});break}
+    if(B&&pct!=null&&info[1]){if(slutt)pct+=lading(B,(Date.parse(`${iDag()}T${info[1]}:00`)-Date.parse(`${iDag()}T${slutt}:00`))/60000,pct);
+      const min=info[2]?Math.max(5,(Date.parse(`${iDag()}T${info[2]}:00`)-Date.parse(`${iDag()}T${info[1]}:00`))/60000):30;pct=Math.max(0,pct-forbruk(B,min/60*KMT*1.08,TEMP))}
+    ut.push({id,info,pst:sannsynlig,pct:pct!=null?Math.round(pct):null,innstilt:inn.has(id)});
+    slutt=info[2]||slutt;cur=id}
+  return ut}
 
 // ---------- Omløp ----------
 let omlopBusser=[];
@@ -762,6 +829,14 @@ async function visLogg(){
 
 // ---------- Bussprofil ----------
 function busStatus(live){const i=TURINFO[live.id]||{},f=forsinkelseFor(live);return `<span class="status-ute">Ute nå på ${lnr(live.linje)} ${esc(i.til?'mot '+i.til:NAVN[live.linje]||'')} ${fVis(f)} · <a href="#kart" data-fokus="${esc(live.nr)}">Vis på kart</a></span>`}
+async function visBussPrognose(nr){
+  await hentPrognosedata();let dag=null;try{dag=await dagFil(iDag());lagAvvik(dag)}catch(e){}
+  const bt=batteri(nr,dag),pr=bussPrognose(nr),B=BATT[busstype(nr)];
+  if(!bt&&!pr?.length){$('bprognose').innerHTML='';return}
+  $('bprognose').innerHTML=`<div class="bprog">${bt?`<div><b>${bt.el?'Batteri':'Drivstoff'} nå (anslag):</b> ${battVis(bt)}</div>`:''}
+    ${pr&&pr.length?`<h3 style="margin:10px 0 4px">Neste turer i omløpet (prognose)</h3><ol class="prog">${pr.map(p=>p.annen?`<li class="mut">${esc(p.info[1])} linje ${esc(p.info[0])}: kjøres i dag av <a href="#buss-${esc(p.annen)}">${esc(p.annen)}</a> – kjeden er brutt</li>`:
+      `<li${p.innstilt?' class="innstilt"':''}><b>${tidsrom(p.info[1],p.info[2])}</b> ${lnr(p.info[0])} ${esc(p.info[3]||'')} → ${esc(p.info[4]||'')} <span class="sikker">${p.pst} %</span>${p.pct!=null?` <span class="mut">${B?.el?'🔋':'⛽'} ca. ${p.pct} % etterpå</span>`:''}${p.innstilt?' <span class="sent">Innstilt</span>':''}</li>`).join('')}</ol>`:''}
+    <p class="mut" style="font-size:12px;margin:6px 0 0">${bt?.el?'Batteriet er regnet ut fra hvor lenge bussen har kjørt i dag, temperaturen og antatt lading i pauser på minst 40 minutter – det er ikke målt. ':bt?'Drivstoff er andel av antatt rekkevidde, regnet ut fra kjørt tid i dag. ':''}Turene videre følger omløpet bussen pleier å kjøre; prosenten er hvor ofte slike gjetninger har stemt tidligere.</p></div>`}
 function visBussLive(){const nr=bussNr();if(!nr||!$('bute'))return;const live=LIVE.busser.find(b=>b.nr===nr);$('bute').innerHTML=live?busStatus(live):'<span class="mut">Ikke ute akkurat nå</span>'}
 const MODELL={'rod-kort':'BYD K9UD elbuss, 12 m','rod-lang':'BYD B15 elbuss, 15 m','gronn-kort':'Scania Interlink LD biogass, 12,6 m · 2 aksler · 47 seter','gronn-lang':'Scania Interlink LD biogass, 14,9 m · 3 aksler · 59 seter','innleid':'Lånt eller innleid buss (ikke vanlig Nobina-nummer)','ukjent':'Ukjent type'};
 const bussNr=()=>(location.hash.match(/^#buss-([A-Za-z0-9-]+)$/)||[])[1];
@@ -777,6 +852,7 @@ async function visBuss(){
   let ute='<span class="mut">Ikke ute akkurat nå</span>';
   if(live)ute=busStatus(live);
   $('bhode').innerHTML=`<div class="merke ${type}">${esc(nr)}<small>${esc(TYPENAVN[type])}</small></div>${stjerne('b',nr)}<div style="flex:1"><div><b>${esc(MODELL[type])}</b></div><div id="bute">${ute}</div>${klokke('b'+nr)}${turer.length?`<div class="mut">Først sett ${new Date(turer[0].start).toLocaleDateString('no-NO',{day:'numeric',month:'short'})} · sist sett ${new Date(turer[turer.length-1].slutt||turer[turer.length-1].start).toLocaleString('no-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`:''}</div>`;
+  visBussPrognose(nr);
   if(!turer.length){$('btall').innerHTML='';$('blinjer').innerHTML='<p class="tom">Ingen turer registrert for denne bussen i perioden.</p>';$('btimer').innerHTML='';$('bdager').innerHTML='';return}
   const dager=[...new Set(turer.map(t=>t.dato))],med=turer.filter(t=>t.f!=null),snitt=med.length?Math.round(med.reduce((s,t)=>s+t.f,0)/med.length/6)/10:null,
     sent=med.length?Math.round(100*med.filter(t=>t.f>180).length/med.length):null;
@@ -889,6 +965,7 @@ function visVfri(){const q=($('vfri').value||'').trim();if(!q){$('vfriut').inner
 // ---------- Flåten ----------
 const DAG_MS=86400000;
 async function visFlate(){
+  await hentPrognosedata();try{lagAvvik(await dagFil(iDag()))}catch(e){}
   let f;try{f=await hentJson('web/flate.json',300000)}catch(e){$('fliste').innerHTML='<p class="tom">Flåteoversikten er ikke laget ennå.</p>';return}
   const liveNr={};LIVE.busser.forEach(b=>liveNr[b.nr]=b);const idag=dagStr(new Date());
   const rader=f.busser.map(([nr,type,sist,forste,turer,dager,linje])=>{
@@ -907,7 +984,7 @@ async function visFlate(){
   const ant=k=>rader.filter(r=>r.st===k).length,idagN=rader.filter(r=>r.st==='ute'||r.tekst.startsWith('Sett i dag')).length;
   $('fsum').innerHTML=`<b>${ant('ute')}</b> ute nå · <b>${idagN}</b> sett i dag · <b>${ant('borte')}</b> ikke sett på 3+ dager · <b>${ant('aldri')}</b> aldri sett`;
   $('fnote').textContent=`${f.i_flaten} busser i flåten · logget siden ${new Date(f.logget_fra+'T00:00:00').toLocaleDateString('no-NO',{day:'numeric',month:'long'})} · turer og dager gjelder siste 30 dager`;
-  const rad=r=>`<div class="frad"><a class="chip ${r.type}" href="#buss-${esc(r.nr)}">${esc(r.nr)}</a><div class="fi"><div class="fs ${r.st}">${r.tekst}</div><div class="mut" style="font-size:12px">${r.turer?`${r.turer} turer på ${r.dager} ${r.dager===1?'dag':'dager'}`:'Ingen turer'}${r.linje&&r.st!=='ute'?` · sist på linje ${esc(r.linje)}`:''}</div></div>${stjerne('b',r.nr)}</div>`;
+  const rad=r=>`<div class="frad"><a class="chip ${r.type}" href="#buss-${esc(r.nr)}">${esc(r.nr)}</a><div class="fi"><div class="fs ${r.st}">${r.tekst}</div><div class="mut" style="font-size:12px">${(r.st==='ute'||r.tekst.startsWith('Sett i dag'))?(()=>{const bt=batteri(r.nr);return bt?battVis(bt,true)+' · ':''})():''}${r.turer?`${r.turer} turer på ${r.dager} ${r.dager===1?'dag':'dager'}`:'Ingen turer'}${r.linje&&r.st!=='ute'?` · sist på linje ${esc(r.linje)}`:''}</div></div>${stjerne('b',r.nr)}</div>`;
   if(so==='nr'&&!fs){$('fliste').innerHTML=TYPER.map(([k,n])=>{const g=vis.filter(r=>r.type===k);return g.length?`<h3 class="fgruppe"><span class="chip ${k}">${esc(n)}</span> <span class="mut">${esc(MODELL[k])} · ${g.length} busser</span></h3>`+g.map(rad).join(''):''}).join('')}
   else $('fliste').innerHTML=vis.map(rad).join('')||'<p class="tom">Ingen busser i dette utvalget.</p>'}
 
@@ -988,7 +1065,7 @@ function hpTegn(){
     const kl=d=>d.toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit'}),min=Math.round((forv-na)/60000),f=Math.round((forv-plan)/60000);
     const til=c.destinationDisplay?.frontText||'';
     if(c.cancellation)return `<div class="neste innstilt"><div class="kl">${kl(plan)}<span class="om">${omTekst(min)}</span></div><div><div class="hvem">${lnr(l)} <span class="sent">Innstilt</span></div><div class="mut">→ ${esc(til)}</div></div></div>`;
-    const g=gjett(x,HP.idag||{},brukt,spaadd);if(g.nr){brukt.add(g.nr);spaadd[x.id]={nr:g.nr,andel:g.andel??100,avgang:x.avgang||kl(plan)}}
+    const g=gjett(x,HP.idag||{},brukt,spaadd);if(g.nr){brukt.add(g.nr);spaadd[x.id]={nr:g.nr,andel:g.andel??100,steg:g.steg||0,avgang:x.avgang||kl(plan)}}
     return `<div class="neste"><div class="kl">${kl(forv)}<span class="om">${omTekst(min)}</span>${f>=1||f<=-1?`<span class="mut" style="font-size:12px;font-weight:400">rute ${kl(plan)}</span>`:''}</div>
       <div><div class="hvem">${lnr(l)} ${esc(til)}${c.quay?.publicCode?` <span class="mut">· plattform ${esc(c.quay.publicCode)}</span>`:''}${c.realtime?` ${fVis(f)}`:' <span class="mut">(ingen sanntid)</span>'}</div><div>${g.html}</div></div><div class="hvorfor">${g.hvorfor}</div></div>`});
   $('hptavle').innerHTML=`<div class="ahode"><div><h2>${esc(HP.data.name)}</h2><div class="mut">Neste Nobina-avganger · oppdatert ${new Date(HP.tid).toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</div></div><button class="stjerne${hpErFav(HP.id)?' paa':''}" id="hpstjerne" title="Lagre holdeplassen" aria-label="Favoritt">${hpErFav(HP.id)?'★':'☆'}</button></div>`
@@ -1145,6 +1222,7 @@ async function oppdaterLive(){
 (async()=>{
   try{INDEKS=await hentJson('web/indeks.json',300000);LINJER=INDEKS.linjer||LINJER}catch(e){}
   try{NAVN=await hentJson('web/linjer.json',3600000)}catch(e){}
+  hentPrognosedata().then(visTreff);
   fyllLinjevalg($('alinje'));fyllLinjevalg($('llinje'),true);
   $('adagtype').value=dagtypeFor(iDag());
   const dager=[...new Set([...(INDEKS?.dager||[]),iDag()])].sort().reverse();

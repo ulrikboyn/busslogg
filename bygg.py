@@ -543,6 +543,90 @@ def bygg_strekning(i_dag):
             "stopp": brukt, "rader": rader}
 
 
+def _min(hhmm):
+    h, m = int(hhmm[:2]), int(hhmm[3:5])
+    return h * 60 + m + (1440 if h < 4 else 0)
+
+
+def bygg_treff(alle_turer, arkiv_tur, i_dag):
+    """Etterprøver omløpsprognosen på de siste fullførte dagene: hvor ofte stemmer «trolig buss X»?
+    For hver testdag læres omløpskjedene bare fra de andre dagene med samme dagtype, og prognosen lages
+    hvert 30. minutt for turene de neste to timene, slik nettsiden gjør. Gir også kalibrerte sannsynligheter
+    etter antall kjedeledd og om kjeden har vært helt lik alle dager."""
+    per_dag = {}
+    for d in sorted(alle_turer):
+        if d >= i_dag or not alle_turer[d]:
+            continue
+        rader = []
+        for t in alle_turer[d]:
+            if t["journey_key"].startswith("tidlig|") or not t.get("avgang") or not t.get("buss_nr"):
+                continue
+            a = arkiv_tur.get(t["journey_key"])
+            ank = (a.get("ank_plan") if a else "") or t.get("ankomst") or ""
+            try:
+                dep = _min(t["avgang"]); arr = _min(ank) if ank else dep + 30
+            except ValueError:
+                continue
+            rader.append((dep, arr, kort(t["journey_key"]), t["buss_nr"]))
+        if len(rader) > 200:
+            per_dag[d] = sorted(rader)
+    if len(per_dag) < 2:
+        return None
+    pred_dag, sett_dag = {}, {}
+    for d, rader in per_dag.items():
+        per = defaultdict(list)
+        for r in rader:
+            per[r[3]].append(r)
+        pr = defaultdict(Counter)
+        for lst in per.values():
+            for a, c in zip(lst, lst[1:]):
+                if -10 <= c[0] - a[1] <= 90:
+                    pr[c[2]][a[2]] += 1
+        pred_dag[d], sett_dag[d] = pr, Counter(r[2] for r in rader)
+    kal = defaultdict(lambda: [0, 0])
+    dager_ut = []
+    for d in list(per_dag)[-7:]:
+        dt = DAGTYPE[date.fromisoformat(d).weekday()]
+        andre = [x for x in per_dag if x != d and DAGTYPE[date.fromisoformat(x).weekday()] == dt]
+        if not andre:
+            continue
+        pred, sett = defaultdict(Counter), Counter()
+        for x in andre:
+            for y, c in pred_dag[x].items():
+                pred[y].update(c)
+            for y in sett_dag[x]:
+                sett[y] += 1
+        rader = per_dag[d]
+        tot = gj = ri = 0
+        for t0 in range(6 * 60, 21 * 60 + 1, 30):
+            busst = {r[2]: r[3] for r in rader if r[0] < t0}
+            spadd = {}
+            for dep, arr, tid, nr in rader:
+                if not (t0 <= dep < t0 + 120):
+                    continue
+                tot += 1
+                for p, n in pred[tid].most_common():
+                    andel = n / max(1, sett[tid])
+                    if andel < 0.4:
+                        continue
+                    if p in busst:
+                        b, steg = busst[p], 1
+                    elif p in spadd:
+                        b, steg = spadd[p][0], spadd[p][1] + 1
+                    else:
+                        continue
+                    spadd[tid] = (b, steg)
+                    k = kal[f"{min(steg, 3)}|{'s' if andel >= 0.99 and n >= 2 else 'u'}"]
+                    k[0] += 1; k[1] += b == nr
+                    gj += 1; ri += b == nr
+                    break
+        dager_ut.append([d, tot, gj, ri])
+    if not dager_ut:
+        return None
+    return {"dager": dager_ut, "historikk_dager": len(per_dag),
+            "kalibrering": {k: [v[0], round(100 * v[1] / v[0])] for k, v in sorted(kal.items()) if v[0] >= 20}}
+
+
 def bygg_flate(alle_turer, dager_turer, i_dag):
     """Alle busser i flåten + andre som er sett: sist sett, turer og dager i drift siste 30 dager."""
     fra30 = (date.fromisoformat(i_dag) - timedelta(days=29)).isoformat()
@@ -724,9 +808,10 @@ def main():
         a = arkiv_tur.get(t["journey_key"])
         return (a["slutt"] if a and a["slutt"] else t["sist_sett"])[:19]
 
-    info = defaultdict(lambda: {"avgang": "", "fra": "", "til": "", "linje": ""})
+    info = defaultdict(lambda: {"avgang": "", "fra": "", "til": "", "linje": "", "ank": ""})
     hist = defaultdict(lambda: defaultdict(list))         # (dagtype, id) -> dato -> [buss]
     forg = defaultdict(Counter)                             # (dagtype, id) -> Counter(forgjenger-id)
+    neste = defaultdict(Counter)                            # (dagtype, id) -> Counter(etterfølger-id)
     arkiv_dager = defaultdict(lambda: [0, 0, 0, 0])         # (dagtype, id) -> dager, innstilt, sum_ank, n_ank
     for k, a in arkiv_tur.items():
         if a["dato"] >= i_dag:
@@ -738,7 +823,7 @@ def main():
         if a["ank"] is not None:
             x[2] += a["ank"]; x[3] += 1
         i = info[base]
-        i["avgang"] = i["avgang"] or a["avgang"]; i["linje"] = a["linje"]
+        i["avgang"] = i["avgang"] or a["avgang"]; i["linje"] = a["linje"]; i["ank"] = i["ank"] or a.get("ank_plan") or ""
     for d, turer in alle_turer.items():
         if d >= i_dag:
             continue
@@ -752,6 +837,7 @@ def main():
             i["avgang"] = i["avgang"] or t.get("avgang") or ""
             i["fra"] = i["fra"] or t.get("fra") or ""
             i["til"] = i["til"] or t.get("til") or ""
+            i["ank"] = i["ank"] or t.get("ankomst") or ""
             i["linje"] = t["linje"]
             hist[(dt, base)][d].append(t["buss_nr"])
             per_buss[t["buss_nr"]].append((start_for(d, t), slutt_for(t), base))
@@ -764,6 +850,7 @@ def main():
                     continue
                 if -10 <= pause <= 90:
                     forg[(dt, y)][p] += 1
+                    neste[(dt, p)][y] += 1
 
     for linje in LINJER:
         ut = {"linje": linje, "hverdag": [], "lordag": [], "sondag": []}
@@ -792,11 +879,31 @@ def main():
             ut[dt].sort(key=lambda x: (x["avgang"] or "99", x["id"]))
         endret += skriv(WEB / "avganger" / f"{linje}.json", ut)
 
+    # omløpskjeder per dagtype: hvilken tur bussen vanligvis kjører etter hver tur (for prognose på bussiden)
+    for dt in ("hverdag", "lordag", "sondag"):
+        turer_dt, neste_dt = {}, {}
+        for (d2, base), h in hist.items():
+            if d2 != dt:
+                continue
+            i = info[base]
+            turer_dt[kort(base)] = [i["linje"], i["avgang"], i["ank"], i["fra"], i["til"]]
+            sett = len(h)
+            nx = neste.get((dt, base))
+            if nx:
+                neste_dt[kort(base)] = [[kort(y), n, round(100 * n / max(1, sett))] for y, n in nx.most_common(2)]
+        for (d2, y), c in neste.items():
+            if d2 == dt:
+                for y2 in c:
+                    i = info[y2]
+                    turer_dt.setdefault(kort(y2), [i["linje"], i["avgang"], i["ank"], i["fra"], i["til"]])
+        endret += skriv(WEB / "kjede" / f"{dt}.json", {"turer": turer_dt, "neste": neste_dt})
+
     endret += skriv(WEB / "flate.json", bygg_flate(alle_turer, dager_turer, i_dag))
     for navn, lag in (("lading", lambda: bygg_lading(alle_turer, arkiv_tur, i_dag)),
                       ("idag", lambda: bygg_idag(alle_turer, arkiv_tur, dager_avvik, i_dag)),
                       ("vaer", lambda: bygg_vaer(arkiv_tur, alle_turer, i_dag)),
-                      ("strekning", lambda: bygg_strekning(i_dag))):
+                      ("strekning", lambda: bygg_strekning(i_dag)),
+                      ("treff", lambda: bygg_treff(alle_turer, arkiv_tur, i_dag))):
         try:
             obj = lag()
             if obj:
