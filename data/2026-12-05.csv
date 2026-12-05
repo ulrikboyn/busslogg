@@ -1,0 +1,2 @@
+journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst
+OST:ServiceJourney:4_260325121471329_601|2026-12-05,1554,2026-12-05,4,06:10,Fredrikstad stasjon,Kalnes,2026-12-05T06:11:48+01:00,2026-12-05T06:11:48+01:00,75,75,1,06:45
