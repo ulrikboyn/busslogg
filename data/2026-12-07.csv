@@ -1,2 +1,5 @@
 journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst
-OST:ServiceJourney:114_260325121471664_1|2026-12-07,1616,2026-12-07,114,04:30,Fredrikstad bussterminal,Engelsviken-Tomb,2026-12-07T04:31:08+01:00,2026-12-07T04:53:52+01:00,225,225,46,05:18
+OST:ServiceJourney:4_260325121471282_1|2026-12-07,1577,2026-12-07,4,05:10,Fredrikstad stasjon,Kalnes,2026-12-07T05:06:53+01:00,2026-12-07T05:08:55+01:00,60,60,5,05:45
+OST:ServiceJourney:7_260325121471461_2|2026-12-07,1548,2026-12-07,7,05:00,Ambjørnrød nord,Fredrikstad-Moum,2026-12-07T05:00:46+01:00,2026-12-07T05:08:55+01:00,35,125,17,05:34
+OST:ServiceJourney:114_260325121471664_1|2026-12-07,1616,2026-12-07,114,04:30,Fredrikstad bussterminal,Engelsviken-Tomb,2026-12-07T04:31:08+01:00,2026-12-07T05:08:55+01:00,179,241,76,05:18
+OST:ServiceJourney:131_260325121472612_1|2026-12-07,1653,2026-12-07,131,05:05,Sarpsborg bussterminal,Kvastebyen,2026-12-07T05:05:51+01:00,2026-12-07T05:08:55+01:00,45,56,7,05:33
