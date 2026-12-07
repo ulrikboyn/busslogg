@@ -1,2 +1,3 @@
 id,dato,linje,avgang,fra,type,publisert,tittel,tekst
 urn:situation:6145c3e1-5917-449b-8880-55afa585ef16,2026-12-07,633,07:00,Sarpsborg bussterminal,innstilt,2026-12-07T07:15,Linje 633: Innstilt reise,Reisen fra Sarpsborg bussterminal kl. 07:00 er innstilt.
+urn:situation:05dd6e4b-6a18-40cf-be96-ff9721e6db15,2026-12-07,2,18:27,Fredrikstad bussterminal,innstilt,2026-12-07T18:56,Linje 2: Innstilt reise,Reisen fra Fredrikstad bussterminal kl. 18:27 er innstilt.
