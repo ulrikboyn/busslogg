@@ -5,8 +5,9 @@ Lager datafilene nettsiden (index.html) bruker, ut fra loggen og Enturs arkiv:
   web/indeks.json          hvilke dager som finnes, linjer, sist oppdatert
   web/punkt.json           punktlighet per dag og linje (alle Nobina-linjer)
   web/dag/ÅÅÅÅ-MM-DD.json  turer med bussnummer + arkivtider for linjene vi følger
-  web/avganger/LINJE.json  historikk og gjetninger per avgang, delt på hverdag/lørdag/søndag,
-                           med hvilke turer bussen vanligvis kjørte rett før (omløp)
+  web/avganger/LINJE.json  historikk og gjetninger per avgang, delt på dagtype (hverdag, skoleferie,
+                           lørdag, søndag/helligdag), med hvilke turer bussen vanligvis kjørte rett før
+  web/kalender.json        dager med egen dagtype (helligdager, julaften, skoleferier) til nettsiden
 
 Kjøres av GitHub Actions etter hver logging og hver arkivhenting. Kun standardbibliotek.
 Skriver bare filer som faktisk har endret seg.
@@ -23,7 +24,7 @@ ROT = Path(__file__).resolve().parent
 DATA, WEB = ROT / "data", ROT / "web"
 LINJER = os.environ.get("LINJER", "alle").split(",")   # "alle" = alle Nobina-linjer i dataene
 from oppsett import UTELATTE_LINJER                       # linjer med innleide busser uten sporing (f.eks. 197)
-DAGTYPE = {0: "hverdag", 1: "hverdag", 2: "hverdag", 3: "hverdag", 4: "hverdag", 5: "lordag", 6: "sondag"}
+from kalender import DAGTYPER, dagtype, kalender            # hverdag / ferie / lordag / sondag (med helligdager)
 
 
 def busstype(nr):
@@ -304,9 +305,9 @@ def bygg_idag(alle_turer, arkiv_tur, dager_avvik, i_dag):
         return ut
     tidligere = [d for d in sorted(alle_turer) if d < i_dag and alle_turer[d]]   # dager med bussnummer
     # snitt antall busser på samme dagtype
-    dt = DAGTYPE[date.fromisoformat(i_dag).weekday()]
+    dt = dagtype(i_dag)[0]
     like = [len({t["buss_nr"] for t in alle_turer[d]}) for d in tidligere
-            if DAGTYPE[date.fromisoformat(d).weekday()] == dt and alle_turer[d]]
+            if dagtype(d)[0] == dt and alle_turer[d]]
     ut["snitt_busser"] = round(sum(like) / len(like)) if like else None
     P = ut["punkter"]
 
@@ -447,7 +448,7 @@ def bygg_vaer(arkiv_tur, alle_turer, i_dag):
         turer.append((k, a, vaer.get(time_)))
     base = defaultdict(lambda: [0, 0])
     for k, a, _ in turer:
-        b = base[(a["linje"], a["start"][11:13], DAGTYPE[date.fromisoformat(a["dato"]).weekday()])]
+        b = base[(a["linje"], a["start"][11:13], dagtype(a["dato"])[0])]
         b[0] += a["ank"]; b[1] += 1
     # busstype per tur fra loggen
     typ = {}
@@ -457,7 +458,7 @@ def bygg_vaer(arkiv_tur, alle_turer, i_dag):
     klasser, temp, typer = defaultdict(lambda: [0, 0, 0, 0]), defaultdict(lambda: [0, 0, 0, 0]), defaultdict(lambda: defaultdict(lambda: [0, 0]))
     dager = defaultdict(lambda: [0, 0, 0, 0])      # turer, sum_ank, n_sent, innstilt
     for k, a, r in turer:
-        b = base[(a["linje"], a["start"][11:13], DAGTYPE[date.fromisoformat(a["dato"]).weekday()])]
+        b = base[(a["linje"], a["start"][11:13], dagtype(a["dato"])[0])]
         rest = a["ank"] - b[0] / b[1] if b[1] >= 5 else None
         dd = dager[a["dato"]]
         dd[0] += 1; dd[1] += a["ank"]; dd[2] += a["ank"] > 180
@@ -618,6 +619,32 @@ def lag_omlop(dag_rader, vekter, min_andel=0.3):
     return neste, forrige, alt
 
 
+FERIE_LAN = 0.15          # vanlige hverdager teller så mye på skoleferiedager (feriedagene tar over når de logges)
+
+
+def _historikk(kandidater, dt, ref, ukedag=1.0, maks=12):
+    """Historiske dager for dagtypen dt med vekter (nyere = tyngre, se _vekter). Vanlige hverdager lærer bare
+    av vanlige hverdager, og helligdager telles som søndager. Skoleferie lærer av feriedager og låner i tillegg
+    vanlige hverdager med lav vekt, så det finnes et omløp fra første feriedag."""
+    egne = sorted(d for d in kandidater if dagtype(d)[0] == dt)[-maks:]
+    vekter = _vekter(egne, ref, ukedag) if egne else {}
+    if dt == "ferie":
+        lan = sorted(d for d in kandidater if dagtype(d)[0] == "hverdag")[-maks:]
+        for d, w in (_vekter(lan, ref, ukedag) if lan else {}).items():
+            vekter[d] = w * FERIE_LAN
+    return vekter
+
+
+def _laeringsrader(rader, vekter, dt):
+    """Turene hver historiske dag bidrar med. Når skoleferien har egne logget dager, tas lånte hverdager bare
+    med for turer som også har gått i ferien (skoleturer faller bort, og bussen går rett videre til neste tur)."""
+    egne = [d for d in vekter if dagtype(d)[0] == dt]
+    if dt != "ferie" or not egne:
+        return {d: rader[d] for d in vekter}
+    kjent = {r[2] for d in egne for r in rader[d]}
+    return {d: rader[d] if d in egne else [r for r in rader[d] if r[2] in kjent] for d in vekter}
+
+
 def _vekter(dager, ref, ukedag=1.0):
     """Nyere dager teller mer: 1, 0.8, 0.64 … etter avstand i rekkefølge fra referansedagen.
     Med ukedag > 1 teller dager med samme ukedag som referansedagen så mange ganger mer."""
@@ -656,26 +683,29 @@ def bygg_omlop(alle_turer, arkiv_tur, i_dag, ukedag=1.0):
     overgangene deres er det som allerede er kjørt i dag."""
     ut = {}
     rader = {d: _tur_rader(alle_turer, arkiv_tur, d) for d in alle_turer if alle_turer[d]}
-    dt_idag = DAGTYPE[date.fromisoformat(i_dag).weekday()]
+    dt_idag = dagtype(i_dag)[0]
     idag_ov = set(_overganger(rader.get(i_dag, [])))
-    for dt in ("hverdag", "lordag", "sondag"):
-        hist = [d for d in rader if d < i_dag and DAGTYPE[date.fromisoformat(d).weekday()] == dt and len(rader[d]) > 100][-12:]
+    kandidater = [d for d in rader if d < i_dag and len(rader[d]) > 100]
+    for dt in DAGTYPER:
+        vekter = _historikk(kandidater, dt, i_dag, ukedag)
+        hist = sorted(vekter)
+        egne = [d for d in hist if dagtype(d)[0] == dt]
         if not hist:
-            ut[dt] = {"dagtype": dt, "dager": [], "turer": {}, "forrige": {}, "neste": {}, "alt": {}, "omlop": []}
+            ut[dt] = {"dagtype": dt, "dager": [], "egne": 0, "turer": {}, "forrige": {}, "neste": {}, "alt": {}, "omlop": []}
             continue
-        vekter = _vekter(hist, i_dag, ukedag)
+        bruk = _laeringsrader(rader, vekter, dt)
         likhet = {}
         if dt == dt_idag and idag_ov:
             for d in hist:
-                ov = set(_overganger(rader[d])); start = {a for a, _ in ov}
+                ov = set(_overganger(bruk[d])); start = {a for a, _ in ov}
                 mulige = [x for x in idag_ov if x[0] in start]
                 lik = sum(x in ov for x in mulige) / len(mulige) if mulige else 0.5
                 likhet[d] = round(100 * lik)
                 vekter[d] *= 0.05 + lik
-        neste, forrige, alt = lag_omlop(rader, vekter)
+        neste, forrige, alt = lag_omlop(bruk, vekter)
         turer = {}
-        for d in sorted(hist):
-            for r in rader[d]:
+        for d in hist:
+            for r in bruk[d]:
                 turer[r[2]] = [r[4], r[5], r[6], r[7], r[8]]
         # nummerer omløpene etter første avgang
         starter = sorted((t for t in turer if t not in forrige and t in neste), key=lambda t: (_min(turer[t][1]), t))
@@ -685,7 +715,7 @@ def bygg_omlop(alle_turer, arkiv_tur, i_dag, ukedag=1.0):
             while cur in neste and len(kjede) < 80:
                 cur = neste[cur][0]; kjede.append(cur)
             omlop.append(kjede)
-        ut[dt] = {"dagtype": dt, "dager": sorted(hist), "vekter": {d: round(w, 3) for d, w in vekter.items()},
+        ut[dt] = {"dagtype": dt, "dager": hist, "egne": len(egne), "vekter": {d: round(w, 3) for d, w in vekter.items()},
                   "ukedag": ukedag, "likhet": likhet, "turer": turer, "forrige": forrige, "neste": neste,
                   "alt": alt, "omlop": omlop}
     return ut
@@ -696,11 +726,11 @@ def _evaluer(rader, testdager, ukedag):
     kal = defaultdict(lambda: [0, 0])
     dager_ut, TOT, GJ, RI = [], 0, 0, 0
     for d in testdager:
-        dt = DAGTYPE[date.fromisoformat(d).weekday()]
-        andre = [x for x in rader if x != d and DAGTYPE[date.fromisoformat(x).weekday()] == dt]
-        if not andre:
+        dt = dagtype(d)[0]
+        vekter = _historikk([x for x in rader if x != d], dt, d, ukedag)
+        if not vekter:
             continue
-        neste, forrige, alt = lag_omlop(rader, _vekter(andre, d, ukedag))
+        neste, forrige, alt = lag_omlop(_laeringsrader(rader, vekter, dt), vekter)
         dag = rader[d]
         tot = gj = ri = 0
         for t0 in range(6 * 60, 21 * 60 + 1, 30):
@@ -734,7 +764,7 @@ def _evaluer(rader, testdager, ukedag):
 
 def bygg_treff(alle_turer, arkiv_tur, i_dag, arkivdager=0):
     """Etterprøver omløpsprognosen på de siste fullførte dagene, slik nettsiden lager den:
-    omløpet læres bare fra andre dager med samme dagtype, og hvert 30. minutt gjettes bussen på turene
+    omløpet læres bare fra andre dager med samme dagtype (se _historikk), og hvert 30. minutt gjettes bussen på turene
     de neste to timene ved å gå bakover i omløpet til siste tur med kjent buss (på tvers av linjer).
     Gir treffprosent etter antall ledd, hvor sikre overgangene er, om bussen har gått ut av omløpet,
     og hvor ofte «eller buss X»-alternativet stemmer. Prøver også om samme ukedag bør telle mer,
@@ -895,6 +925,9 @@ def main():
         (WEB / "avganger" / f"{l}.json").unlink(missing_ok=True)
     navn = hent_linjenavn()
     endret += skriv(WEB / "linjer.json", {l: navn.get(l, "") for l in LINJER})
+    idag_d = date.fromisoformat(i_dag)
+    endret += skriv(WEB / "kalender.json", {"dager": kalender((idag_d - timedelta(days=14)).isoformat(),
+                                                              (idag_d + timedelta(days=120)).isoformat())})
 
     # ---- arkiv: punktlighet per dag/linje + arkivtider per tur ----
     punkt, arkiv_tur = {}, {}
@@ -965,7 +998,7 @@ def main():
         if a["dato"] >= i_dag:
             continue
         base = k.split("|")[0]
-        dt = DAGTYPE[date.fromisoformat(a["dato"]).weekday()]
+        dt = dagtype(a["dato"])[0]
         x = arkiv_dager[(dt, base)]
         x[0] += 1; x[1] += a["innstilt"]
         if a["ank"] is not None:
@@ -975,7 +1008,7 @@ def main():
     for d, turer in alle_turer.items():
         if d >= i_dag:
             continue
-        dt = DAGTYPE[date.fromisoformat(d).weekday()]
+        dt = dagtype(d)[0]
         per_buss = defaultdict(list)
         for t in turer:
             if t["journey_key"].startswith("tidlig|"):
@@ -1001,7 +1034,7 @@ def main():
                     neste[(dt, p)][y] += 1
 
     for linje in LINJER:
-        ut = {"linje": linje, "hverdag": [], "lordag": [], "sondag": []}
+        ut = {"linje": linje, **{dt: [] for dt in DAGTYPER}}
         nokler = {k for k in set(hist) | set(arkiv_dager) if info[k[1]]["linje"] == linje}
         for dt, base in nokler:
             h = hist.get((dt, base), {})
@@ -1023,7 +1056,7 @@ def main():
                                 for p, n in forg.get((dt, base), Counter()).most_common(3)],
                 "historikk": [[d, lst] for d, lst in sorted(h.items(), reverse=True)[:30]],
             })
-        for dt in ("hverdag", "lordag", "sondag"):
+        for dt in DAGTYPER:
             ut[dt].sort(key=lambda x: (x["avgang"] or "99", x["id"]))
         endret += skriv(WEB / "avganger" / f"{linje}.json", ut)
 
