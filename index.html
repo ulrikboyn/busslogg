@@ -122,10 +122,16 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .nokkel{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px;margin:14px 0 4px}
 .nokkel div{background:var(--bg);border-radius:10px;padding:8px 10px}.nokkel b{display:block;font-size:22px;line-height:1.2}
 .utena{display:flex;flex-direction:column}
-#bunn,#mer{display:none}
-.mer-liste a{display:flex;flex-direction:column;padding:12px 4px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
-.mer-liste a span{font-weight:400;font-size:13px;color:var(--mut)}
+.merhode,#bunn,#mer,#merbak{display:none}
+.mer-liste a{display:grid;grid-template-columns:20px 1fr;column-gap:12px;padding:11px 4px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.mer-liste a b{font-weight:600}
+.mer-liste a span{grid-column:2;font-size:13px;color:var(--mut)}
 .mer-liste a:first-child{border-top:0}
+.mer-liste svg{width:20px;height:20px;margin-top:3px;grid-row:span 2;color:var(--mut);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mer-liste a.aktiv b,.mer-liste a.aktiv svg{color:var(--aksent)}
+@keyframes merOpp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes merTone{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#mer.vis,#merbak.vis{animation:none}}
 .frad{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}.frad:first-child{border-top:0}
 .frad .chip{min-width:48px;text-align:center;text-decoration:none}.frad .fi{flex:1;min-width:0}.frad .fs{font-size:13px;white-space:nowrap}
 .fs.ute{color:#15803d;font-weight:700}.fs.idag{color:var(--ink)}.fs.borte{color:#b45309;font-weight:600}.fs.aldri{color:var(--mut)}
@@ -158,10 +164,33 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
   #bunn{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1500;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   #bunn a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;font-size:11px;font-weight:600;color:var(--mut);text-decoration:none;-webkit-tap-highlight-color:transparent}
   #bunn svg{width:24px;height:24px}
+  #bunn a{border-bottom:0}
+  #bunn svg{box-sizing:content-box;padding:2px 16px;border-radius:999px}
   #bunn a.aktiv{color:var(--aksent)}
-  #mer{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));z-index:1400;background:var(--card);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:8px 18px 10px;box-shadow:0 -10px 30px rgba(0,0,0,.2)}
-  #mer.vis{display:block}
-  main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  #bunn a.aktiv svg{background:color-mix(in srgb,var(--aksent) 15%,transparent)}
+  #bunn.merapen a.aktiv{color:var(--mut)}#bunn.merapen a.aktiv svg{background:none}
+  #bunn.merapen #merknapp{color:var(--aksent)}#bunn.merapen #merknapp svg{background:color-mix(in srgb,var(--aksent) 15%,transparent)}
+  /* «Mer» som ark nederst: rutenett med ikoner, alltid innenfor skjermen, mørk bakgrunn bak */
+  #merbak{position:fixed;inset:0;z-index:1399;background:rgba(10,14,22,.45);touch-action:none}
+  #merbak.vis{display:block;animation:merTone .2s ease-out}
+  #mer{position:fixed;left:0;right:0;bottom:0;z-index:1400;background:var(--card);border-radius:20px 20px 0 0;padding:6px 14px calc(78px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);
+    max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
+  #mer.vis{display:block;animation:merOpp .22s ease-out}
+  #mer::before{content:'';display:block;width:38px;height:5px;border-radius:3px;background:var(--line);margin:2px auto 6px}
+  .merhode{display:flex;align-items:center;gap:14px;padding:2px 2px 12px}
+  .merhode b{flex:1;font-size:18px}
+  #merhjelp{color:var(--aksent);font-weight:600;text-decoration:none;font-size:15px}
+  #merlukk{width:32px;height:32px;border:0;border-radius:50%;background:var(--bg);color:var(--ink);font-size:15px;line-height:1;cursor:pointer}
+  .mer-liste{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .mer-liste a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:78px;padding:12px 6px 10px;border:0;border-radius:14px;background:var(--bg);text-align:center;-webkit-tap-highlight-color:transparent}
+  .mer-liste a:active{transform:scale(.97)}
+  .mer-liste a b{font-size:13px;line-height:1.2;hyphens:manual}
+  .mer-liste a span{display:none}
+  .mer-liste svg{width:26px;height:26px;margin:0;color:var(--ink)}
+  .mer-liste a.aktiv{background:color-mix(in srgb,var(--aksent) 15%,var(--bg))}
+  #visvelkommen{display:none}
+  html.merapen,html.merapen body{overflow:hidden}
+  main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
   #kart{height:calc(100vh - 250px - env(safe-area-inset-bottom))}
   .topp .mut{font-size:13px}
   .sok{max-width:none}
@@ -201,20 +230,21 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
   <a href="#avvik" data-v="avvik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></svg>Avvik</a>
   <a href="#" id="merknapp" data-v="mer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mer</a>
 </nav>
-<div id="mer"><div class="mer-liste">
-  <a href="#holdeplass">Holdeplass<span>Neste avganger fra en holdeplass, og hvilken buss som trolig kommer</span></a>
-  <a href="#omlop">Omløp<span>Hvilke turer hver buss kjørte gjennom dagen</span></a>
-  <a href="#stat">Statistikk<span>Busstyper, linjer, tider og forsinkelser</span></a>
-  <a href="#punkt">Punktlighet<span>Alle Nobina-turer de siste 62 dagene</span></a>
-  <a href="#uke">Ukesrapport<span>Oppsummering uke for uke: punktlighet, innstilte og busstyper</span></a>
-  <a href="#flate">Flåten<span>Alle 148 Nobina-busser og når hver ble sist sett</span></a>
-  <a href="#varsler">🔔 Varsler<span>Få beskjed på mobilen om innstilte turer og forsinkelser</span></a>
-  <a href="#strekning">Forsinkelseskart<span>Hvor på strekningene bussene taper tid, per linje og tid på døgnet</span></a>
-  <a href="#lading">Lading<span>Pauser midt på dagen – når og hvor lenge elbussene lader</span></a>
-  <a href="#vaer">Vær<span>Gir snø, regn og kulde flere forsinkelser? Også per busstype</span></a>
-  <a href="#logg">Logg<span>Alle registrerte turer dag for dag, med CSV</span></a>
-  <a href="#drift">Drift<span>Lagringsplass, automatisk opprydding og status</span></a>
-  <a href="#" id="visvelkommen">Hjelp<span>Hva betyr fargene, og hvordan bruker jeg siden?</span></a>
+<div id="merbak"></div>
+<div id="mer" role="dialog" aria-label="Flere sider"><div class="merhode"><b>Mer</b><a href="#" id="merhjelp">Hjelp</a><button type="button" id="merlukk" aria-label="Lukk">✕</button></div><div class="mer-liste">
+  <a href="#holdeplass"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="9" rx="2"/><path d="M12 11.5v10M9 21.5h6M9.5 7h5"/></svg><b>Holdeplass</b><span>Neste avganger fra en holdeplass, og hvilken buss som trolig kommer</span></a>
+  <a href="#omlop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg><b>Omløp</b><span>Hvilke turer hver buss kjørte gjennom dagen</span></a>
+  <a href="#stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16V9"/></svg><b>Statistikk</b><span>Busstyper, linjer, tider og forsinkelser</span></a>
+  <a href="#punkt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M10 2.5h4M12 2.5V6"/></svg><b>Punktlighet</b><span>Alle Nobina-turer de siste 62 dagene</span></a>
+  <a href="#uke"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><b>Ukesrapport</b><span>Oppsummering uke for uke: punktlighet, innstilte og busstyper</span></a>
+  <a href="#flate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5V9l9-5.5L21 9v11.5"/><path d="M7 20.5v-7h10v7M7 17h10"/></svg><b>Flåten</b><span>Alle 148 Nobina-busser og når hver ble sist sett</span></a>
+  <a href="#varsler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><b>Varsler</b><span>Få beskjed på mobilen om innstilte turer og forsinkelser</span></a>
+  <a href="#strekning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg><b>Forsinkelses&shy;kart</b><span>Hvor på strekningene bussene taper tid, per linje og tid på døgnet</span></a>
+  <a href="#lading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6l1-8z"/></svg><b>Lading</b><span>Pauser midt på dagen – når og hvor lenge elbussene lader</span></a>
+  <a href="#vaer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18.4 11a4 4 0 0 1-.9 8z"/></svg><b>Vær</b><span>Gir snø, regn og kulde flere forsinkelser? Også per busstype</span></a>
+  <a href="#logg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg><b>Logg</b><span>Alle registrerte turer dag for dag, med CSV</span></a>
+  <a href="#drift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></svg><b>Drift</b><span>Lagringsplass, automatisk opprydding og status</span></a>
+  <a href="#" id="visvelkommen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.4M12 17h.01"/></svg><b>Hjelp</b><span>Hva betyr fargene, og hvordan bruker jeg siden?</span></a>
 </div></div>
 <main>
 <div id="feilboks"></div>
@@ -1241,7 +1271,11 @@ const UNDER_MER=['omlop','stat','punkt','logg','uke','flate','varsler','holdepla
 function aktiv(){if(bussNr())return'buss';if(/^#linje-/.test(location.hash))return'avganger';if(/^#holdeplass-/.test(location.hash))return'holdeplass';const h=(location.hash||'#live').slice(1);return h in VIS&&h!=='buss'?h:'live'}
 let lastTeller=0;
 function laster(paa){lastTeller+=paa?1:-1;$('laster').classList.toggle('paa',lastTeller>0)}
-function bytt(){const a=aktiv();scrollTo(0,0);$('mer').classList.remove('vis');lukkForslag();
+// Åpner/lukker «Mer» (ark nederst på mobil, nedtrekksmeny på PC)
+function visMer(on){const m=$('mer'),v=on??!m.classList.contains('vis');m.classList.toggle('vis',v);$('merbak').classList.toggle('vis',v);
+  $('bunn').classList.toggle('merapen',v);document.documentElement.classList.toggle('merapen',v)}
+function bytt(){const a=aktiv();scrollTo(0,0);visMer(false);lukkForslag();
+  document.querySelectorAll('#mer .mer-liste a').forEach(x=>x.classList.toggle('aktiv',x.getAttribute('href')==='#'+a));
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('vis',s.id==='s-'+a));
   document.querySelectorAll('#meny a').forEach(x=>x.classList.toggle('aktiv',x.getAttribute('href')==='#'+a));
   $('mermeny').classList.toggle('aktiv',UNDER_MER.includes(a)&&!document.querySelector(`#meny a[href="#${a}"]`));
@@ -1307,15 +1341,24 @@ async function oppdaterLive(){
     else if(e.key==='Enter'){e.preventDefault();const t=sokListe[sokValgt];if(t){location.hash=t.href.slice(1);$('sok').value='';$('sok').blur();lukkForslag()}}
     else if(e.key==='Escape'){$('sok').value='';lukkForslag();$('sok').blur()}});
   $('forslag').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();e.stopPropagation();location.hash=a.getAttribute('href').slice(1);$('sok').value='';$('sok').blur();lukkForslag()});
-  document.addEventListener('click',e=>{if(!e.target.closest('.sok'))lukkForslag();if(!e.target.closest('#mer')&&!e.target.closest('#merknapp')&&!e.target.closest('#mermeny'))$('mer').classList.remove('vis')});
+  document.addEventListener('click',e=>{if(!e.target.closest('.sok'))lukkForslag();if(!e.target.closest('#mer')&&!e.target.closest('#merknapp')&&!e.target.closest('#mermeny')&&$('mer').classList.contains('vis'))visMer(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mer').classList.contains('vis'))visMer(false)});
+  $('merlukk').addEventListener('click',()=>visMer(false));
+  // Dra arket nedover for å lukke det (mobil)
+  {const m=$('mer');let y0=null,dy=0;
+   m.addEventListener('touchstart',e=>{y0=m.scrollTop>0?null:e.touches[0].clientY;dy=0},{passive:true});
+   m.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);m.style.transition='none';m.style.transform=dy?`translateY(${dy}px)`:''},{passive:true});
+   m.addEventListener('touchend',()=>{if(y0==null)return;y0=null;m.style.transition='transform .18s ease-out';
+     if(dy>70){m.style.transform='translateY(100%)';setTimeout(()=>{visMer(false);m.style.transform='';m.style.transition=''},180)}
+     else{m.style.transform='';setTimeout(()=>{m.style.transition=''},200)}})}
   // Mer-meny og hjelp
-  $('merknapp').addEventListener('click',e=>{e.preventDefault();$('mer').classList.toggle('vis')});
-  $('mermeny').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();$('mer').classList.toggle('vis')});
+  $('merknapp').addEventListener('click',e=>{e.preventDefault();visMer()});
+  $('mermeny').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();visMer()});
   let hpT=null;$('hpsok').addEventListener('input',()=>{clearTimeout(hpT);hpT=setTimeout(()=>hpSok($('hpsok').value),250)});
   $('hpnaer').addEventListener('click',hpNaer);
   $('ldag2').addEventListener('change',tegnLading);$('ltype').addEventListener('change',tegnLading);$('lsortp').addEventListener('change',tegnLading);
   for(const id of['slinje','sper','sdt'])$(id).addEventListener('change',tegnStrekning);
-  $('visvelkommen').addEventListener('click',e=>{e.preventDefault();$('velkommen').style.display='block';$('mer').classList.remove('vis');if(aktiv()!=='live')location.hash='live';else scrollTo(0,0)});
+  for(const id of['visvelkommen','merhjelp'])$(id).addEventListener('click',e=>{e.preventDefault();$('velkommen').style.display='block';visMer(false);if(aktiv()!=='live')location.hash='live';else scrollTo(0,0)});
   if(!LS.get('velkommen-lukket',false))$('velkommen').style.display='block';
   $('lukkvelkommen').addEventListener('click',()=>{$('velkommen').style.display='none';LS.set('velkommen-lukket',true)});
   // Oppfrisking
