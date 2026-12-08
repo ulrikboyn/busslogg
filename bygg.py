@@ -22,6 +22,7 @@ from pathlib import Path
 ROT = Path(__file__).resolve().parent
 DATA, WEB = ROT / "data", ROT / "web"
 LINJER = os.environ.get("LINJER", "alle").split(",")   # "alle" = alle Nobina-linjer i dataene
+from oppsett import UTELATTE_LINJER                       # linjer med innleide busser uten sporing (f.eks. 197)
 DAGTYPE = {0: "hverdag", 1: "hverdag", 2: "hverdag", 3: "hverdag", 4: "hverdag", 5: "lordag", 6: "sondag"}
 
 
@@ -521,7 +522,7 @@ def bygg_strekning(i_dag):
     agg = defaultdict(lambda: [0, 0, 0, 0])
     for p in filer:
         for r in les_csv(p):
-            if r["fra"] not in stopp or r["til"] not in stopp:
+            if r["fra"] not in stopp or r["til"] not in stopp or r["linje"] in UTELATTE_LINJER:
                 continue
             x = agg[(r["linje"], r["fra"], r["til"], r["periode"], r["dagtype"])]
             x[0] += int(r["n"]); x[1] += int(r["sum_tapt"]); x[2] += int(r["sum_plan"]); x[3] += int(r["n_sent"])
@@ -579,6 +580,10 @@ def _overganger(rader, for_min=None):
     return ut
 
 
+ALT_MIN_P = 20            # alternative forgjengere må ha gått foran turen minst så mange prosent av gangene
+UKEDAG_VARIANTER = (1.0, 2.0, 4.0)   # hvor mye mer samme ukedag teller; nattetesten velger
+
+
 def lag_omlop(dag_rader, vekter, min_andel=0.3):
     """Setter sammen omløp fra flere dager. Hver dag teller med sin vekt (nyere og mer lik i dag = tyngre).
     En overgang A→B godtas når den utgjør minst min_andel både av dagene A ble kjørt og dagene B ble kjørt,
@@ -601,13 +606,37 @@ def lag_omlop(dag_rader, vekter, min_andel=0.3):
             continue
         p = round(100 * w / max(S[a], S[c]))
         neste[a] = [c, p, N[(a, c)]]; forrige[c] = [a, p, N[(a, c)]]
-    return neste, forrige
+    # alternative forgjengere: andre turer som har gått rett før turen enkelte dager (brukes til «eller buss X»)
+    alt = defaultdict(list)
+    for (a, c), w in W.items():
+        if forrige.get(c, [None])[0] == a:
+            continue
+        p = round(100 * w / max(S[a], S[c]))
+        if p >= ALT_MIN_P:
+            alt[c].append([a, p, N[(a, c)]])
+    alt = {c: sorted(v, key=lambda x: -x[1])[:2] for c, v in alt.items()}
+    return neste, forrige, alt
 
 
-def _vekter(dager, ref):
-    """Nyere dager teller mer: 1, 0.8, 0.64 … etter avstand i rekkefølge fra referansedagen."""
+def _vekter(dager, ref, ukedag=1.0):
+    """Nyere dager teller mer: 1, 0.8, 0.64 … etter avstand i rekkefølge fra referansedagen.
+    Med ukedag > 1 teller dager med samme ukedag som referansedagen så mange ganger mer."""
     rang = sorted(dager, key=lambda d: abs((date.fromisoformat(d) - date.fromisoformat(ref)).days))
-    return {d: 0.8 ** i for i, d in enumerate(rang)}
+    wd = date.fromisoformat(ref).weekday()
+    return {d: 0.8 ** i * (ukedag if date.fromisoformat(d).weekday() == wd else 1.0) for i, d in enumerate(rang)}
+
+
+def _alternativ(sti, buss, alt, forrige, kjent):
+    """Nest beste buss: en annen forgjenger for turen, eller for et ledd på veien bakover, fulgt til en kjent buss."""
+    beste = None
+    for node in sti[:-1]:
+        for a2, p, n in alt.get(node, []):
+            if a2 in sti:
+                continue
+            b2 = kjent.get(a2) or _sti_til_kjent(a2, forrige, kjent)[0]
+            if b2 and b2 != buss and (beste is None or p > beste[1]):
+                beste = (b2, p)
+    return beste
 
 
 def _sti_til_kjent(tid, forrige, kjent, maks=15):
@@ -622,7 +651,7 @@ def _sti_til_kjent(tid, forrige, kjent, maks=15):
     return None, None, steg, pmin, nmin, sti
 
 
-def bygg_omlop(alle_turer, arkiv_tur, i_dag):
+def bygg_omlop(alle_turer, arkiv_tur, i_dag, ukedag=1.0):
     """Omløp per dagtype for nettsiden. For dagens dagtype vektes historiske dager også etter hvor like
     overgangene deres er det som allerede er kjørt i dag."""
     ut = {}
@@ -632,9 +661,9 @@ def bygg_omlop(alle_turer, arkiv_tur, i_dag):
     for dt in ("hverdag", "lordag", "sondag"):
         hist = [d for d in rader if d < i_dag and DAGTYPE[date.fromisoformat(d).weekday()] == dt and len(rader[d]) > 100][-12:]
         if not hist:
-            ut[dt] = {"dagtype": dt, "dager": [], "turer": {}, "forrige": {}, "neste": {}, "omlop": []}
+            ut[dt] = {"dagtype": dt, "dager": [], "turer": {}, "forrige": {}, "neste": {}, "alt": {}, "omlop": []}
             continue
-        vekter = _vekter(hist, i_dag)
+        vekter = _vekter(hist, i_dag, ukedag)
         likhet = {}
         if dt == dt_idag and idag_ov:
             for d in hist:
@@ -643,7 +672,7 @@ def bygg_omlop(alle_turer, arkiv_tur, i_dag):
                 lik = sum(x in ov for x in mulige) / len(mulige) if mulige else 0.5
                 likhet[d] = round(100 * lik)
                 vekter[d] *= 0.05 + lik
-        neste, forrige = lag_omlop(rader, vekter)
+        neste, forrige, alt = lag_omlop(rader, vekter)
         turer = {}
         for d in sorted(hist):
             for r in rader[d]:
@@ -657,27 +686,21 @@ def bygg_omlop(alle_turer, arkiv_tur, i_dag):
                 cur = neste[cur][0]; kjede.append(cur)
             omlop.append(kjede)
         ut[dt] = {"dagtype": dt, "dager": sorted(hist), "vekter": {d: round(w, 3) for d, w in vekter.items()},
-                  "likhet": likhet, "turer": turer, "forrige": forrige, "neste": neste, "omlop": omlop}
+                  "ukedag": ukedag, "likhet": likhet, "turer": turer, "forrige": forrige, "neste": neste,
+                  "alt": alt, "omlop": omlop}
     return ut
 
 
-def bygg_treff(alle_turer, arkiv_tur, i_dag):
-    """Etterprøver omløpsprognosen på de siste fullførte dagene, slik nettsiden lager den:
-    omløpet læres bare fra andre dager med samme dagtype, og hvert 30. minutt gjettes bussen på turene
-    de neste to timene ved å gå bakover i omløpet til siste tur med kjent buss (på tvers av linjer).
-    Gir treffprosent etter antall ledd, hvor sikre overgangene er, og om bussen har gått ut av omløpet."""
-    rader = {d: _tur_rader(alle_turer, arkiv_tur, d) for d in alle_turer if d < i_dag and alle_turer[d]}
-    rader = {d: r for d, r in rader.items() if len(r) > 200}
-    if len(rader) < 2:
-        return None
+def _evaluer(rader, testdager, ukedag):
+    """Etterprøver prognosen på testdagene slik nettsiden lager den. Gir (dager, kalibrering, tot, gj, ri)."""
     kal = defaultdict(lambda: [0, 0])
-    dager_ut = []
-    for d in sorted(rader)[-7:]:
+    dager_ut, TOT, GJ, RI = [], 0, 0, 0
+    for d in testdager:
         dt = DAGTYPE[date.fromisoformat(d).weekday()]
         andre = [x for x in rader if x != d and DAGTYPE[date.fromisoformat(x).weekday()] == dt]
         if not andre:
             continue
-        neste, forrige = lag_omlop(rader, _vekter(andre, d))
+        neste, forrige, alt = lag_omlop(rader, _vekter(andre, d, ukedag))
         dag = rader[d]
         tot = gj = ri = 0
         for t0 in range(6 * 60, 21 * 60 + 1, 30):
@@ -699,10 +722,51 @@ def bygg_treff(alle_turer, arkiv_tur, i_dag):
                     k = f"{min(steg, 3)}|{'s' if pmin >= 90 and nmin >= 2 else 'u'}"
                 kal[k][0] += 1; kal[k][1] += b == r[3]
                 gj += 1; ri += b == r[3]
+                if k == "avvik" or k.endswith("|u"):
+                    al = _alternativ(sti, b, alt, forrige, kjent)
+                    if al:
+                        ka = kal["alt|avvik" if k == "avvik" else "alt|u"]
+                        ka[0] += 1; ka[1] += al[0] == r[3]
         dager_ut.append([d, tot, gj, ri])
+        TOT += tot; GJ += gj; RI += ri
+    return dager_ut, kal, TOT, GJ, RI
+
+
+def bygg_treff(alle_turer, arkiv_tur, i_dag, arkivdager=0):
+    """Etterprøver omløpsprognosen på de siste fullførte dagene, slik nettsiden lager den:
+    omløpet læres bare fra andre dager med samme dagtype, og hvert 30. minutt gjettes bussen på turene
+    de neste to timene ved å gå bakover i omløpet til siste tur med kjent buss (på tvers av linjer).
+    Gir treffprosent etter antall ledd, hvor sikre overgangene er, om bussen har gått ut av omløpet,
+    og hvor ofte «eller buss X»-alternativet stemmer. Prøver også om samme ukedag bør telle mer,
+    og velger det bare hvis det gir flere riktige gjetninger. Regnes én gang per dag (bare fullførte dager inngår)."""
+    rader = {d: _tur_rader(alle_turer, arkiv_tur, d) for d in alle_turer if d < i_dag and alle_turer[d]}
+    rader = {d: r for d, r in rader.items() if len(r) > 200}
+    if len(rader) < 2:
+        return None
+    nokkel = f"{i_dag}|{arkivdager}|" + ",".join(f"{d}:{len(r)}" for d, r in sorted(rader.items()))
+    try:
+        gammel = json.loads((WEB / "treff.json").read_text(encoding="utf-8"))
+        if gammel.get("nokkel") == nokkel:
+            return gammel
+    except (OSError, ValueError):
+        pass
+    testdager = sorted(rader)[-7:]
+    # kan samme ukedag i det hele tatt testes? (en testdag må ha minst én annen dag med samme ukedag)
+    testbar = any(any(x != d and date.fromisoformat(x).weekday() == date.fromisoformat(d).weekday() for x in rader)
+                  for d in testdager)
+    resultat = {}
+    for f in (UKEDAG_VARIANTER if testbar else (1.0,)):
+        resultat[f] = _evaluer(rader, testdager, f)
+    valgt = 1.0
+    for f, r in resultat.items():                      # krev minst 0,5 prosentpoeng flere riktige for å bytte
+        if r[4] > resultat[valgt][4] + 0.005 * max(1, r[2]):
+            valgt = f
+    dager_ut, kal, tot, gj, ri = resultat[valgt]
     if not dager_ut:
         return None
-    return {"metode": "omløp", "dager": dager_ut, "historikk_dager": len(rader),
+    return {"metode": "omløp", "nokkel": nokkel, "dager": dager_ut, "historikk_dager": len(rader),
+            "ukedag": {"valgt": valgt, "testbar": testbar,
+                       "resultat": {str(f): [r[2], r[3], r[4]] for f, r in resultat.items()}},
             "kalibrering": {k: [v[0], round(100 * v[1] / v[0])] for k, v in sorted(kal.items()) if v[0] >= 20}}
 
 
@@ -826,6 +890,9 @@ def main():
         for d in dager_turer[-14:]:
             funnet |= {t["linje"] for t in les_turer(d)}
         LINJER = sorted(funnet, key=lambda x: (int(x) if x.isdigit() else 9999, x))
+    LINJER = [l for l in LINJER if l not in UTELATTE_LINJER]
+    for l in UTELATTE_LINJER:                              # rydd bort gamle filer for utelatte linjer
+        (WEB / "avganger" / f"{l}.json").unlink(missing_ok=True)
     navn = hent_linjenavn()
     endret += skriv(WEB / "linjer.json", {l: navn.get(l, "") for l in LINJER})
 
@@ -834,6 +901,8 @@ def main():
     for d in dager_arkiv:
         pr = defaultdict(lambda: [0, 0, 0, 0, 0, 0, 0])  # turer, innstilt, sum_avg, n_avg, sum_ank, n_ank, sent
         for r in les_csv(DATA / "arkiv" / f"{d}.csv"):
+            if r["linje"] in UTELATTE_LINJER:
+                continue
             p = pr[r["linje"]]
             p[0] += 1
             if r["innstilt"] == "1":
@@ -958,9 +1027,17 @@ def main():
             ut[dt].sort(key=lambda x: (x["avgang"] or "99", x["id"]))
         endret += skriv(WEB / "avganger" / f"{linje}.json", ut)
 
-    # ---- omløp: hele kjøremønstre på tvers av linjer, med prognosegrunnlag ----
+    # ---- etterprøving av prognosen (én gang per dag) og omløp med valgt vekting ----
+    ukedag = 1.0
     try:
-        for dt, obj in bygg_omlop(alle_turer, arkiv_tur, i_dag).items():
+        treff = bygg_treff(alle_turer, arkiv_tur, i_dag, len(dager_arkiv))
+        if treff:
+            endret += skriv(WEB / "treff.json", treff)
+            ukedag = treff.get("ukedag", {}).get("valgt", 1.0)
+    except Exception as e:
+        print(f"bygg.py: treff feilet: {e}")
+    try:
+        for dt, obj in bygg_omlop(alle_turer, arkiv_tur, i_dag, ukedag).items():
             endret += skriv(WEB / "omlop" / f"{dt}.json", obj)
         shutil.rmtree(WEB / "kjede", ignore_errors=True)    # erstattet av web/omlop/
     except Exception as e:
@@ -970,8 +1047,7 @@ def main():
     for navn, lag in (("lading", lambda: bygg_lading(alle_turer, arkiv_tur, i_dag)),
                       ("idag", lambda: bygg_idag(alle_turer, arkiv_tur, dager_avvik, i_dag)),
                       ("vaer", lambda: bygg_vaer(arkiv_tur, alle_turer, i_dag)),
-                      ("strekning", lambda: bygg_strekning(i_dag)),
-                      ("treff", lambda: bygg_treff(alle_turer, arkiv_tur, i_dag))):
+                      ("strekning", lambda: bygg_strekning(i_dag))):
         try:
             obj = lag()
             if obj:

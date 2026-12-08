@@ -678,7 +678,7 @@ async function hentPrognosedata(){
   const dt=dagtypeFor(iDag());try{OMLOP[dt]=await hentJson(`web/omlop/${dt}.json`,900000)}catch(e){}}
 // Treffsikkerhet målt på tidligere dager (bygg.py etterprøver prognosen hver natt) etter antall ledd bakover i omløpet,
 // om overgangene har vært like alle dager («s»), og om bussen allerede har gått ut av omløpet («avvik»).
-const KAL_STD={'1|s':95,'1|u':72,'2|s':92,'2|u':68,'3|s':89,'3|u':78,'avvik':22};
+const KAL_STD={'1|s':95,'1|u':59,'2|s':93,'2|u':62,'3|s':89,'3|u':75,'avvik':10,'alt|u':21,'alt|avvik':32};
 function kalib(k){return TREFF?.kalibrering?.[k]?.[1]??KAL_STD[k]}
 const kalNokkel=(steg,pmin,nmin)=>`${Math.min(steg,3)}|${pmin>=90&&nmin>=2?'s':'u'}`;
 function dagIDag(){return SIST_DAG&&SIST_DAG.dato===iDag()?SIST_DAG:null}
@@ -714,6 +714,12 @@ function stiBakover(id,O,T){let cur=id,steg=0,pmin=100,nmin=99;const sti=[id];
   while(O.forrige[cur]&&steg<15){const[a,p,n]=O.forrige[cur];steg++;pmin=Math.min(pmin,p);nmin=Math.min(nmin,n);sti.push(a);
     if(T.kjent[a])return{nr:T.kjent[a],fra:a,steg,pmin,nmin,sti};cur=a}
   return{nr:null,steg,pmin,nmin,sti}}
+// Nest beste buss når omløpet har variert: en annen tur som har gått rett før denne turen (eller før et ledd på veien
+// bakover) enkelte dager, fulgt bakover til en buss som er kjent i dag. Samme regel som nattetesten bruker.
+function altKandidat(sti,nr,O,T){let beste=null;
+  for(const node of sti.slice(0,-1))for(const[a2,p]of (O.alt?.[node]||[])){if(sti.includes(a2))continue;
+    const b2=T.kjent[a2]||stiBakover(a2,O,T).nr;if(b2&&b2!==nr&&(!beste||p>beste.p))beste={nr:b2,p}}
+  return beste}
 function gjett(x,idag,brukt,spaadd){
   const live=LIVE.busser.find(b=>b.id===x.id);
   if(live)return{nr:live.nr,andel:100,steg:0,html:`<span class="chip ${live.type}">${esc(live.nr)}</span> ${esc(TYPENAVN[live.type])} <span class="sikker">LIVE</span> ${fVis(forsinkelseFor(live))}`,hvorfor:'Bussen er allerede logget på denne turen.'};
@@ -735,8 +741,17 @@ function gjett(x,idag,brukt,spaadd){
       // 4) innstilte turer på veien
       const innPaa=r.sti.filter(t=>T.inn.has(t)).length;if(innPaa)faktorer.push(`${innPaa} tur${innPaa>1?'er':''} før i omløpet er innstilt, men bussen ventes å fortsette`);
       const omn=omlopNr(dt,x.id),grunnlag=r.pmin>=90&&r.nmin>=2?`overgangene har vært like alle dagene`:`minst sikre overgang har gått slik ${r.pmin} % av gangene`;
-      return{nr,andel:pst,steg:r.steg,html:`Trolig <span class="chip ${busstype(nr)}">${esc(nr)}</span> ${esc(TYPENAVN[busstype(nr)])} <span class="sikker">${pst} %</span>${bt?' '+battVis(bt,true):''}`,
-        hvorfor:`Omløp ${omn??'?'}: bussen ${T.kjent[r.fra]&&LIVE.busser.some(b=>b.id===r.fra)?'kjører nå':'kjørte'} linje ${esc(fra[0]||'?')} ${esc(fra[1]||'')}, ${r.steg} tur${r.steg>1?'er':''} tidligere i samme omløp, og ${grunnlag}. ${faktorer.length?'Men '+faktorer.join(', og ')+'. ':''}Slike gjetninger har stemt ${kalib(k)} % av gangene.`}}}
+      // 5) usikkert omløp eller byttet buss: vis også nest beste buss
+      let alt=null;
+      if(k==='avvik'||k.endsWith('|u')){const a=altKandidat(r.sti,nr,O,T);if(a)alt={nr:a.nr,pst:kalib(k==='avvik'?'alt|avvik':'alt|u'),p:a.p}}
+      const chip=b=>`<span class="chip ${busstype(b)}">${esc(b)}</span>`;
+      const hovedTekst=`Omløp ${omn??'?'}: bussen ${T.kjent[r.fra]&&LIVE.busser.some(b=>b.id===r.fra)?'kjører nå':'kjørte'} linje ${esc(fra[0]||'?')} ${esc(fra[1]||'')}, ${r.steg} tur${r.steg>1?'er':''} tidligere i samme omløp, og ${grunnlag}. ${faktorer.length?'Men '+faktorer.join(', og ')+'. ':''}Slike gjetninger har stemt ${kalib(k)} % av gangene.`;
+      const altTekst=alt?` Alternativ: buss ${esc(alt.nr)} – den kommer fra en tur som har gått rett før i omløpet ${alt.p} % av dagene. Slike alternativer har stemt ${alt.pst} % av gangene.`:'';
+      if(alt&&alt.pst>pst){   // bussen har gått ut av omløpet, og alternativet stemmer oftere
+        return{nr:alt.nr,andel:alt.pst,steg:r.steg,html:`Trolig ${chip(alt.nr)} ${esc(TYPENAVN[busstype(alt.nr)])} <span class="sikker">${alt.pst} %</span> <span class="mut">eller</span> ${chip(nr)} <span class="sikker">${pst} %</span>`,
+          hvorfor:`Buss ${esc(alt.nr)} er mest sannsynlig: den kommer fra en tur som har gått rett før i omløpet ${alt.p} % av dagene, og slike alternativer har stemt ${alt.pst} % av gangene når bussen i omløpet har byttet. ${hovedTekst}`}}
+      return{nr,andel:pst,steg:r.steg,html:`Trolig ${chip(nr)} ${esc(TYPENAVN[busstype(nr)])} <span class="sikker">${pst} %</span>${bt?' '+battVis(bt,true):''}${alt?` <span class="mut">eller</span> ${chip(alt.nr)} <span class="sikker">${alt.pst} %</span>`:''}`,
+        hvorfor:hovedTekst+altTekst}}}
   if(x.gjetning){const top=x.busser[0];return{html:`Trolig ${esc(TYPENAVN[x.gjetning[0]])} <span class="sikker">${x.gjetning[1]} %</span>`,hvorfor:`Ingen buss er sett i omløpet før denne turen ennå (ofte første tur fra depot). Typen er gjettet ut fra ${x.dager_sett} tidligere dager${top?`. Oftest buss ${esc(top[0])} (${top[1]}×)`:''} – hvilken buss som settes på et omløp varierer fra dag til dag.`}}
   return{html:'<span class="mut">Ukjent – for lite data</span>',hvorfor:'Gjetningene blir bedre etter noen dager med logging.'}}
 // --- Neste turer for én buss (følger omløpet fremover) ---
@@ -775,7 +790,7 @@ function visPlanlagteOmlop(){
     return{i:i+1,k,fT,sT,nr,kilde,status,linjer,pauser,nesteTur,avvek}});
   const filt=$('oplanfilter')?.value??'aktive';const vis=rader.filter(r=>filt==='alle'||(filt==='aktive'?r.status!=='ferdig':r.status===filt));
   el.innerHTML=`<div class="kort"><h3>Omløp i dag (${O.omlop.length})</h3>
-    <p class="mut">Et omløp er turene én buss kjører etter hverandre, ofte på flere linjer. Rekkefølgen er lært fra ${O.dager.length} tidligere ${dt==='hverdag'?'hverdager':dt==='lordag'?'lørdager':'søndager'}, med mest vekt på de nyeste${Object.keys(O.likhet||{}).length?` og på dagene som ligner mest på i dag (${Object.entries(O.likhet).sort((a,b)=>b[1]-a[1]).map(([d,p])=>`${new Date(d+'T12:00').toLocaleDateString('no-NO',{weekday:'short',day:'numeric',month:'short'})}: ${p} % like overganger`).join(', ')})`:''}. Bussen er den som sist er sett på et av omløpets turer i dag.</p>
+    <p class="mut">Et omløp er turene én buss kjører etter hverandre, ofte på flere linjer. Rekkefølgen er lært fra ${O.dager.length} tidligere ${dt==='hverdag'?'hverdager':dt==='lordag'?'lørdager':'søndager'}, med mest vekt på de nyeste${O.ukedag>1?` og ${String(O.ukedag).replace('.0','')} ganger så mye på samme ukedag`:''}${Object.keys(O.likhet||{}).length?` og på dagene som ligner mest på i dag (${Object.entries(O.likhet).sort((a,b)=>b[1]-a[1]).map(([d,p])=>`${new Date(d+'T12:00').toLocaleDateString('no-NO',{weekday:'short',day:'numeric',month:'short'})}: ${p} % like overganger`).join(', ')})`:''}. Bussen er den som sist er sett på et av omløpets turer i dag.</p>
     <div class="verktoy"><select id="oplanfilter"><option value="aktive">I drift og ikke startet</option><option value="alle">Alle omløp</option><option value="i drift">I drift</option><option value="ikke startet">Ikke startet</option><option value="ferdig">Ferdige</option></select></div>
     ${vis.map(r=>`<details class="omrad"><summary><span class="omnr">${r.i}</span><span class="omtid">${esc(r.fT?.[1]||'')}–${esc(r.sT?.[2]||r.sT?.[1]||'')}</span><span>${r.linjer.map(lnr).join(' ')}</span><span class="omstat">${r.nr?`<a class="chip ${busstype(r.nr)}" href="#buss-${esc(r.nr)}">${esc(r.nr)}</a>${r.avvek?' <span class="mut" title="Bussen kjører nå en tur utenfor dette omløpet">byttet?</span>':''}`:`<span class="mut">${r.status}</span>`}</span></summary>
       <ol class="prog">${r.k.map((t,j)=>{const x=O.turer[t]||[],lg=idag[t],inn=T.inn.has(t),nx=O.neste[t],pa=j&&O.turer[r.k[j-1]]?.[2]&&x[1]?tilMinutt(x[1])-tilMinutt(O.turer[r.k[j-1]][2]):0;
@@ -783,7 +798,8 @@ function visPlanlagteOmlop(){
   $('oplanfilter').value=filt;$('oplanfilter').onchange=visPlanlagteOmlop}
 
 function visTreff(){const T=TREFF;if(!T||!T.dager?.length||!$('treffnotat'))return;const d=T.dager[T.dager.length-1],tot=T.dager.reduce((s,x)=>[s[0]+x[2],s[1]+x[3]],[0,0]);
-  $('treffnotat').textContent=`«Trolig buss» følger omløpet – turene én buss kjører etter hverandre, også på andre linjer – og tar hensyn til om bussen har byttet omløp, forsinkelse, innstilte turer og batteri. Etterprøvd på ${T.dager.length} dager: ${Math.round(100*tot[1]/tot[0])} % stemte (sist ${new Date(d[0]+'T12:00').toLocaleDateString('no-NO',{weekday:'long'})}: ${Math.round(100*d[3]/d[2])} %).`}
+  const u=T.ukedag,ukTekst=!u?'':!u.testbar?' Samme ukedag får ekstra vekt når nattetesten viser at det hjelper (krever minst to av samme ukedag).':u.valgt>1?` Samme ukedag teller ${String(u.valgt).replace('.0','')} ganger mer – det ga flest riktige i nattetesten.`:' Ekstra vekt på samme ukedag ga ikke flere riktige i nattetesten, så det brukes ikke.';
+  $('treffnotat').textContent=`«Trolig buss» følger omløpet – turene én buss kjører etter hverandre, også på andre linjer – og tar hensyn til om bussen har byttet omløp, forsinkelse, innstilte turer og batteri. Når omløpet har variert, vises også nest beste buss. Etterprøvd på ${T.dager.length} dager: ${Math.round(100*tot[1]/tot[0])} % stemte (sist ${new Date(d[0]+'T12:00').toLocaleDateString('no-NO',{weekday:'long'})}: ${Math.round(100*d[3]/d[2])} %).${ukTekst}`}
 // ---------- Omløp ----------
 let omlopBusser=[];
 async function visOmlop(){

@@ -19,6 +19,7 @@ import avvik   # innstilte/delvis innstilte/ekstra turer fra SIRI-ET
 import varsler # push-varsler via ntfy
 import vaer    # været time for time (Open-Meteo)
 import okt     # Østfold kollektivtrafikks meldinger om innstilte turer (RSS)
+from oppsett import UTELATTE_LINJER   # linjer med innleide busser (f.eks. 197): ingen varsler
 
 # "alle" = alle Nobina-busser (alle linjer, også skoleruter). Ellers en kommaseparert liste med linjer.
 LINJER = os.environ.get("LINJER", "alle").split(",")
@@ -246,14 +247,14 @@ def varsle_avvik():
     """Push-varsel for innstilte og delvis innstilte turer som ikke har gått ennå."""
     for dato, rader in avvik._dager.items():
         for r in rader.values():
-            if r.get("type") in ("innstilt", "delvis"):
+            if r.get("type") in ("innstilt", "delvis") and r.get("linje") not in UTELATTE_LINJER:
                 varsler.innstilt(r["journey_key"], r.get("linje", ""), r.get("avgang", ""), r.get("fra", ""),
                                  r.get("til", ""), dato, r["type"], r.get("stopp_innstilt"), r.get("stopp_totalt"))
     # ØKTs meldinger om turer som ikke finnes i SIRI-ET (samme linje og avgang = samme tur)
     for dato, rader in okt._dager.items():
         har = {(r.get("linje"), r.get("avgang")) for r in avvik._dager.get(dato, {}).values()}
         for r in rader.values():
-            if (r["linje"], r["avgang"]) not in har:
+            if (r["linje"], r["avgang"]) not in har and r["linje"] not in UTELATTE_LINJER:
                 varsler.innstilt("okt:" + r["id"], r["linje"], r["avgang"], r["fra"], "", dato, r["type"], None, None)
 
 
