@@ -1,6 +1,6 @@
 journey_key,dato,linje,avgang,ankomst,fra,til,type,stopp_innstilt,stopp_totalt,registrert,forste_sett,sist_sett
 OST:ServiceJourney:1_260325121473386_10|2026-12-08,2026-12-08,1,06:30,06:55,Fredrikstad bussterminal,Sarpsborg bussterminal,innstilt,26,26,2026-12-08T06:15,2026-12-08T06:15:22+01:00,2026-12-08T07:04:54+01:00
 OST:ServiceJourney:1_260325121473257_19|2026-12-08,2026-12-08,1,07:00,07:25,Sarpsborg bussterminal,Fredrikstad bussterminal,innstilt,27,27,2026-12-08T06:15,2026-12-08T06:15:22+01:00,2026-12-08T07:34:42+01:00
-OST:ServiceJourney:1_260325121473589_840|2026-12-08,2026-12-08,1,08:50,09:15,Fredrikstad bussterminal,Sarpsborg bussterminal,innstilt,26,26,2026-12-08T06:15,2026-12-08T06:15:22+01:00,2026-12-08T08:08:46+01:00
-OST:ServiceJourney:2_260325121472483_9|2026-12-08,2026-12-08,2,07:27,08:00,Fredrikstad bussterminal,Sarpsborg bussterminal,innstilt,33,33,2026-12-08T06:15,2026-12-08T06:15:22+01:00,2026-12-08T08:08:46+01:00
-OST:ServiceJourney:2_260325121472536_108|2026-12-08,2026-12-08,2,08:15,08:48,Sarpsborg bussterminal,Fredrikstad bussterminal,innstilt,33,33,2026-12-08T06:15,2026-12-08T06:15:22+01:00,2026-12-08T08:08:46+01:00
+OST:ServiceJourney:1_260325121473589_840|2026-12-08,2026-12-08,1,08:50,09:15,Fredrikstad bussterminal,Sarpsborg bussterminal,innstilt,26,26,2026-12-08T06:15,2026-12-08T06:15:22+01:00,2026-12-08T08:23:43+01:00
+OST:ServiceJourney:2_260325121472483_9|2026-12-08,2026-12-08,2,07:27,08:00,Fredrikstad bussterminal,Sarpsborg bussterminal,innstilt,33,33,2026-12-08T06:15,2026-12-08T06:15:22+01:00,2026-12-08T08:09:05+01:00
+OST:ServiceJourney:2_260325121472536_108|2026-12-08,2026-12-08,2,08:15,08:48,Sarpsborg bussterminal,Fredrikstad bussterminal,innstilt,33,33,2026-12-08T06:15,2026-12-08T06:15:22+01:00,2026-12-08T08:23:43+01:00
