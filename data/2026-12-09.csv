@@ -1,0 +1,2 @@
+journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst
+OST:ServiceJourney:114_260325121471664_1|2026-12-09,1618,2026-12-09,114,04:30,Fredrikstad bussterminal,Engelsviken-Tomb,2026-12-09T04:31:15+01:00,2026-12-09T04:42:56+01:00,93,94,24,05:18
