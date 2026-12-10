@@ -64,14 +64,27 @@ tr.apne{cursor:pointer}tr.hist td{background:color-mix(in srgb,var(--ink) 4%,tra
 .time{display:grid;grid-template-columns:44px 1fr 36px;gap:8px;align-items:center;font-size:13px;margin:2px 0}
 .stolpe{display:flex;height:15px;border-radius:4px;overflow:hidden}.stolpe span{display:block;height:100%}
 th.sort{cursor:pointer;text-decoration:underline dotted}
-.gantt{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
-.ginn{min-width:900px;position:relative;padding-right:18px}
-.grad{display:grid;grid-template-columns:78px 1fr;align-items:center;border-bottom:1px solid var(--line);min-height:32px}
-.grad:last-child{border-bottom:0}.grad.valgt{background:color-mix(in srgb,var(--ink) 7%,transparent)}
-.glabel{padding:3px 6px;cursor:pointer}.gspor{position:relative;height:28px}
-.blokk{position:absolute;top:4px;height:20px;border-radius:5px;color:#fff;font-size:11px;font-weight:700;line-height:20px;padding:0 4px;overflow:hidden;white-space:nowrap;cursor:pointer}
+.gantt{overflow-x:auto;border:1px solid var(--line);border-radius:10px;max-height:78vh;overflow-y:auto}
+.ginn{position:relative;padding-right:18px;min-width:100%}
+.grad{display:grid;grid-template-columns:78px 1fr;align-items:center;border-bottom:1px solid var(--line);min-height:32px;cursor:pointer}
+.grad:last-child{border-bottom:0}.grad.valgt,.grad.valgt .glabel{background:color-mix(in srgb,var(--ink) 8%,var(--card))}
+.glabel{padding:3px 6px;position:sticky;left:0;z-index:3;background:var(--card);align-self:stretch;display:flex;align-items:center;border-right:1px solid var(--line)}
+.gspor{position:relative;height:28px}
+.ghode{position:sticky;top:0;z-index:4;background:var(--card);border-bottom:1px solid var(--line)}
+.ghode .glabel{font-size:11px;color:var(--mut)}
+.blokk{position:absolute;top:4px;height:20px;border-radius:5px;color:#fff;font-size:11px;font-weight:700;line-height:20px;padding:0 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 0 2px rgba(0,0,0,.45);box-sizing:border-box;box-shadow:0 0 0 1px var(--card)}
+.blokk small{font-weight:500;opacity:.9;margin-left:3px}
 .blokk.omtr{opacity:.5}
-.gakse{position:relative;height:20px;font-size:11px;color:var(--mut)}.gakse span{position:absolute;transform:translateX(-50%)}
+.gpause{position:absolute;top:11px;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--mut) 0 3px,transparent 3px 6px);opacity:.45}
+.gakse{position:relative;height:22px;font-size:11px;color:var(--mut)}.gakse span{position:absolute;top:4px;transform:translateX(-50%)}
+.gtime{position:absolute;top:0;bottom:0;width:1px;background:var(--line);z-index:0;pointer-events:none}
+.gnaa{position:absolute;top:0;bottom:0;width:2px;background:#dc2626;z-index:2;pointer-events:none}
+.gnaa span{position:sticky;display:inline-block;top:35px;margin-left:3px;font-size:10px;font-weight:700;color:#dc2626;background:var(--card);padding:0 3px;border-radius:3px}
+.gdetalj{position:sticky;left:0;padding:10px 12px 12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--ink) 4%,var(--card));cursor:default;box-sizing:border-box}
+.gdetalj h3{margin:0 0 6px;font-size:15px}.gdetalj ol{margin:0;padding-left:22px}.gdetalj li{margin:3px 0}
+.ovalg{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.ovalg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;order:3}.ovalg select{min-width:0;font-size:13px;padding-left:6px;padding-right:2px}}
+#oforkl details summary{cursor:pointer;color:var(--mut)}#oforkl details[open]{flex-basis:100%}#oforkl details div{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .forklaring{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;margin:6px 0 10px}.forklaring i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .pause{color:var(--mut);font-size:13px;margin-left:6px}
 .feil{background:#fee2e2;color:#991b1b;padding:10px 14px;border-radius:8px;margin-bottom:12px}
@@ -289,11 +302,14 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 
 <section id="s-omlop">
   <div class="kort">
-    <div class="verktoy"><select id="odato"></select><span class="mut" id="odekning"></span></div>
+    <div class="verktoy"><select id="odato"></select>
+      <div class="ovalg"><select id="ofarge" aria-label="Farge på turene" title="Farge på turene"><option value="linje">Linjefarge</option><option value="f">Forsinkelse</option><option value="type">Busstype</option></select>
+      <select id="osort" aria-label="Rekkefølge" title="Rekkefølge"><option value="nr">Bussnummer</option><option value="start">Første tur</option><option value="turer">Flest turer</option></select>
+      <select id="ozoom" aria-label="Zoom" title="Zoom"><option value="fit">Hele dagen</option><option value="70">Normal</option><option value="140" selected>Nær</option></select></div>
+      <span class="mut" id="odekning"></span></div>
     <div class="oppdatert" id="ooppdatert"></div>
     <div class="forklaring" id="oforkl"></div>
-    <div class="gantt"><div class="ginn" id="ogantt"></div></div>
-    <div id="odetalj"><p class="mut">Klikk på en buss for å se turene i rekkefølge.</p></div>
+    <div class="gantt" id="ogwrap"><div class="ginn" id="ogantt"></div></div>
   </div>
   <div id="oplan"></div>
 </section>
@@ -853,10 +869,10 @@ let omlopBusser=[];
 async function visOmlop(){
   hentPrognosedata().then(()=>{try{lagAvvik(null)}catch(e){}visPlanlagteOmlop()});
   const d=$('odato').value;let data;
-  try{data=await dagFil(d)}catch(e){$('ogantt').innerHTML='<div class="tom" style="padding:12px">Ingen data for denne dagen</div>';return}
+  try{data=await dagFil(d)}catch(e){$('ogantt').style.width='';$('ogantt').innerHTML='<div class="tom" style="padding:12px">Ingen data for denne dagen</div>';return}
   $('ooppdatert').textContent=oppdatertTekst([data]);
   const dagLinjer=[...new Set(data.turer.map(t=>t[2]))].sort(sortLinje);
-  $('oforkl').innerHTML=dagLinjer.map(l=>`<span><i style="background:${linjeFarge(l)}"></i>${esc(l)}</span>`).join('')+'<span class="mut">Lys blokk = omtrentlig tid</span>';
+  const nyDag=omlopDato!==d;if(nyDag)omlopValgt=null;omlopLinjer=dagLinjer;omlopDato=d;
   const per={};
   for(const tr of data.turer){const[id,nr,linje,avgang,fra,til,forst,sist,fs]=tr;
     const a=data.arkiv[id];let start=a?a[2]:null,omtr=false;
@@ -870,19 +886,48 @@ async function visOmlop(){
     return{nr,type:busstype(nr),turer:t}}).sort((a,b)=>TYPER.findIndex(x=>x[0]===a.type)-TYPER.findIndex(x=>x[0]===b.type)||a.nr.localeCompare(b.nr));
   const planlagt=Object.values(data.arkiv).filter(a=>!a[6]).length,dekket=new Set(data.turer.map(t=>t[0]).filter(id=>data.arkiv[id])).size;
   $('odekning').textContent=`${omlopBusser.length} busser`+(planlagt?` · ${dekket} av ${planlagt} turer har bussnummer (${Math.round(100*dekket/planlagt)} %)`:'');
-  if(!omlopBusser.length){$('ogantt').innerHTML='<div class="tom" style="padding:12px">Ingen bussnummer registrert denne dagen</div>';return}
+  tegnOmlop(nyDag||!omlopValgt)}
+let omlopLinjer=[],omlopDato='',omlopValgt=null;
+const OF=[[-1,'#3b82f6','tidlig'],[1.5,'#16a34a','i rute'],[3,'#eab308','1–3 min'],[5,'#f97316','3–5 min'],[Infinity,'#dc2626','over 5 min']];
+const oFarge=(t,b)=>{const m=$('ofarge').value;if(m==='type')return FARGE[b.type];if(m==='f')return t.f==null?'#6b7280':OF.find(([g])=>t.f<g)[1];return linjeFarge(t.linje)};
+function tegnOmlop(scroll){
+  const g=$('ogwrap'),d=omlopDato,m=$('ofarge').value;
+  $('oforkl').innerHTML=(m==='linje'?`<details><summary>Linjefarger (${omlopLinjer.length} linjer)</summary><div>${omlopLinjer.map(l=>`<span><i style="background:${linjeFarge(l)}"></i>${esc(l)}</span>`).join('')}</div></details>`:
+    m==='f'?OF.map(([,f,t])=>`<span><i style="background:${f}"></i>${t}</span>`).join('')+'<span><i style="background:#6b7280"></i>ukjent</span>':
+    TYPER.filter(([k])=>omlopBusser.some(b=>b.type===k)).map(([k,n])=>`<span><i style="background:${FARGE[k]}"></i>${n}</span>`).join(''))+
+    '<span class="mut">Lys blokk = omtrentlig tid · stiplet = lang pause · trykk på en buss for turene</span>';
+  if(!omlopBusser.length){$('ogantt').style.width='';$('ogantt').innerHTML='<div class="tom" style="padding:12px">Ingen bussnummer registrert denne dagen</div>';return}
+  const so=$('osort').value,busser=[...omlopBusser];
+  if(so==='start')busser.sort((a,b)=>a.turer[0].start.localeCompare(b.turer[0].start));
+  else if(so==='turer')busser.sort((a,b)=>b.turer.length-a.turer.length||a.nr.localeCompare(b.nr));
   const d0=new Date(d+'T00:00:00'),mm=iso=>(new Date(iso)-d0)/60000;
-  let t0=1e9,t1=0;omlopBusser.forEach(b=>b.turer.forEach(t=>{t0=Math.min(t0,mm(t.start));t1=Math.max(t1,mm(t.slutt))}));
+  let t0=1e9,t1=0;busser.forEach(b=>b.turer.forEach(t=>{t0=Math.min(t0,mm(t.start));t1=Math.max(t1,mm(t.slutt))}));
   t0=Math.floor(t0/60)*60;t1=Math.ceil(Math.max(t1,t0+60)/60)*60;const sp=t1-t0,x=m=>100*(m-t0)/sp;
-  let html='<div class="grad" style="min-height:20px"><div></div><div class="gakse">';
-  for(let h=t0;h<=t1;h+=60)html+=`<span style="left:${x(h)}%">${String(Math.floor(h/60)%24).padStart(2,'0')}</span>`;
-  html+='</div></div>'+omlopBusser.map((b,i)=>`<div class="grad" data-i="${i}"><div class="glabel"><span class="chip ${b.type}">${esc(b.nr)}</span></div><div class="gspor">${
-    b.turer.map(t=>{const a=mm(t.start),e=Math.max(mm(t.slutt),a+8);return `<div class="blokk${t.omtr?' omtr':''}" style="left:${x(a)}%;width:${Math.min(x(e),100)-x(a)}%;background:${linjeFarge(t.linje)}" title="Linje ${esc(t.linje)} ${esc(t.avgang)}${t.ank?'–'+esc(t.ank):''} → ${esc(t.til)} · ${esc(fmtMin(t.f))}">${esc(t.linje)}</div>`}).join('')}</div></div>`).join('');
-  $('ogantt').innerHTML=html;
-  if(d===iDag()){const n=new Date(),nm=n.getHours()*60+n.getMinutes(),g=$('ogantt').parentElement;if(nm>t0&&nm<t1)requestAnimationFrame(()=>{g.scrollLeft=Math.max(0,(nm-t0)/sp*$('ogantt').scrollWidth-g.clientWidth*.7)})}
-  $('ogantt').querySelectorAll('.grad[data-i]').forEach(r=>r.addEventListener('click',()=>{const b=omlopBusser[+r.dataset.i];
-    $('ogantt').querySelectorAll('.grad').forEach(g=>g.classList.toggle('valgt',g===r));
-    $('odetalj').innerHTML=`<h3><span class="chip ${b.type}">${esc(b.nr)}</span> ${esc(TYPENAVN[b.type])} · ${b.turer.length} turer</h3><ol>`+b.turer.map(t=>`<li><b>${tidsrom(t.avgang,t.ank)}</b> linje ${esc(t.linje)} ${t.fra?esc(t.fra)+' → ':'→ '}${esc(t.til)} · ${esc(fmtMin(t.f))}${t.f!=null&&!t.eksakt?' <span class="mut">(sanntid)</span>':''}${t.pause!=null?`<span class="pause">${t.pause>=0?'pause '+t.pause+' min':'overlapper'}</span>`:''}</li>`).join('')+'</ol>'}))}
+  const z=$('ozoom').value,inn=$('ogantt');
+  inn.style.width=z==='fit'?'':`${96+sp/60*+z}px`;
+  const smal=z==='fit'||+z<100,pos=f=>`calc(78px + (100% - 96px)*${f/100})`;
+  let html='';
+  for(let h=t0;h<=t1;h+=60)html+=`<div class="gtime" style="left:${pos(x(h))}"></div>`;
+  const n=new Date(),nm=(n-d0)/60000;
+  if(nm>t0&&nm<t1)html+=`<div class="gnaa" style="left:${pos(x(nm))}"><span>${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}</span></div>`;
+  html+='<div class="grad ghode"><div class="glabel">Buss</div><div class="gakse">';
+  for(let h=t0;h<=t1;h+=smal&&z==='fit'?120:60)html+=`<span style="left:${x(h)}%${h===t0?';transform:none;margin-left:3px':''}">${String(Math.floor(h/60)%24).padStart(2,'0')}</span>`;
+  html+='</div></div>'+busser.map(b=>`<div class="grad" data-nr="${esc(b.nr)}"><div class="glabel"><span class="chip ${b.type}">${esc(b.nr)}</span></div><div class="gspor">${
+    b.turer.map((t,i)=>{const a=mm(t.start),e=Math.max(mm(t.slutt),a+6),w=Math.min(x(e),100)-x(a);
+      const p=t.pause>=40&&b.turer[i+1]?`<div class="gpause" style="left:${x(e)}%;width:${x(mm(b.turer[i+1].start))-x(e)}%" title="Pause ${t.pause} min${/^rod/.test(b.type)?' – trolig lading':''}"></div>`:'';
+      return `<div class="blokk${t.omtr?' omtr':''}" style="left:${x(a)}%;width:calc(${w}% - 2px);background:${oFarge(t,b)}" title="Linje ${esc(t.linje)} ${esc(t.avgang)}${t.ank?'–'+esc(t.ank):''} → ${esc(t.til)} · ${esc(fmtMin(t.f))}">${esc(t.linje)}${smal?'':`<small>${esc(t.til||'')}</small>`}</div>${p}`}).join('')}</div></div>`).join('');
+  inn.innerHTML=html;
+  if(omlopValgt)visOmlopDetalj(omlopValgt);
+  if(scroll&&d===iDag()&&nm>t0&&nm<t1)requestAnimationFrame(()=>{g.scrollLeft=Math.max(0,78+(nm-t0)/sp*(inn.scrollWidth-96)-g.clientWidth*.6)})}
+function visOmlopDetalj(nr){
+  const inn=$('ogantt');inn.querySelectorAll('.gdetalj').forEach(e=>e.remove());
+  const r=[...inn.querySelectorAll('.grad[data-nr]')].find(e=>e.dataset.nr===nr);
+  inn.querySelectorAll('.grad').forEach(e=>e.classList.toggle('valgt',e===r));
+  const b=omlopBusser.find(x=>x.nr===nr);if(!r||!b){omlopValgt=null;return}
+  omlopValgt=nr;const el=document.createElement('div');el.className='gdetalj';el.style.width=$('ogwrap').clientWidth+'px';
+  const ute=b.turer[b.turer.length-1],forst=b.turer[0];
+  el.innerHTML=`<h3><span class="chip ${b.type}">${esc(b.nr)}</span> ${esc(TYPENAVN[b.type])} · ${b.turer.length} turer · ${esc(forst.avgang)}–${esc(ute.ank||ute.avgang)} <a href="#buss-${esc(b.nr)}" style="font-size:13px;font-weight:400">bussprofil</a></h3><ol>`+b.turer.map(t=>`<li><b>${tidsrom(t.avgang,t.ank)}</b> linje ${esc(t.linje)} ${t.fra?esc(t.fra)+' → ':'→ '}${esc(t.til)} · ${esc(fmtMin(t.f))}${t.f!=null&&!t.eksakt?' <span class="mut">(sanntid)</span>':''}${t.pause!=null?`<span class="pause">${t.pause>=0?'pause '+t.pause+' min':'overlapper'}</span>`:''}</li>`).join('')+'</ol>';
+  el.addEventListener('click',e=>e.stopPropagation());r.after(el)}
 
 // ---------- Statistikk ----------
 let statBusser=[],sortK='turer',sortOpp=false;
@@ -1416,7 +1461,7 @@ async function oppdaterLive(){
   $('odato').innerHTML=valg;$('ldato').innerHTML=valg;
   $('alinje').addEventListener('change',()=>{location.hash='linje-'+encodeURIComponent($('alinje').value)});$('adagtype').addEventListener('change',visAvgTabell);
   // Husk valg
-  for(const id of['lgruppe','lsort','speriode','pperiode','palle','bperiode','fsort','ltype','sper','sdt','smodus','ssort']){const v=LS.get('valg-'+id,null);if(v!=null&&[...$(id).options].some(o=>o.value===v))$(id).value=v;$(id).addEventListener('change',()=>LS.set('valg-'+id,$(id).value))}
+  for(const id of['lgruppe','lsort','speriode','pperiode','palle','bperiode','fsort','ltype','sper','sdt','smodus','ssort','ofarge','osort','ozoom']){const v=LS.get('valg-'+id,null);if(v!=null&&[...$(id).options].some(o=>o.value===v))$(id).value=v;$(id).addEventListener('change',()=>LS.set('valg-'+id,$(id).value))}
   $('lsort').addEventListener('change',visLive);
   // Søk
   $('sok').addEventListener('input',visForslag);
@@ -1450,7 +1495,8 @@ async function oppdaterLive(){
   const friskOpp=()=>{for(const k of Object.keys(cache))if(k.includes('/dag/'+iDag())||k.includes('indeks'))delete cache[k];oppdaterLive().then(()=>{const a=aktiv();if(!['live','kart','avganger','avvik','buss'].includes(a))bytt()})};
   $('oppfrisk').addEventListener('click',friskOpp);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LIVE.tid&&Date.now()-LIVE.tid>15000)friskOpp()});
-  $('odato').addEventListener('change',visOmlop);$('speriode').addEventListener('change',visStat);
+  $('odato').addEventListener('change',visOmlop);for(const id of['ofarge','osort','ozoom'])$(id).addEventListener('change',()=>tegnOmlop(id==='ozoom'));
+  $('ogantt').addEventListener('click',e=>{const r=e.target.closest('.grad[data-nr]');if(!r)return;if(r.dataset.nr===omlopValgt){r.classList.remove('valgt');r.nextElementSibling?.classList.contains('gdetalj')&&r.nextElementSibling.remove();omlopValgt=null}else visOmlopDetalj(r.dataset.nr)});$('speriode').addEventListener('change',visStat);
   $('pperiode').addEventListener('change',visPunkt);$('palle').addEventListener('change',visPunkt);
   $('ldato').addEventListener('change',visLogg);$('llinje').addEventListener('change',visLogg);
   $('lgruppe').addEventListener('change',visLive);
