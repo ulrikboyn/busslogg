@@ -152,6 +152,7 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .lbane{position:relative;height:14px;background:var(--bg);border-radius:4px}.lblokk{position:absolute;top:0;bottom:0;border-radius:3px}.lpause{position:absolute;top:5px;height:4px;background:repeating-linear-gradient(90deg,#eab308 0 4px,transparent 4px 7px)}
 .ltekst{grid-column:2;font-size:13px}
 #skart{height:min(70vh,620px);min-height:380px;border-radius:12px;border:1px solid var(--line);margin-bottom:16px}
+.sforklar{margin:4px 0 8px;font-size:14px}#stopp .sl{margin-top:3px;font-size:13px}#stopp .sl .lnr{font-size:12px}@media(min-width:601px){#stopp .sl .mut{display:none}}.sforklar summary{cursor:pointer;font-weight:600;color:var(--aksent)}.sforklar ul{margin:8px 0 4px;padding-left:20px}.sforklar li{margin:5px 0}
 .vnaa{display:flex;gap:14px;align-items:center}.vik{font-size:46px;line-height:1}
 .bprog{margin:8px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.prog{margin:0;padding-left:20px}.prog li{margin:3px 0}.prog li.innstilt{text-decoration:line-through;opacity:.7}
 .batt{white-space:nowrap}
@@ -401,13 +402,21 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 
 <section id="s-strekning">
   <div class="kort">
-    <div class="verktoy"><select id="slinje"><option value="">Alle linjer</option></select><select id="sper"><option value="">Hele døgnet</option><option value="0">Morgen 06–09</option><option value="1">Dag 09–14</option><option value="2">Ettermiddag 14–18</option><option value="3">Kveld/natt</option></select><select id="sdt"><option value="0">Hverdager</option><option value="1">Helg</option><option value="">Alle dager</option></select></div>
-    <div class="oppdatert" id="sinfo"></div>
+    <div class="verktoy"><select id="smodus"><option value="ko">Kø: tregere enn normalt</option><option value="rute">Mot rutetabellen</option></select><select id="slinje"><option value="">Alle linjer</option></select><select id="sper"><option value="">Hele døgnet</option><option value="0">Morgen 06–09</option><option value="1">Dag 09–14</option><option value="2">Ettermiddag 14–18</option><option value="3">Kveld/natt</option></select><select id="sdt"><option value="0">Hverdager</option><option value="1">Helg</option><option value="">Alle dager</option></select></div>
     <div class="legende" id="slegende"></div>
+    <details class="sforklar"><summary>Slik leser du kartet</summary><ul>
+      <li><b>Hver strek</b> er veien mellom to holdeplasser som kommer etter hverandre. Streken ligger på høyre side i kjøreretningen, så begge retninger vises hver for seg. Jo tykkere strek, jo flere busser.</li>
+      <li><b>Kø</b> viser hvor mye lenger bussene bruker enn når det går raskest på den samme strekningen, som regel om kvelden eller i helgene. Rødt betyr kø eller tett trafikk på tidspunktet du har valgt.</li>
+      <li><b>Mot rutetabellen</b> viser hvor bussene taper tid mot ruteplanen (rødt), og hvor de tar igjen tid (blått). Blått betyr at ruten har god tid der, rødt at den er for stram.</li>
+      <li><b>Trykk på en strek</b> for tallene. Alt er snitt per tur de siste 30 dagene, fra Enturs arkiv over alle Nobina-turer, også de uten bussnummer.</li>
+      <li>Rutetabellen bruker hele minutter, så korte strekninger kan se litt for gode eller dårlige ut mot rutetabellen. Kø-visningen bruker bare faktiske kjøretider og påvirkes ikke av dette.</li>
+    </ul></details>
+    <div class="oppdatert" id="sinfo"></div>
   </div>
   <div id="skart"></div>
-  <div class="kort"><h3>Strekningene der bussene taper mest tid</h3><p class="mut">Snitt ekstra kjøretid per passering sammenlignet med rutetabellen, mellom to holdeplasser som ligger etter hverandre. Bare strekninger med minst 20 passeringer.</p>
-    <div class="scroll"><table><thead><tr><th>Fra</th><th>Til</th><th>Linjer</th><th class="n">Passeringer</th><th class="n">Tapt per tur</th><th class="n skjul">Over 1 min</th></tr></thead><tbody id="stopp"></tbody></table></div></div>
+  <div class="kort"><h3 id="stopptittel">Her står bussene mest i kø</h3><p class="mut" id="stopptekst"></p>
+    <div class="verktoy"><select id="ssort"><option value="tot">Mest tapt tid totalt</option><option value="tur">Mest per tur</option></select></div>
+    <div class="scroll"><table><thead id="stopphode"></thead><tbody id="stopp"></tbody></table></div></div>
 </section>
 
 <section id="s-vaer">
@@ -1192,29 +1201,105 @@ function tegnLading(){
     <div class="ltekst">${fra}–${til} · ${n} turer${pauser.length?' · '+pauser.map(p=>`<b>pause ${p[0]}–${p[1]}</b> (${varighet(p[2])})${p[3]||p[4]?` <span class="mut">${esc(p[3]||'?')} → ${esc(p[4]||'?')}</span>`:''}`).join(' · '):' · <span class="mut">ingen pause over 30 min</span>'}</div></div>`).join('')||'<p class="tom">Ingen busser denne dagen.</p>'}
 
 // ---------- Forsinkelseskart (strekninger) ----------
-let STR=null,skart=null,slag=null;
-const sFarge=s=>s<=5?'#16a34a':s<=15?'#84cc16':s<=30?'#eab308':s<=60?'#f97316':'#dc2626';
+// Data: web/strekning.json (bygg.py) med snitt per linje, holdeplasspar, tid på døgnet og hverdag/helg fra Enturs arkiv.
+// Veien mellom holdeplassene hentes fra Enturs reiseplanlegger (Nobinas kjøremønstre) og lagres i nettleseren i en uke.
+let STR=null,skart=null,slag=null,sRend=null,SGEO=null,sStreker=[],sHentGeo=null;
+const S_KO=[[5,'#16a34a','under 5 s'],[15,'#a3c93a','5–15 s'],[30,'#eab308','15–30 s'],[60,'#f97316','30–60 s'],[Infinity,'#dc2626','over 1 min']];
+const S_RUTE=[[-30,'#1d4ed8','over 30 s raskere'],[-5,'#60a5fa','5–30 s raskere'],[5,'#16a34a','som ruten'],[30,'#eab308','5–30 s tregere'],[60,'#f97316','30–60 s tregere'],[Infinity,'#dc2626','over 1 min tregere']];
+const sKo=()=>$('smodus').value!=='rute';
+const sFarge=v=>(sKo()?S_KO:S_RUTE).find(([g])=>v<g)[1];
+const sTid=s=>{s=Math.round(s);const a=Math.abs(s),m=Math.floor(a/60),r=a%60;return (s<0?'−':'')+(m?`${m} min${r?` ${r} s`:''}`:`${r} s`)};
+function polyDekod(s){const ut=[];let i=0,la=0,lo=0;while(i<s.length){for(let j=0;j<2;j++){let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(j)lo+=d;else la+=d}ut.push([la/1e5,lo/1e5])}return ut}
+function polyKod(pts){let ut='',pla=0,plo=0;for(const[a,b]of pts){const ia=Math.round(a*1e5),ib=Math.round(b*1e5);for(let v of[ia-pla,ib-plo]){v=v<0?~(v<<1):v<<1;while(v>=32){ut+=String.fromCharCode((32|(v&31))+63);v>>=5}ut+=String.fromCharCode(v+63)}pla=ia;plo=ib}return ut}
+// Deler et kjøremønster (veien for hele turen) opp ved hver holdeplass: {"quay|quay": kodet linje}
+function delOpp(quays,pts,maks=60){
+  if(pts.length<2||quays.length<2)return{};
+  const kx=111320*Math.cos(quays[0].latitude*Math.PI/180),ky=110540,P=pts.map(([la,lo])=>[lo*kx,la*ky]),sp=[];let k0=0,t0=0;
+  for(const q of quays){const qx=q.longitude*kx,qy=q.latitude*ky;let best=null;
+    for(let k=k0;k<P.length-1;k++){const[x1,y1]=P[k],[x2,y2]=P[k+1],dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy;
+      let t=L2?Math.max(0,Math.min(1,((qx-x1)*dx+(qy-y1)*dy)/L2)):0;if(k===k0&&t<t0)t=t0;
+      const px=x1+t*dx,py=y1+t*dy,d=Math.hypot(qx-px,qy-py);
+      if(!best||d<best.d)best={k,t,d,p:[px,py]};else if(best.d<maks&&d>best.d+250)break}
+    if(!best)return{};sp.push(best);k0=best.k;t0=best.t}
+  const ut={};
+  for(let i=0;i<quays.length-1;i++){const a=sp[i],b=sp[i+1];if(a.d>maks||b.d>maks)continue;
+    const seg=[a.p,...P.slice(a.k+1,b.k+1),b.p];let len=0;for(let j=1;j<seg.length;j++)len+=Math.hypot(seg[j][0]-seg[j-1][0],seg[j][1]-seg[j-1][1]);
+    if(len<1||len>5*Math.max(Math.hypot(b.p[0]-a.p[0],b.p[1]-a.p[1]),50))continue;
+    ut[quays[i].id+'|'+quays[i+1].id]=polyKod(seg.map(([x,y])=>[y/ky,x/kx]))}
+  return ut}
+async function hentStrekningGeo(){
+  const lagret=LS.get('strgeo',null);
+  if(lagret&&lagret.v===1&&Date.now()-lagret.t<7*864e5&&Object.keys(lagret.seg).length)return lagret.seg;
+  const jp=q=>fetch('https://api.entur.io/journey-planner/v3/graphql',{method:'POST',headers:{'Content-Type':'application/json','ET-Client-Name':'ulrikboyn-busslogg'},body:JSON.stringify({query:q})}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  const a=await jp('{ operator(id:"OST:Operator:254"){ lines{ id } } }');
+  const ids=(a.data?.operator?.lines||[]).map(l=>l.id);if(!ids.length)throw new Error('ingen linjer');
+  const b=await jp(`{ lines(ids:${JSON.stringify(ids)}){ journeyPatterns{ quays{id latitude longitude} pointsOnLink{points} } } }`);
+  const seg={};
+  for(const l of b.data?.lines||[])for(const p of l.journeyPatterns||[]){if(!p.pointsOnLink?.points||!p.quays?.length)continue;
+    const del=delOpp(p.quays,polyDekod(p.pointsOnLink.points));for(const k in del)if(!seg[k])seg[k]=del[k]}
+  if(Object.keys(seg).length)LS.set('strgeo',{v:1,t:Date.now(),seg});
+  return seg}
+// Raskeste snitt-kjøretid per strekning (alle linjer), blant tider på døgnet med minst 10 passeringer
+function sGrunnlinje(){
+  const c={};for(const[,a,b,p,d,n,tapt,plan]of STR.rader){const k=a+'|'+b+'|'+p+'|'+d,x=c[k]=c[k]||[0,0];x[0]+=n;x[1]+=tapt+plan}
+  const g={};for(const[k,[n,sum]]of Object.entries(c)){if(n<10)continue;const[a,b,p,d]=k.split('|'),kk=a+'|'+b,m=sum/n;if(!g[kk]||m<g[kk].t)g[kk]={t:m,p:+p,d:+d}}
+  STR._base=g}
 async function visStrekning(){
-  try{STR=await hentJson('web/strekning.json',600000)}catch(e){$('sinfo').textContent='Kartet lages ved neste arkivhenting fra Entur (hver morgen ca. kl. 07–08). Da regnes tapt og vunnet tid ut mellom hver holdeplass for de siste 30 dagene.';$('stopp').innerHTML='';return}
+  try{STR=await hentJson('web/strekning.json',600000)}catch(e){$('sinfo').textContent='Kartet lages ved neste arkivhenting fra Entur (hver morgen ca. kl. 07–08). Da regnes kjøretiden ut mellom hver holdeplass for de siste 30 dagene.';$('stopp').innerHTML='';return}
+  if(!STR._base)sGrunnlinje();
   const ls=[...new Set(STR.rader.map(r=>r[0]))].sort(sortLinje),sel=$('slinje'),v=sel.value;
   if(sel.options.length!==ls.length+1){sel.innerHTML='<option value="">Alle linjer</option>'+ls.map(l=>`<option value="${esc(l)}">${esc(linjeTittel(l))}</option>`).join('');if(v)sel.value=v}
-  const ds=d=>new Date(d+'T12:00').toLocaleDateString('no-NO',{day:'numeric',month:'short'});
-  $('sinfo').textContent=`Grunnlag: ${STR.dager} dager med arkivdata fra Entur (${ds(STR.fra)}–${ds(STR.til)}). Linjene er rette streker mellom holdeplassene, ikke veien bussen kjører.`;
-  $('slegende').innerHTML=[[5,'0–5 s'],[15,'5–15 s'],[30,'15–30 s'],[60,'30–60 s'],[99,'over 1 min']].map(([s,t])=>`<span><i style="background:${sFarge(s)}"></i>${t}</span>`).join('')+'<span class="mut">ekstra kjøretid per tur</span>';
-  if(!skart){skart=L.map('skart').setView([59.24,11.0],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap-bidragsytere'}).addTo(skart);slag=L.layerGroup().addTo(skart)}
-  setTimeout(()=>skart.invalidateSize(),50);tegnStrekning()}
+  // Første gang: vis tiden på døgnet akkurat nå (valget huskes etterpå)
+  if(LS.get('valg-sper',null)==null&&!visStrekning.satt){const h=new Date().getHours();$('sper').value=h>=6&&h<9?'0':h>=9&&h<14?'1':h>=14&&h<18?'2':'3';
+    $('sdt').value=['lordag','sondag'].includes(dagtypeFor(iDag()))?'1':'0'}
+  visStrekning.satt=true;
+  if(!skart){skart=L.map('skart').setView([59.245,11.02],12);sRend=L.canvas({padding:.5,tolerance:6});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap-bidragsytere · veier: Entur'}).addTo(skart);
+    slag=L.layerGroup().addTo(skart);skart.on('zoomend',()=>{for(const pl of sStreker)pl.setLatLngs(sForskyv(pl._ll,pl._d))})}
+  setTimeout(()=>skart.invalidateSize(),50);tegnStrekning();
+  if(!SGEO&&!sHentGeo)sHentGeo=hentStrekningGeo().then(g=>{SGEO=g}).catch(()=>{SGEO={}}).then(()=>{sHentGeo=null;tegnStrekning()})}
+function sInfo(antall){const ds=d=>new Date(d+'T12:00').toLocaleDateString('no-NO',{day:'numeric',month:'short'});
+  const geo=SGEO==null?' Henter veiene fra Entur …':Object.keys(SGEO).length?' Strekene følger veien bussene kjører.':' Strekene er rette linjer mellom holdeplassene (fikk ikke hentet veiene fra Entur).';
+  $('sinfo').textContent=`Grunnlag: ${STR.dager} dager fra Enturs arkiv (${ds(STR.fra)}–${ds(STR.til)}), ${antall} strekninger med disse valgene.${geo}`;
+  $('slegende').innerHTML=(sKo()?S_KO:S_RUTE).map(([,f,t])=>`<span><i style="background:${f}"></i>${t}</span>`).join('')+`<span class="mut">${sKo()?'ekstra kjøretid per tur i forhold til normalt':'mot rutetabellen per tur'}</span>`}
+// Samler radene for valgt linje, tid og dagtype per holdeplasspar
+function sAgg(){const l=$('slinje').value,per=$('sper').value,dt=$('sdt').value,agg={},ko=sKo();
+  for(const[li,a,b,p,d,n,tapt,plan,sent]of STR.rader){if(l&&li!==l)continue;if(per!==''&&p!==+per)continue;if(dt!==''&&d!==+dt)continue;
+    const k=a+'|'+b,x=agg[k]=agg[k]||{k,a,b,n:0,tapt:0,plan:0,sent:0,linjer:new Set()};x.n+=n;x.tapt+=tapt;x.plan+=plan;x.sent+=sent;x.linjer.add(li)}
+  const ut=[];for(const x of Object.values(agg)){x.tid=(x.tapt+x.plan)/x.n;x.base=STR._base[x.k]||null;x.ko=x.base?Math.max(0,x.tid-x.base.t):null;x.rute=x.tapt/x.n;
+    x.v=ko?x.ko:x.rute;if(x.v!=null)ut.push(x)}
+  return ut}
+function sKoord(x){const A=STR.stopp[x.a],B=STR.stopp[x.b],g=SGEO&&A[3]&&B[3]?SGEO['NSR:Quay:'+A[3]+'|NSR:Quay:'+B[3]]:null;
+  return g?polyDekod(g):[[A[1],A[2]],[B[1],B[2]]]}
+// Flytter streken d piksler til høyre i kjøreretningen (høyretrafikk), så motsatt retning får egen strek
+function sForskyv(ll,d){if(!skart||ll.length<2)return ll;const P=ll.map(p=>skart.latLngToLayerPoint(p)),n=P.length,ut=[];
+  for(let i=0;i<n;i++){let nx=0,ny=0;
+    for(const[j,k]of[[i-1,i],[i,i+1]]){if(j<0||k>=n)continue;const dx=P[k].x-P[j].x,dy=P[k].y-P[j].y,len=Math.hypot(dx,dy);if(len>0){nx-=dy/len;ny+=dx/len}}
+    const len=Math.hypot(nx,ny)||1;ut.push(skart.layerPointToLatLng(L.point(P[i].x+d*nx/len,P[i].y+d*ny/len)))}
+  return ut}
+function sPopup(x){const A=STR.stopp[x.a],B=STR.stopp[x.b],b=x.base,PN=['morgen','dagtid','ettermiddag','kveld/natt'];
+  return `<b>${esc(A[0])} → ${esc(B[0])}</b><br><span class="mut">Linje ${esc([...x.linjer].sort(sortLinje).join(', '))} · ${x.n} passeringer</span>
+    <br>Kjøretid i snitt: <b>${sTid(x.tid)}</b>${b?`<br>Raskest: ${sTid(b.t)} (${PN[b.p]}, ${b.d?'helg':'hverdager'})`:''}
+    <br>Kø: <b>${x.ko==null?'–':'+'+Math.round(x.ko)+' s'}</b> per tur
+    <br>Mot rutetabellen: <b>${x.rute>=0?'+':'−'}${Math.abs(Math.round(x.rute))} s</b> (ruten gir ${sTid(x.plan/x.n)}) · ${Math.round(100*x.sent/x.n)} % brukte over 1 min ekstra`}
 function tegnStrekning(){
-  if(!STR||!skart)return;const l=$('slinje').value,per=$('sper').value,dt=$('sdt').value;
-  const agg={};for(const[li,a,b,p,d,n,tapt,plan,sent]of STR.rader){if(l&&li!==l)continue;if(per!==''&&p!==+per)continue;if(dt!==''&&d!==+dt)continue;
-    const k=a+'|'+b,x=agg[k]=agg[k]||{a,b,n:0,tapt:0,plan:0,sent:0,linjer:new Set()};x.n+=n;x.tapt+=tapt;x.plan+=plan;x.sent+=sent;x.linjer.add(li)}
-  slag.clearLayers();const S=STR.stopp,alle=Object.values(agg),mxn=Math.max(1,...alle.map(x=>x.n)),grenser=[];
-  for(const x of alle){const A=S[x.a],B=S[x.b],snitt=x.tapt/x.n;
-    const pl=L.polyline([[A[1],A[2]],[B[1],B[2]]],{color:sFarge(snitt),weight:3+Math.round(6*Math.sqrt(x.n/mxn)),opacity:.85});
-    pl.bindPopup(`<b>${esc(A[0])} → ${esc(B[0])}</b><br>Linje ${esc([...x.linjer].sort(sortLinje).join(', '))}<br>${x.n} passeringer · ${snitt>=0?'taper':'vinner'} i snitt <b>${Math.abs(Math.round(snitt))} s</b><br>Planlagt kjøretid ${Math.round(x.plan/x.n)} s · ${Math.round(100*x.sent/x.n)} % brukte over 1 min ekstra`);
-    pl.addTo(slag);grenser.push([A[1],A[2]],[B[1],B[2]])}
-  if(l&&grenser.length)skart.fitBounds(grenser,{padding:[20,20],maxZoom:14});
-  const topp=alle.filter(x=>x.n>=20).sort((a,b)=>b.tapt/b.n-a.tapt/a.n).slice(0,20);
-  $('stopp').innerHTML=topp.map(x=>{const s=x.tapt/x.n;return `<tr><td>${esc(S[x.a][0])}</td><td>${esc(S[x.b][0])}</td><td>${[...x.linjer].sort(sortLinje).slice(0,6).map(lnr).join(' ')}</td><td class="n">${x.n}</td><td class="n"><b style="color:${sFarge(s)}">${s>=0?'+':''}${Math.round(s)} s</b></td><td class="n skjul">${Math.round(100*x.sent/x.n)} %</td></tr>`}).join('')||'<tr><td colspan="6" class="tom">For lite data med disse valgene.</td></tr>'}
+  if(!STR||!skart)return;const alle=sAgg(),mxn=Math.max(1,...alle.map(x=>x.n)),grenser=[];
+  sInfo(alle.length);slag.clearLayers();sStreker=[];
+  alle.sort((x,y)=>Math.abs(x.v)-Math.abs(y.v));          // de største avvikene tegnes øverst
+  for(const x of alle){const ll=sKoord(x),w=2+Math.round(5*Math.sqrt(x.n/mxn)),d=w/2+.5;
+    const pl=L.polyline(sForskyv(ll,d),{renderer:sRend,color:sFarge(x.v),weight:w,opacity:.9,lineCap:'butt'});
+    pl._ll=ll;pl._d=d;pl.bindPopup(()=>sPopup(x));pl.addTo(slag);sStreker.push(pl);if($('slinje').value)ll.forEach(p=>grenser.push(p))}
+  if(grenser.length)skart.fitBounds(grenser,{padding:[20,20],maxZoom:14});
+  sTabell(alle)}
+function sTabell(alle){const ko=sKo(),tot=$('ssort').value==='tot',S=STR.stopp,verdi=x=>tot?x.v*x.n:x.v;
+  $('stopptittel').textContent=ko?'Her står bussene mest i kø':'Her taper bussene mest tid mot rutetabellen';
+  $('stopptekst').textContent=(ko?'Ekstra kjøretid per tur sammenlignet med når det går raskest på samme strekning.':'Ekstra kjøretid per tur sammenlignet med rutetabellen.')
+    +(tot?' «Totalt» er summen for alle turer de siste 30 dagene med valgene over, og viser hvor mest busstid går tapt.':'')+' Bare strekninger med minst 20 passeringer.';
+  $('stopphode').innerHTML=`<tr><th>Strekning</th><th class="n skjul">Passeringer</th><th class="n skjul">${ko?'Raskest':'Ruten gir'}</th><th class="n skjul">Snitt</th><th class="n">${tot?'Totalt':'Per tur'}</th></tr>`;
+  const vis=x=>{if(!tot)return `${x.v>=0?'+':'−'}${Math.abs(Math.round(x.v))} s`;const t=x.v*x.n;return Math.abs(t)>=3600?`${komma(Math.round(t/360)/10)} t`:`${Math.round(t/60)} min`};
+  const topp=alle.filter(x=>x.n>=20&&x.v>0).sort((a,b)=>verdi(b)-verdi(a)).slice(0,20);
+  $('stopp').innerHTML=topp.map(x=>`<tr><td><b>${esc(S[x.a][0])}</b> → <b>${esc(S[x.b][0])}</b><div class="sl">${[...x.linjer].sort(sortLinje).slice(0,8).map(lnr).join(' ')}<span class="mut"> · ${x.n} turer · snitt ${sTid(x.tid)}, ${ko?`raskest ${x.base?sTid(x.base.t):'–'}`:`ruten gir ${sTid(x.plan/x.n)}`}</span></div></td><td class="n skjul">${x.n}</td><td class="n skjul">${ko?(x.base?sTid(x.base.t):'–'):sTid(x.plan/x.n)}</td><td class="n skjul">${sTid(x.tid)}</td><td class="n"><b style="color:${sFarge(x.v)};white-space:nowrap">${vis(x)}</b></td></tr>`).join('')
+    ||'<tr><td colspan="5" class="tom">Ingen strekninger med ekstra kjøretid med disse valgene.</td></tr>'}
 
 // ---------- Vær ----------
 const VAERKODE={0:['☀','Klart'],1:['🌤','Lettskyet'],2:['⛅','Delvis skyet'],3:['☁','Overskyet'],45:['🌫','Tåke'],48:['🌫','Rimtåke'],51:['🌦','Yr'],53:['🌦','Yr'],55:['🌧','Tett yr'],56:['🧊','Underkjølt yr'],57:['🧊','Underkjølt yr'],61:['🌧','Lett regn'],63:['🌧','Regn'],65:['🌧','Kraftig regn'],66:['🧊','Underkjølt regn'],67:['🧊','Underkjølt regn'],71:['🌨','Lett snø'],73:['🌨','Snø'],75:['❄','Kraftig snø'],77:['🌨','Snøkorn'],80:['🌦','Regnbyger'],81:['🌧','Regnbyger'],82:['⛈','Kraftige byger'],85:['🌨','Snøbyger'],86:['❄','Kraftige snøbyger'],95:['⛈','Torden'],96:['⛈','Torden med hagl'],99:['⛈','Torden med hagl']};
@@ -1331,7 +1416,7 @@ async function oppdaterLive(){
   $('odato').innerHTML=valg;$('ldato').innerHTML=valg;
   $('alinje').addEventListener('change',()=>{location.hash='linje-'+encodeURIComponent($('alinje').value)});$('adagtype').addEventListener('change',visAvgTabell);
   // Husk valg
-  for(const id of['lgruppe','lsort','speriode','pperiode','palle','bperiode','fsort','ltype','sper','sdt']){const v=LS.get('valg-'+id,null);if(v!=null&&[...$(id).options].some(o=>o.value===v))$(id).value=v;$(id).addEventListener('change',()=>LS.set('valg-'+id,$(id).value))}
+  for(const id of['lgruppe','lsort','speriode','pperiode','palle','bperiode','fsort','ltype','sper','sdt','smodus','ssort']){const v=LS.get('valg-'+id,null);if(v!=null&&[...$(id).options].some(o=>o.value===v))$(id).value=v;$(id).addEventListener('change',()=>LS.set('valg-'+id,$(id).value))}
   $('lsort').addEventListener('change',visLive);
   // Søk
   $('sok').addEventListener('input',visForslag);
@@ -1357,7 +1442,7 @@ async function oppdaterLive(){
   let hpT=null;$('hpsok').addEventListener('input',()=>{clearTimeout(hpT);hpT=setTimeout(()=>hpSok($('hpsok').value),250)});
   $('hpnaer').addEventListener('click',hpNaer);
   $('ldag2').addEventListener('change',tegnLading);$('ltype').addEventListener('change',tegnLading);$('lsortp').addEventListener('change',tegnLading);
-  for(const id of['slinje','sper','sdt'])$(id).addEventListener('change',tegnStrekning);
+  for(const id of['smodus','slinje','sper','sdt','ssort'])$(id).addEventListener('change',tegnStrekning);
   for(const id of['visvelkommen','merhjelp'])$(id).addEventListener('click',e=>{e.preventDefault();$('velkommen').style.display='block';visMer(false);if(aktiv()!=='live')location.hash='live';else scrollTo(0,0)});
   if(!LS.get('velkommen-lukket',false))$('velkommen').style.display='block';
   $('lukkvelkommen').addEventListener('click',()=>{$('velkommen').style.display='none';LS.set('velkommen-lukket',true)});

@@ -533,7 +533,7 @@ def bygg_strekning(i_dag):
         if q not in idx:
             idx[q] = len(brukt)
             s = stopp[q]
-            brukt.append([s[0], s[1], s[2]])
+            brukt.append([s[0], s[1], s[2], q.rsplit(":", 1)[-1]])   # navn, posisjon, quay-nummer (til veigeometrien)
         return idx[q]
     perioder = ["morgen", "dag", "ettermiddag", "kveld"]
     rader = []
