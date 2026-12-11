@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nobina-busser i Østfold</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0a4a9c">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#17191c" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
 <link rel="icon" type="image/png" href="ikon-192.png">
@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--ink:#16181d;--mut:#6b7280;--line:#e3e5e9;--rod:#d7191f;--rodl:#8f0f14;--gronn:#2f9e44;--gronnl:#17602a;--ukj:#6b7280;--aksent:#2563eb}
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16181d;--mut:#6b7280;--line:#e3e5e9;--rod:#c62a2f;--rodl:#8a1c21;--gronn:#2f8a47;--gronnl:#1f5a32;--ukj:#6b7280;--aksent:#2563eb}
 @media(prefers-color-scheme:dark){:root{--bg:#121418;--card:#1b1e24;--ink:#eef0f3;--mut:#9aa1ad;--line:#2a2e36;--aksent:#60a5fa}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
@@ -32,7 +32,7 @@ section{display:none}section.vis{display:block}
 h2{margin:0 0 12px;font-size:20px}h3{font-size:16px;margin:20px 0 8px}
 .rutenett{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
 .chip{display:inline-block;color:#fff;border-radius:99px;padding:1px 9px;font-weight:700;font-size:14px;text-align:center;min-width:52px}
-.rod-kort{background:var(--rod)}.rod-lang{background:var(--rodl)}.gronn,.gronn-kort{background:var(--gronn)}.gronn-lang{background:var(--gronnl)}.innleid{background:#7c3aed}.ukjent{background:var(--ukj)}
+.rod-kort{background:var(--rod)}.rod-lang{background:var(--rodl)}.gronn,.gronn-kort{background:var(--gronn)}.gronn-lang{background:var(--gronnl)}.innleid{background:#6a52b8}.ukjent{background:var(--ukj)}
 .teller{display:flex;gap:6px;flex-wrap:wrap}.teller .chip{min-width:0;font-size:12px}
 .lkort h2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;margin-bottom:6px}
 .lkort h2 small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
@@ -62,7 +62,7 @@ tr.apne{cursor:pointer}tr.hist td{background:color-mix(in srgb,var(--ink) 4%,tra
 .tall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
 .tall .kort{margin:0;border-top:6px solid}.tall b{font-size:30px;display:block;line-height:1.1}
 .tall .rod-kort,.tall .rod-lang,.tall .gronn,.tall .gronn-kort,.tall .gronn-lang,.tall .innleid,.tall .ukjent{background:var(--card)}
-.tall .rod-kort{border-top-color:var(--rod)}.tall .rod-lang{border-top-color:var(--rodl)}.tall .gronn,.tall .gronn-kort{border-top-color:var(--gronn)}.tall .gronn-lang{border-top-color:var(--gronnl)}.tall .innleid{border-top-color:#7c3aed}.tall .ukjent{border-top-color:var(--ukj)}
+.tall .rod-kort{border-top-color:var(--rod)}.tall .rod-lang{border-top-color:var(--rodl)}.tall .gronn,.tall .gronn-kort{border-top-color:var(--gronn)}.tall .gronn-lang{border-top-color:var(--gronnl)}.tall .innleid{border-top-color:#6a52b8}.tall .ukjent{border-top-color:var(--ukj)}
 .time{display:grid;grid-template-columns:44px 1fr 36px;gap:8px;align-items:center;font-size:13px;margin:2px 0}
 .stolpe{display:flex;height:15px;border-radius:4px;overflow:hidden}.stolpe span{display:block;height:100%}
 th.sort{cursor:pointer;text-decoration:underline dotted}
@@ -228,8 +228,8 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .underoverskrift{font-size:14px;font-weight:700;margin:14px 0 2px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
 
 /* ================= Ny design: skiltblått, Barlow, roligere og kortere sider ================= */
-:root{--bg:#eceff1;--card:#fff;--ink:#18222b;--mut:#5c6873;--line:#dce1e5;--aksent:#0a4a9c;--skilt:#0a4a9c;--tekst:'Barlow',system-ui,-apple-system,"Segoe UI",sans-serif;--smal:'Barlow Condensed','Barlow',system-ui,sans-serif}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1317;--card:#161e25;--ink:#e6ecf0;--mut:#8e9ba6;--line:#25313b;--aksent:#80b3f8;--skilt:#0b3474}}
+:root{--rod:#c62a2f;--rodl:#8a1c21;--gronn:#2f8a47;--gronnl:#1f5a32;--bg:#f4f5f6;--card:#fff;--ink:#1c1f23;--mut:#656b73;--line:#e3e5e8;--aksent:#2e5b88;--skilt:#fff;--topptekst:#1c1f23;--toppmut:#656b73;--felt:#f1f2f4;--tekst:'Barlow',system-ui,-apple-system,"Segoe UI",sans-serif;--smal:'Barlow Condensed','Barlow',system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#121315;--card:#1a1c1f;--ink:#ecedee;--mut:#9ba0a7;--line:#2a2d31;--aksent:#93b6da;--skilt:#17191c;--topptekst:#ecedee;--toppmut:#9ba0a7;--felt:#232629}}
 body{font:16px/1.45 var(--tekst);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 h1,h2,h3,.chip,.merke,.lnr,.tall b,.nokkel b,.neste .kl,.omnr,#bunn a,nav a,th,.skilt,.flere,.vknapp{font-family:var(--smal)}
 h2{font-size:23px;font-weight:700;letter-spacing:.005em;line-height:1.15}
@@ -237,19 +237,20 @@ h3{font-size:18px;font-weight:700;margin:18px 0 6px}
 .underoverskrift{text-transform:none;letter-spacing:0;font:700 16px var(--smal);color:var(--mut)}
 
 /* Toppen som et blått opplysningsskilt */
-header{background:var(--skilt);color:#fff;border-bottom:0;padding:calc(8px + env(safe-area-inset-top)) max(3vw,12px) 10px;transition:transform .25s ease}
+header{background:var(--skilt);color:var(--topptekst);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) max(3vw,12px) 10px;transition:transform .25s ease}
 header.gjemt{transform:translateY(-100%)}
 header h1{display:flex;align-items:baseline;gap:12px}
-.skilt{display:inline-block;font-size:22px;font-weight:700;line-height:1;color:#fff;border:2px solid #fff;border-radius:6px;padding:4px 10px 3px;letter-spacing:.01em}
-.undertittel{font:500 14px var(--tekst);color:rgba(255,255,255,.78)}
-header .mut,header #status{color:rgba(255,255,255,.85)}
-header .ikonknapp{background:rgba(255,255,255,.14);border:0;color:#fff}
-header .installer{border-color:rgba(255,255,255,.7);color:#fff;background:transparent}
-.sok input{border:0;background-color:#fff;color:#18222b;min-height:40px}
-.sok input::placeholder{color:#6b7682}
-header nav a{color:rgba(255,255,255,.72);font-size:17px;font-weight:600;padding:8px 12px 6px}
-header nav a:hover{color:#fff}
-header nav a.aktiv{color:#fff;border-bottom-color:#fff}
+.skilt{display:inline-block;font-size:22px;font-weight:700;line-height:1;color:var(--topptekst);border:2px solid var(--topptekst);border-radius:6px;padding:4px 10px 3px;letter-spacing:.01em}
+.undertittel{font:500 14px var(--tekst);color:var(--toppmut)}
+header .mut,header #status{color:var(--toppmut)}
+header .ikonknapp{background:var(--felt);border:0;color:var(--topptekst)}
+header .installer{border-color:var(--line);color:var(--topptekst);background:transparent}
+.sok input{border:1px solid transparent;background-color:var(--felt);color:var(--ink);min-height:40px}
+.sok input:focus{background-color:var(--card);border-color:var(--line)}
+.sok input::placeholder{color:var(--mut)}
+header nav a{color:var(--toppmut);font-size:17px;font-weight:600;padding:8px 12px 6px}
+header nav a:hover{color:var(--topptekst)}
+header nav a.aktiv{color:var(--topptekst);border-bottom-color:var(--topptekst)}
 header nav{margin:6px 0 -10px}
 header .tips{color:var(--ink)}
 
@@ -267,7 +268,13 @@ main{padding-top:14px}
 th{font-size:14px;font-weight:600;color:var(--mut)}
 th,td{padding:7px 6px}
 .tall b{font-weight:700;font-size:32px}
-.tall .kort{border-top-width:4px}
+.tall .kort{border-top-width:3px}
+.f-litt,.sent{color:#c25a12}.f-mye{color:#c62828}
+@media(prefers-color-scheme:dark){.f-litt,.sent{color:#e8893f}.f-mye{color:#f06a6a}.f-ok,.ok{color:#5cbf7a}}
+.nokkel div{background:var(--felt)}
+.flere{color:var(--ink);border-color:var(--line)}.flere:hover{background:var(--felt)}
+.velkommen{border-color:var(--line);background:var(--card)}
+.laster{background:var(--ink)}
 .nokkel div{border-radius:8px}.nokkel b{font-weight:700}
 .flere{font-size:17px;font-weight:600;border-radius:8px;min-height:42px}
 .flere:hover{background:color-mix(in srgb,var(--aksent) 7%,transparent)}
@@ -298,12 +305,13 @@ tr.brettet,.brettet{display:none!important}
   .topp .status{margin-left:auto}
   .sokrad{margin-top:9px}
   #bunn a{font-size:13px;font-weight:600;letter-spacing:.01em}
-  #bunn a.aktiv svg{background:color-mix(in srgb,var(--aksent) 14%,transparent)}
+  #bunn a.aktiv{color:var(--ink)}#bunn a.aktiv svg{background:var(--felt)}
+  #bunn{background:var(--card)}
+  .mer-liste a.aktiv{background:var(--felt)}.mer-liste a.aktiv b,.mer-liste a.aktiv svg{color:var(--ink)}
+  #bunn.merapen #merknapp{color:var(--ink)}#bunn.merapen #merknapp svg{background:var(--felt)}
   #kart{height:calc(100vh - 220px - env(safe-area-inset-bottom))}
 }
 @media(prefers-color-scheme:dark){
-  .sok input{background-color:#e8eef5}
-  header nav a.aktiv{border-bottom-color:#fff}
   .vknapp{color:#0e1317!important}
 }
 @media(prefers-reduced-motion:reduce){header{transition:none}}
@@ -358,13 +366,13 @@ tr.brettet,.brettet{display:none!important}
   <div class="kort velkommen" id="velkommen" style="display:none"><h2>Velkommen!</h2>
     Her ser du hvilke Nobina-busser som kjører hvor i Fredrikstad og Sarpsborg – live, og bakover i tid.
     <ul><li><b>Trykk på et bussnummer</b> for å se alt den bussen har kjørt.</li><li><b>Trykk på et linjenummer</b> for neste avganger, hvilken buss som trolig kommer, og punktlighet.</li><li><b>☆</b> lagrer linjer og busser som favoritter. De vises øverst.</li><li>Søkefeltet finner busser, linjer og steder, for eksempel «1587», «12» eller «Kalnes».</li></ul>
-    <div class="legende" style="margin:0 0 10px"><span><i style="background:#d7191f"></i>Rød kort – BYD elbuss 12 m</span><span><i style="background:#8f0f14"></i>Rød lang – BYD elbuss 15 m</span><span><i style="background:#2f9e44"></i>Grønn kort – Scania biogass 12,6 m</span><span><i style="background:#17602a"></i>Grønn lang – Scania biogass 14,9 m</span><span><i style="background:#7c3aed"></i>Lilla – lånt/innleid buss</span></div>
+    <div class="legende" style="margin:0 0 10px"><span><i style="background:#c62a2f"></i>Rød kort – BYD elbuss 12 m</span><span><i style="background:#8a1c21"></i>Rød lang – BYD elbuss 15 m</span><span><i style="background:#2f8a47"></i>Grønn kort – Scania biogass 12,6 m</span><span><i style="background:#1f5a32"></i>Grønn lang – Scania biogass 14,9 m</span><span><i style="background:#6a52b8"></i>Lilla – lånt/innleid buss</span></div>
     <button id="lukkvelkommen">Skjønner</button></div>
   <div id="lvarsel"></div>
   <div id="rariteter"></div>
   <div id="favbusser"></div>
   <div class="verktoy"><select id="lgruppe"><option value="">Alle linjer</option><option value="fav">Mine favoritter</option><option value="by">Bylinjer</option><option value="region">Regionale linjer</option><option value="skole">Skoleruter</option></select><select id="lsort"><option value="linje">Sorter etter linje</option><option value="forsinket">Mest forsinket først</option></select><span class="mut" id="lsummer"></span></div>
-  <div class="legende"><span><i style="background:#d7191f"></i>Rød kort</span><span><i style="background:#8f0f14"></i>Rød lang</span><span><i style="background:#2f9e44"></i>Grønn kort</span><span><i style="background:#17602a"></i>Grønn lang</span><span><i style="background:#7c3aed"></i>Innleid</span><span class="f-ok">i rute</span><span class="f-litt">3–9 min</span><span class="f-mye">10+ min</span></div>
+  <div class="legende"><span><i style="background:#c62a2f"></i>Rød kort</span><span><i style="background:#8a1c21"></i>Rød lang</span><span><i style="background:#2f8a47"></i>Grønn kort</span><span><i style="background:#1f5a32"></i>Grønn lang</span><span><i style="background:#6a52b8"></i>Innleid</span><span class="f-ok">i rute</span><span class="f-litt">3–9 min</span><span class="f-mye">10+ min</span></div>
   <div class="rutenett" id="live"></div>
 </section>
 
@@ -570,9 +578,9 @@ tr.brettet,.brettet{display:none!important}
 const PREFIX='OST:ServiceJourney:';
 const TYPER=[['rod-kort','Rød kort'],['rod-lang','Rød lang'],['gronn-kort','Grønn kort'],['gronn-lang','Grønn lang'],['innleid','Innleid/lånt'],['ukjent','Ukjent']];
 const TYPENAVN=Object.fromEntries(TYPER);
-const FARGE={'rod-kort':'#d7191f','rod-lang':'#8f0f14','gronn-kort':'#2f9e44','gronn-lang':'#17602a','innleid':'#7c3aed','ukjent':'#6b7280'};
-TYPENAVN.gronn='Grønn';FARGE.gronn='#2f9e44';   // eldre filer før lengdeinndelingen
-const PAL=['#2563eb','#7c3aed','#0d9488','#ea580c','#db2777','#a16207','#4d7c0f','#0891b2','#475569','#9333ea','#0f766e','#b45309'];
+const FARGE={'rod-kort':'#c62a2f','rod-lang':'#8a1c21','gronn-kort':'#2f8a47','gronn-lang':'#1f5a32','innleid':'#6a52b8','ukjent':'#6b7280'};
+TYPENAVN.gronn='Grønn';FARGE.gronn='#2f8a47';   // eldre filer før lengdeinndelingen
+const PAL=['#2563eb','#6a52b8','#0d9488','#ea580c','#db2777','#a16207','#4d7c0f','#0891b2','#475569','#9333ea','#0f766e','#b45309'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function busstype(nr){const n=parseInt(nr,10);if(isNaN(n))return nr?'innleid':'ukjent';if(n>=1500&&n<=1577)return 'rod-kort';if(n>=1578&&n<=1601)return 'rod-lang';if(n>=1602&&n<=1671)return 'gronn-kort';if(n>=1672&&n<=1715)return 'gronn-lang';return 'ukjent'}
