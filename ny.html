@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nobina-busser i Østfold</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a4a9c">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="icon" type="image/png" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Busslogg">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16181d;--mut:#6b7280;--line:#e3e5e9;--rod:#d7191f;--rodl:#8f0f14;--gronn:#2f9e44;--gronnl:#17602a;--ukj:#6b7280;--aksent:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#121418;--card:#1b1e24;--ink:#eef0f3;--mut:#9aa1ad;--line:#2a2e36;--aksent:#60a5fa}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:1000;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) max(3vw,12px) 0}
+h1{margin:0;font-size:22px;line-height:1.2}.topp{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+.mut{color:var(--mut);font-size:14px}
+nav{display:flex;gap:2px;overflow-x:auto;margin-top:8px;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav a{flex:none;padding:9px 12px;color:var(--mut);text-decoration:none;font-weight:600;font-size:15px;border-bottom:3px solid transparent}
+nav a.aktiv{color:var(--ink);border-bottom-color:var(--aksent)}
+main{padding:16px max(3vw,12px) 48px;max-width:1300px;margin:0 auto}
+section{display:none}section.vis{display:block}
+.kort{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:20px}h3{font-size:16px;margin:20px 0 8px}
+.rutenett{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.chip{display:inline-block;color:#fff;border-radius:99px;padding:1px 9px;font-weight:700;font-size:14px;text-align:center;min-width:52px}
+.rod-kort{background:var(--rod)}.rod-lang{background:var(--rodl)}.gronn,.gronn-kort{background:var(--gronn)}.gronn-lang{background:var(--gronnl)}.innleid{background:#7c3aed}.ukjent{background:var(--ukj)}
+.teller{display:flex;gap:6px;flex-wrap:wrap}.teller .chip{min-width:0;font-size:12px}
+.lkort h2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;margin-bottom:6px}
+.lkort h2 small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
+.buss{display:grid;grid-template-columns:70px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.merke{border-radius:8px;color:#fff;font-weight:800;text-align:center;padding:6px 0;font-size:17px;line-height:1.1}
+.merke small{display:block;font-size:10px;font-weight:600;opacity:.9}
+.til{font-weight:600}.sent{color:#c2410c;font-weight:700;white-space:nowrap}.ok{color:var(--gronn);white-space:nowrap}
+.tom{color:var(--mut);padding:10px 0}
+.verktoy{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select,button{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:40px}
+button{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+#kart{height:calc(100vh - 210px);min-height:420px;border-radius:12px;border:1px solid var(--line)}
+.mk{display:flex;align-items:center;gap:2px;transform:translate(-50%,-50%);white-space:nowrap;width:max-content}.mk b,.mk i{flex:none}
+.mk b{color:#fff;border-radius:6px;padding:1px 5px;font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,.4);border:1.5px solid #fff}
+.mk i{font-style:normal;font-size:11px;font-weight:700;background:#fff;color:#111;border-radius:4px;padding:0 3px;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.filtre{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.filtre button{min-height:34px;padding:4px 10px;font-size:14px}
+.filtre button.av{opacity:.4}
+.neste{display:grid;grid-template-columns:80px 1fr;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.neste .kl{font-weight:800;font-size:18px}.neste .hvem{font-weight:600}.neste .hvorfor{grid-column:2;color:var(--mut);font-size:14px}
+.sikker{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:0 5px;margin-left:4px;background:var(--line)}
+.mini{display:flex;height:10px;width:90px;border-radius:3px;overflow:hidden;background:var(--line)}.mini span{height:100%}
+tr.apne{cursor:pointer}tr.hist td{background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:13px}
+.hist .chip{margin:1px 2px;min-width:0;font-size:12px}
+.tall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+.tall .kort{margin:0;border-top:6px solid}.tall b{font-size:30px;display:block;line-height:1.1}
+.tall .rod-kort,.tall .rod-lang,.tall .gronn,.tall .gronn-kort,.tall .gronn-lang,.tall .innleid,.tall .ukjent{background:var(--card)}
+.tall .rod-kort{border-top-color:var(--rod)}.tall .rod-lang{border-top-color:var(--rodl)}.tall .gronn,.tall .gronn-kort{border-top-color:var(--gronn)}.tall .gronn-lang{border-top-color:var(--gronnl)}.tall .innleid{border-top-color:#7c3aed}.tall .ukjent{border-top-color:var(--ukj)}
+.time{display:grid;grid-template-columns:44px 1fr 36px;gap:8px;align-items:center;font-size:13px;margin:2px 0}
+.stolpe{display:flex;height:15px;border-radius:4px;overflow:hidden}.stolpe span{display:block;height:100%}
+th.sort{cursor:pointer;text-decoration:underline dotted}
+.gantt{overflow-x:auto;border:1px solid var(--line);border-radius:10px;max-height:78vh;overflow-y:auto}
+.ginn{position:relative;padding-right:18px;min-width:100%}
+.grad{display:grid;grid-template-columns:78px 1fr;align-items:center;border-bottom:1px solid var(--line);min-height:32px;cursor:pointer}
+.grad:last-child{border-bottom:0}.grad.valgt,.grad.valgt .glabel{background:color-mix(in srgb,var(--ink) 8%,var(--card))}
+.glabel{padding:3px 6px;position:sticky;left:0;z-index:3;background:var(--card);align-self:stretch;display:flex;align-items:center;border-right:1px solid var(--line)}
+.gspor{position:relative;height:28px}
+.ghode{position:sticky;top:0;z-index:4;background:var(--card);border-bottom:1px solid var(--line)}
+.ghode .glabel{font-size:11px;color:var(--mut)}
+.blokk{position:absolute;top:4px;height:20px;border-radius:5px;color:#fff;font-size:11px;font-weight:700;line-height:20px;padding:0 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 0 2px rgba(0,0,0,.45);box-sizing:border-box;box-shadow:0 0 0 1px var(--card)}
+.blokk small{font-weight:500;opacity:.9;margin-left:3px}
+.blokk.omtr{opacity:.5}
+.gpause{position:absolute;top:11px;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--mut) 0 3px,transparent 3px 6px);opacity:.45}
+.gakse{position:relative;height:22px;font-size:11px;color:var(--mut)}.gakse span{position:absolute;top:4px;transform:translateX(-50%)}
+.gtime{position:absolute;top:0;bottom:0;width:1px;background:var(--line);z-index:0;pointer-events:none}
+.gnaa{position:absolute;top:0;bottom:0;width:2px;background:#dc2626;z-index:2;pointer-events:none}
+.gnaa span{position:sticky;display:inline-block;top:35px;margin-left:3px;font-size:10px;font-weight:700;color:#dc2626;background:var(--card);padding:0 3px;border-radius:3px}
+.gdetalj{position:sticky;left:0;padding:10px 12px 12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--ink) 4%,var(--card));cursor:default;box-sizing:border-box}
+.gdetalj h3{margin:0 0 6px;font-size:15px}.gdetalj ol{margin:0;padding-left:22px}.gdetalj li{margin:3px 0}
+.ovalg{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.ovalg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;order:3}.ovalg select{min-width:0;font-size:13px;padding-left:6px;padding-right:2px}}
+#oforkl details summary{cursor:pointer;color:var(--mut)}#oforkl details[open]{flex-basis:100%}#oforkl details div{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.forklaring{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;margin:6px 0 10px}.forklaring i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.pause{color:var(--mut);font-size:13px;margin-left:6px}
+.feil{background:#fee2e2;color:#991b1b;padding:10px 14px;border-radius:8px;margin-bottom:12px}
+.chip,.merke{cursor:pointer}.teller .chip{cursor:default}
+.oppdatert{font-size:13px;color:var(--mut);margin:-4px 0 10px}
+.installer{display:none;margin-left:auto;font-size:14px;min-height:34px;padding:4px 12px;border-color:var(--aksent);color:var(--aksent)}
+.tips{display:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;margin:8px 0 0}
+.profil{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.profil .merke{font-size:30px;padding:10px 18px;min-width:120px}
+.status-ute{font-weight:600}.status-ute a{color:var(--aksent)}
+.dagrad{border-top:1px solid var(--line);padding:8px 0}.dagrad summary{cursor:pointer;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.dagrad summary b{min-width:96px}.dagrad ol{margin:6px 0 4px;padding-left:22px;font-size:14px}
+.linjerad.bred{grid-template-columns:minmax(0,1fr) 80px 76px}
+.linjerad{display:grid;grid-template-columns:minmax(0,1fr) 120px 40px;gap:10px;align-items:center;font-size:14px;margin:3px 0}
+.melding{border-left:4px solid #ea580c;padding:8px 12px;margin:8px 0;background:color-mix(in srgb,#ea580c 8%,transparent);border-radius:6px}
+.melding b{display:block}
+.avvikrad .chip{justify-self:start}
+#btall{grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))}
+@media(max-width:600px){#btall{grid-template-columns:repeat(2,minmax(0,1fr))}#btall b{font-size:24px}}
+.avvikrad{display:grid;grid-template-columns:88px 52px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+@media(max-width:600px){.skjul{display:none}h1{font-size:19px}table{font-size:14px}.buss{grid-template-columns:62px 1fr auto}.avvikrad{grid-template-columns:70px 44px minmax(0,1fr) auto;font-size:14px}}
+
+/* ---- Brukervenlighet ---- */
+.topp{align-items:center}.status{display:flex;gap:6px;align-items:center}
+.ikonknapp{min-height:32px;padding:2px 8px;font-size:15px;line-height:1;border-radius:99px}
+.sokrad{display:flex;gap:8px;align-items:center;margin-top:8px}
+.sok{position:relative;flex:1 1 auto;max-width:420px}
+.sok input{width:100%;min-height:40px;padding:6px 14px 6px 36px;border-radius:99px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 11px 50%/17px}
+.forslag{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:2000;max-height:65vh;overflow:auto;display:none}
+.forslag.vis{display:block}
+.forslag a{display:flex;gap:10px;align-items:center;padding:11px 12px;color:var(--ink);text-decoration:none;border-top:1px solid var(--line);font-size:15px}
+.forslag a:first-child{border-top:0}.forslag a.valgt,.forslag a:hover{background:color-mix(in srgb,var(--aksent) 12%,transparent)}
+.forslag .tom{padding:12px}
+.lnr{display:inline-block;min-width:34px;text-align:center;font-weight:800;font-size:14px;padding:0 6px;border-radius:6px;border:2px solid;color:var(--ink);text-decoration:none;background:var(--card);line-height:22px}
+a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.lhode{display:flex;gap:2px;align-items:center}.lkort h2 a{color:inherit;text-decoration:none}.lkort h2 a:hover{text-decoration:underline}
+.stjerne{border:0;background:none;min-height:0;padding:2px 4px;font-size:22px;line-height:1;color:var(--mut)}
+.stjerne.paa{color:#eab308}
+.f-ok{color:var(--gronn);font-weight:600;white-space:nowrap}.f-litt{color:#c2410c;font-weight:700;white-space:nowrap}.f-mye{color:#dc2626;font-weight:800;white-space:nowrap}
+.legende{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:-4px 0 12px}.legende span{display:inline-flex;gap:5px;align-items:center}.legende i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.velkommen{border-color:var(--aksent);background:color-mix(in srgb,var(--aksent) 6%,var(--card))}
+.velkommen ul{margin:6px 0 10px;padding-left:20px}.velkommen li{margin:3px 0}
+.om{display:block;font-size:12px;font-weight:600;color:var(--aksent);white-space:nowrap}
+.laster{position:fixed;top:0;left:0;height:3px;width:0;background:var(--aksent);z-index:3000;transition:width .4s,opacity .3s;opacity:0}
+.laster.paa{width:70%;opacity:1}
+.ahode{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.ahode h2{margin:0}.ahode .mut{margin-top:2px}
+.nokkel{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px;margin:14px 0 4px}
+.nokkel div{background:var(--bg);border-radius:10px;padding:8px 10px}.nokkel b{display:block;font-size:22px;line-height:1.2}
+.utena{display:flex;flex-direction:column}
+.merhode,#bunn,#mer,#merbak{display:none}
+.mer-liste a{display:grid;grid-template-columns:20px 1fr;column-gap:12px;padding:11px 4px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.mer-liste a b{font-weight:600}
+.mer-liste a span{grid-column:2;font-size:13px;color:var(--mut)}
+.mer-liste a:first-child{border-top:0}
+.mer-liste svg{width:20px;height:20px;margin-top:3px;grid-row:span 2;color:var(--mut);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mer-liste a.aktiv b,.mer-liste a.aktiv svg{color:var(--aksent)}
+@keyframes merOpp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes merTone{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#mer.vis,#merbak.vis{animation:none}}
+.frad{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}.frad:first-child{border-top:0}
+.frad .chip{min-width:48px;text-align:center;text-decoration:none}.frad .fi{flex:1;min-width:0}.frad .fs{font-size:13px;white-space:nowrap}
+.fs.ute{color:#15803d;font-weight:700}.fs.idag{color:var(--ink)}.fs.borte{color:#b45309;font-weight:600}.fs.aldri{color:var(--mut)}
+.fgruppe{margin:14px 0 4px;font-size:15px}
+.vrad{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.vrad:first-child{border-top:0}.vrad .fi{flex:1;min-width:0}.vrad code{font-size:12px;color:var(--mut)}
+.vknapp{display:inline-block;padding:6px 12px;border-radius:999px;background:var(--aksent);color:#fff!important;text-decoration:none;font-weight:600;font-size:13px;white-space:nowrap}
+.klokke{display:inline-block;padding:4px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);font-size:13px;white-space:nowrap;margin-top:6px}
+.steg{padding-left:20px}.steg li{margin:4px 0}
+.ubar{height:8px;border-radius:4px;background:var(--aksent);display:inline-block;vertical-align:middle}
+@media(min-width:701px){#mer.vis{display:block;position:fixed;z-index:1400;right:max(12px,calc(50vw - 560px));top:96px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 120px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 18px;box-shadow:0 10px 30px rgba(0,0,0,.2)}}
+.hpsok{display:flex;gap:8px}.hpsok input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px}
+.hpsok button{white-space:nowrap}
+.hpliste{margin-top:6px}.hprad{display:flex;justify-content:space-between;gap:10px;padding:10px 4px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}.hprad:first-child{border-top:0}.hprad:hover{background:color-mix(in srgb,var(--aksent) 8%,transparent)}
+.rar h2{font-size:17px;margin-bottom:6px}.rarpunkt{display:flex;gap:10px;padding:5px 0;font-size:15px}.rarik{width:22px;text-align:center;flex:none}.rar a{color:var(--aksent)}
+.lhist{display:flex;align-items:flex-end;gap:3px;overflow-x:auto;padding-top:6px}.lh{display:flex;flex-direction:column;align-items:center;min-width:22px}.lhs{display:flex;align-items:flex-end;gap:1px;height:72px}.lhs span{width:6px;border-radius:2px 2px 0 0;min-height:1px}.lh small{color:var(--mut);font-size:11px}
+.lskala{position:relative;height:16px;margin:10px 0 2px 62px;font-size:11px;color:var(--mut)}.lskala span{position:absolute;transform:translateX(-50%)}
+.lrad{display:grid;grid-template-columns:52px 1fr;gap:4px 10px;padding:6px 0;border-top:1px solid var(--line);align-items:center}.lrad .chip{text-decoration:none;text-align:center}
+.lbane{position:relative;height:14px;background:var(--bg);border-radius:4px}.lblokk{position:absolute;top:0;bottom:0;border-radius:3px}.lpause{position:absolute;top:5px;height:4px;background:repeating-linear-gradient(90deg,#eab308 0 4px,transparent 4px 7px)}
+.ltekst{grid-column:2;font-size:13px}
+#skart{height:min(70vh,620px);min-height:380px;border-radius:12px;border:1px solid var(--line);margin-bottom:16px}
+.sforklar{margin:4px 0 8px;font-size:14px}#stopp .sl{margin-top:3px;font-size:13px}#stopp .sl .lnr{font-size:12px}@media(min-width:601px){#stopp .sl .mut{display:none}}.sforklar summary{cursor:pointer;font-weight:600;color:var(--aksent)}.sforklar ul{margin:8px 0 4px;padding-left:20px}.sforklar li{margin:5px 0}
+.vnaa{display:flex;gap:14px;align-items:center}.vik{font-size:46px;line-height:1}
+.bprog{margin:8px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.prog{margin:0;padding-left:20px}.prog li{margin:3px 0}.prog li.innstilt{text-decoration:line-through;opacity:.7}
+.batt{white-space:nowrap}
+.omrad{border-top:1px solid var(--line);padding:6px 0}.omrad summary{display:grid;grid-template-columns:34px 112px 1fr auto;gap:8px;align-items:center;cursor:pointer;list-style:none}
+.omrad summary::-webkit-details-marker{display:none}.omnr{font-weight:700;color:var(--mut)}.omtid{font-variant-numeric:tabular-nums;white-space:nowrap}.omstat .chip{text-decoration:none}.ombruk{white-space:nowrap}.omp{list-style:none;margin-left:-18px;font-size:13px}
+.dbar{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;margin:6px 0}.dbar span{display:block;height:100%}
+@media(max-width:700px){
+  #meny{display:none}
+  header{padding-bottom:10px}
+  #bunn{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1500;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  #bunn a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;font-size:11px;font-weight:600;color:var(--mut);text-decoration:none;-webkit-tap-highlight-color:transparent}
+  #bunn svg{width:24px;height:24px}
+  #bunn a{border-bottom:0}
+  #bunn svg{box-sizing:content-box;padding:2px 16px;border-radius:999px}
+  #bunn a.aktiv{color:var(--aksent)}
+  #bunn a.aktiv svg{background:color-mix(in srgb,var(--aksent) 15%,transparent)}
+  #bunn.merapen a.aktiv{color:var(--mut)}#bunn.merapen a.aktiv svg{background:none}
+  #bunn.merapen #merknapp{color:var(--aksent)}#bunn.merapen #merknapp svg{background:color-mix(in srgb,var(--aksent) 15%,transparent)}
+  /* «Mer» som ark nederst: rutenett med ikoner, alltid innenfor skjermen, mørk bakgrunn bak */
+  #merbak{position:fixed;inset:0;z-index:1399;background:rgba(10,14,22,.45);touch-action:none}
+  #merbak.vis{display:block;animation:merTone .2s ease-out}
+  #mer{position:fixed;left:0;right:0;bottom:0;z-index:1400;background:var(--card);border-radius:20px 20px 0 0;padding:6px 14px calc(78px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);
+    max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
+  #mer.vis{display:block;animation:merOpp .22s ease-out}
+  #mer::before{content:'';display:block;width:38px;height:5px;border-radius:3px;background:var(--line);margin:2px auto 6px}
+  .merhode{display:flex;align-items:center;gap:14px;padding:2px 2px 12px}
+  .merhode b{flex:1;font-size:18px}
+  #merhjelp{color:var(--aksent);font-weight:600;text-decoration:none;font-size:15px}
+  #merlukk{width:32px;height:32px;border:0;border-radius:50%;background:var(--bg);color:var(--ink);font-size:15px;line-height:1;cursor:pointer}
+  .mer-liste{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .mer-liste a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:78px;padding:12px 6px 10px;border:0;border-radius:14px;background:var(--bg);text-align:center;-webkit-tap-highlight-color:transparent}
+  .mer-liste a:active{transform:scale(.97)}
+  .mer-liste a b{font-size:13px;line-height:1.2;hyphens:manual}
+  .mer-liste a span{display:none}
+  .mer-liste svg{width:26px;height:26px;margin:0;color:var(--ink)}
+  .mer-liste a.aktiv{background:color-mix(in srgb,var(--aksent) 15%,var(--bg))}
+  #visvelkommen{display:none}
+  html.merapen,html.merapen body{overflow:hidden}
+  main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  #kart{height:calc(100vh - 250px - env(safe-area-inset-bottom))}
+  .topp .mut{font-size:13px}
+  .sok{max-width:none}
+}
+.alle summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.alle summary::-webkit-details-marker{display:none}.alle summary h2{margin:0}
+.alle summary::after{content:"▾";font-size:20px;color:var(--mut);transition:transform .2s}.alle[open] summary::after{transform:rotate(180deg)}
+.flere{width:100%;margin-top:8px;background:none;color:var(--aksent);border-color:var(--line)}
+.rutenett>.kort{margin:0}
+.ank{font-weight:600;color:var(--mut)}
+.varsel{border-color:#ea580c;background:color-mix(in srgb,#ea580c 7%,var(--card))}
+.varsel h2{font-size:16px}.varsel .avvikrad:first-of-type{border-top:0}
+.strek{text-decoration:line-through;text-decoration-thickness:2px}
+.forbi{opacity:.62}
+.ekstratur{color:var(--gronn);font-weight:700;white-space:nowrap}
+.innstiltrad{background:color-mix(in srgb,#dc2626 6%,transparent);border-radius:8px}
+.neste.innstilt .kl{text-decoration:line-through;color:var(--mut)}
+.avvikchip{display:inline-block;font-size:13px;font-weight:700;color:#b91c1c;background:color-mix(in srgb,#dc2626 10%,transparent);border-radius:99px;padding:2px 10px;text-decoration:none;margin-top:6px}
+.underoverskrift{font-size:14px;font-weight:700;margin:14px 0 2px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+
+/* ================= Ny design: skiltblått, Barlow, roligere og kortere sider ================= */
+:root{--bg:#eceff1;--card:#fff;--ink:#18222b;--mut:#5c6873;--line:#dce1e5;--aksent:#0a4a9c;--skilt:#0a4a9c;--tekst:'Barlow',system-ui,-apple-system,"Segoe UI",sans-serif;--smal:'Barlow Condensed','Barlow',system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1317;--card:#161e25;--ink:#e6ecf0;--mut:#8e9ba6;--line:#25313b;--aksent:#80b3f8;--skilt:#0b3474}}
+body{font:16px/1.45 var(--tekst);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,h3,.chip,.merke,.lnr,.tall b,.nokkel b,.neste .kl,.omnr,#bunn a,nav a,th,.skilt,.flere,.vknapp{font-family:var(--smal)}
+h2{font-size:23px;font-weight:700;letter-spacing:.005em;line-height:1.15}
+h3{font-size:18px;font-weight:700;margin:18px 0 6px}
+.underoverskrift{text-transform:none;letter-spacing:0;font:700 16px var(--smal);color:var(--mut)}
+
+/* Toppen som et blått opplysningsskilt */
+header{background:var(--skilt);color:#fff;border-bottom:0;padding:calc(8px + env(safe-area-inset-top)) max(3vw,12px) 10px;transition:transform .25s ease}
+header.gjemt{transform:translateY(-100%)}
+header h1{display:flex;align-items:baseline;gap:12px}
+.skilt{display:inline-block;font-size:22px;font-weight:700;line-height:1;color:#fff;border:2px solid #fff;border-radius:6px;padding:4px 10px 3px;letter-spacing:.01em}
+.undertittel{font:500 14px var(--tekst);color:rgba(255,255,255,.78)}
+header .mut,header #status{color:rgba(255,255,255,.85)}
+header .ikonknapp{background:rgba(255,255,255,.14);border:0;color:#fff}
+header .installer{border-color:rgba(255,255,255,.7);color:#fff;background:transparent}
+.sok input{border:0;background-color:#fff;color:#18222b;min-height:40px}
+.sok input::placeholder{color:#6b7682}
+header nav a{color:rgba(255,255,255,.72);font-size:17px;font-weight:600;padding:8px 12px 6px}
+header nav a:hover{color:#fff}
+header nav a.aktiv{color:#fff;border-bottom-color:#fff}
+header nav{margin:6px 0 -10px}
+header .tips{color:var(--ink)}
+
+/* Innhold: flatere kort, mindre luft der det ikke trengs */
+main{padding-top:14px}
+.kort{border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.rutenett{gap:12px}
+.chip{border-radius:5px;font-size:15px;font-weight:700;letter-spacing:.02em;padding:0 8px;line-height:22px}
+.teller .chip{font-size:13px;line-height:19px}
+.merke{border-radius:6px;font-weight:700;font-size:19px;letter-spacing:.02em}
+.merke small{font-family:var(--tekst);font-size:10px;font-weight:600;letter-spacing:0}
+.lnr{font-size:15px;font-weight:700;border-radius:5px;line-height:21px}
+.lkort h2{font-size:20px}
+.buss{padding:8px 0}
+th{font-size:14px;font-weight:600;color:var(--mut)}
+th,td{padding:7px 6px}
+.tall b{font-weight:700;font-size:32px}
+.tall .kort{border-top-width:4px}
+.nokkel div{border-radius:8px}.nokkel b{font-weight:700}
+.flere{font-size:17px;font-weight:600;border-radius:8px;min-height:42px}
+.flere:hover{background:color-mix(in srgb,var(--aksent) 7%,transparent)}
+.neste .kl{font-size:21px;font-weight:700}
+select{border-radius:8px}
+.llist{display:block;min-width:130px}
+tr.brettet,.brettet{display:none!important}
+.fgr{border-top:1px solid var(--line);padding:4px 0}.fgr:first-child{border-top:0}
+.fgr summary{display:flex;gap:12px;align-items:center;padding:8px 0;cursor:pointer;list-style:none}.fgr summary::-webkit-details-marker{display:none}
+.fgr summary::after{content:"▾";margin-left:auto;color:var(--mut);font-size:18px;transition:transform .2s}.fgr[open] summary::after{transform:rotate(180deg)}
+.fgr summary .chip{min-width:92px}.fgi{display:flex;flex-direction:column;line-height:1.3}.fgi .mut{font-size:13px}.fgs{font-size:13px}
+.fgr .frad:first-of-type{border-top:1px solid var(--line)}
+.lkort h2 small{font-family:var(--tekst);font-weight:500}
+.brettknapp{display:block}
+:focus-visible{outline:2px solid var(--aksent);outline-offset:2px}
+
+@media(max-width:600px){
+  .tall{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tall .kort{padding:10px 12px}.tall b{font-size:27px}
+  .llist{min-width:110px;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .kort{padding:12px 13px}
+  h2{font-size:21px}
+  .undertittel{display:none}
+}
+@media(max-width:700px){
+  header{padding-bottom:10px}
+  .topp{flex-wrap:nowrap;justify-content:space-between}
+  .topp .status{margin-left:auto}
+  .sokrad{margin-top:9px}
+  #bunn a{font-size:13px;font-weight:600;letter-spacing:.01em}
+  #bunn a.aktiv svg{background:color-mix(in srgb,var(--aksent) 14%,transparent)}
+  #kart{height:calc(100vh - 220px - env(safe-area-inset-bottom))}
+}
+@media(prefers-color-scheme:dark){
+  .sok input{background-color:#e8eef5}
+  header nav a.aktiv{border-bottom-color:#fff}
+  .vknapp{color:#0e1317!important}
+}
+@media(prefers-reduced-motion:reduce){header{transition:none}}
+.rar h2 .mut{font-family:var(--tekst);font-weight:500!important}
+@media(min-width:701px){
+  header{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:24px;align-items:center;padding-top:calc(10px + env(safe-area-inset-top))}
+  header .topp{grid-column:1}header .sokrad{grid-column:2;margin-top:0;justify-content:flex-end}
+  header .sok{max-width:460px}header nav,header .tips{grid-column:1/-1}
+  header nav{margin-top:8px}
+  #mer.vis{top:calc(var(--hh,100px) + 6px)}
+}
+</style>
+</head>
+<body>
+<div class="laster" id="laster"></div>
+<header>
+  <div class="topp"><h1><span class="skilt">Busslogg</span><span class="undertittel">Nobina i Fredrikstad og Sarpsborg</span></h1><span class="status"><span class="mut" id="status">Laster …</span><button class="ikonknapp" id="oppfrisk" title="Oppdater nå" aria-label="Oppdater nå">⟳</button></span><button class="installer" id="installer">Installer som app</button></div>
+  <div class="tips" id="iostips">Legg siden på Hjem-skjermen: trykk <b>Del</b>-knappen nederst i Safari, og velg <b>Legg til på Hjem-skjerm</b>. <a href="#" id="lukktips">Lukk</a></div>
+  <div class="sokrad"><div class="sok"><input id="sok" type="search" placeholder="Søk bussnummer, linje eller sted" autocomplete="off" enterkeyhint="go" aria-label="Søk"><div class="forslag" id="forslag"></div></div></div>
+  <nav id="meny">
+    <a href="#live">Live</a><a href="#kart">Kart</a><a href="#avganger">Linjer</a><a href="#holdeplass">Holdeplass</a><a href="#avvik">Avvik</a><a href="#omlop">Omløp</a>
+    <a href="#stat">Statistikk</a><a href="#strekning">Forsinkelseskart</a><a href="#" id="mermeny">Mer ▾</a>
+  </nav>
+</header>
+<nav id="bunn">
+  <a href="#live" data-v="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21v-3M16 21v-3"/><circle cx="8.5" cy="14.5" r=".6"/><circle cx="15.5" cy="14.5" r=".6"/></svg>Live</a>
+  <a href="#kart" data-v="kart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Kart</a>
+  <a href="#avganger" data-v="avganger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Linjer</a>
+  <a href="#avvik" data-v="avvik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></svg>Avvik</a>
+  <a href="#" id="merknapp" data-v="mer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mer</a>
+</nav>
+<div id="merbak"></div>
+<div id="mer" role="dialog" aria-label="Flere sider"><div class="merhode"><b>Mer</b><a href="#" id="merhjelp">Hjelp</a><button type="button" id="merlukk" aria-label="Lukk">✕</button></div><div class="mer-liste">
+  <a href="#holdeplass"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="9" rx="2"/><path d="M12 11.5v10M9 21.5h6M9.5 7h5"/></svg><b>Holdeplass</b><span>Neste avganger fra en holdeplass, og hvilken buss som trolig kommer</span></a>
+  <a href="#omlop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg><b>Omløp</b><span>Hvilke turer hver buss kjørte gjennom dagen</span></a>
+  <a href="#stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16V9"/></svg><b>Statistikk</b><span>Busstyper, linjer, tider og forsinkelser</span></a>
+  <a href="#punkt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M10 2.5h4M12 2.5V6"/></svg><b>Punktlighet</b><span>Alle Nobina-turer de siste 62 dagene</span></a>
+  <a href="#uke"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><b>Ukesrapport</b><span>Oppsummering uke for uke: punktlighet, innstilte og busstyper</span></a>
+  <a href="#flate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5V9l9-5.5L21 9v11.5"/><path d="M7 20.5v-7h10v7M7 17h10"/></svg><b>Flåten</b><span>Alle 148 Nobina-busser og når hver ble sist sett</span></a>
+  <a href="#varsler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><b>Varsler</b><span>Få beskjed på mobilen om innstilte turer og forsinkelser</span></a>
+  <a href="#strekning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg><b>Forsinkelses&shy;kart</b><span>Hvor på strekningene bussene taper tid, per linje og tid på døgnet</span></a>
+  <a href="#lading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6l1-8z"/></svg><b>Lading</b><span>Pauser midt på dagen – når og hvor lenge elbussene lader</span></a>
+  <a href="#vaer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18.4 11a4 4 0 0 1-.9 8z"/></svg><b>Vær</b><span>Gir snø, regn og kulde flere forsinkelser? Også per busstype</span></a>
+  <a href="#logg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg><b>Logg</b><span>Alle registrerte turer dag for dag, med CSV</span></a>
+  <a href="#drift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></svg><b>Drift</b><span>Lagringsplass, automatisk opprydding og status</span></a>
+  <a href="#" id="visvelkommen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.4M12 17h.01"/></svg><b>Hjelp</b><span>Hva betyr fargene, og hvordan bruker jeg siden?</span></a>
+</div></div>
+<main>
+<div id="feilboks"></div>
+
+<section id="s-live">
+  <div class="kort velkommen" id="velkommen" style="display:none"><h2>Velkommen!</h2>
+    Her ser du hvilke Nobina-busser som kjører hvor i Fredrikstad og Sarpsborg – live, og bakover i tid.
+    <ul><li><b>Trykk på et bussnummer</b> for å se alt den bussen har kjørt.</li><li><b>Trykk på et linjenummer</b> for neste avganger, hvilken buss som trolig kommer, og punktlighet.</li><li><b>☆</b> lagrer linjer og busser som favoritter. De vises øverst.</li><li>Søkefeltet finner busser, linjer og steder, for eksempel «1587», «12» eller «Kalnes».</li></ul>
+    <div class="legende" style="margin:0 0 10px"><span><i style="background:#d7191f"></i>Rød kort – BYD elbuss 12 m</span><span><i style="background:#8f0f14"></i>Rød lang – BYD elbuss 15 m</span><span><i style="background:#2f9e44"></i>Grønn kort – Scania biogass 12,6 m</span><span><i style="background:#17602a"></i>Grønn lang – Scania biogass 14,9 m</span><span><i style="background:#7c3aed"></i>Lilla – lånt/innleid buss</span></div>
+    <button id="lukkvelkommen">Skjønner</button></div>
+  <div id="lvarsel"></div>
+  <div id="rariteter"></div>
+  <div id="favbusser"></div>
+  <div class="verktoy"><select id="lgruppe"><option value="">Alle linjer</option><option value="fav">Mine favoritter</option><option value="by">Bylinjer</option><option value="region">Regionale linjer</option><option value="skole">Skoleruter</option></select><select id="lsort"><option value="linje">Sorter etter linje</option><option value="forsinket">Mest forsinket først</option></select><span class="mut" id="lsummer"></span></div>
+  <div class="legende"><span><i style="background:#d7191f"></i>Rød kort</span><span><i style="background:#8f0f14"></i>Rød lang</span><span><i style="background:#2f9e44"></i>Grønn kort</span><span><i style="background:#17602a"></i>Grønn lang</span><span><i style="background:#7c3aed"></i>Innleid</span><span class="f-ok">i rute</span><span class="f-litt">3–9 min</span><span class="f-mye">10+ min</span></div>
+  <div class="rutenett" id="live"></div>
+</section>
+
+<section id="s-kart">
+  <div class="filtre" id="kfilter"></div>
+  <div id="kart"></div>
+  <p class="mut">Posisjonene oppdateres hvert 20. sekund. Trykk på en gruppe for å skjule den, og på en buss for detaljer.</p>
+</section>
+
+<section id="s-avganger">
+  <div class="kort">
+    <div class="verktoy"><select id="alinje" aria-label="Velg linje"></select></div>
+    <div id="ahode"></div>
+  </div>
+  <div class="kort">
+    <h2>Neste avganger</h2>
+    <div id="neste"></div>
+    <p class="mut" id="treffnotat" style="font-size:12px"></p>
+  </div>
+  <details class="kort alle" id="aalle"><summary><h2>Alle avganger og historikk</h2><span class="mut" id="aantall"></span></summary>
+    <div class="verktoy" style="margin-top:12px"><select id="adagtype"><option value="hverdag">Hverdag</option><option value="ferie">Skoleferie</option><option value="lordag">Lørdag</option><option value="sondag">Søndag/helligdag</option></select></div>
+    <div class="scroll"><table><thead><tr><th>Avgang</th><th>Til</th><th class="n">Dager sett</th><th>Typer</th><th>Vanligste buss</th><th>Gjetning</th><th class="n skjul">Snitt forsinket</th></tr></thead><tbody id="atabell"></tbody></table></div>
+    <p class="mut">Gjetning = typen som oftest har kjørt avgangen på denne dagtypen. Trykk på en rad for å se hvilke busser som har kjørt den.</p>
+  </details>
+</section>
+
+<section id="s-omlop">
+  <div class="kort">
+    <div class="verktoy"><select id="odato"></select>
+      <div class="ovalg"><select id="ofarge" aria-label="Farge på turene" title="Farge på turene"><option value="linje">Linjefarge</option><option value="f">Forsinkelse</option><option value="type">Busstype</option></select>
+      <select id="osort" aria-label="Rekkefølge" title="Rekkefølge"><option value="nr">Bussnummer</option><option value="start">Første tur</option><option value="turer">Flest turer</option></select>
+      <select id="ozoom" aria-label="Zoom" title="Zoom"><option value="fit">Hele dagen</option><option value="70">Normal</option><option value="140" selected>Nær</option></select></div>
+      <span class="mut" id="odekning"></span></div>
+    <div class="oppdatert" id="ooppdatert"></div>
+    <div class="forklaring" id="oforkl"></div>
+    <div class="gantt" id="ogwrap"><div class="ginn" id="ogantt"></div></div>
+  </div>
+  <div id="oplan"></div>
+</section>
+
+<section id="s-stat">
+  <div class="kort">
+    <div class="verktoy"><select id="speriode"><option value="0">I dag</option><option value="7" selected>Siste 7 dager</option><option value="14">Siste 14 dager</option><option value="30">Siste 30 dager</option></select><span class="mut" id="stotal"></span></div>
+    <div class="oppdatert" id="soppdatert"></div>
+    <h3>Per busstype</h3><div class="tall" id="styper"></div>
+    <h3>Per linje (antall turer)</h3>
+    <div class="scroll"><table><thead><tr><th>Linje</th><th class="n">Rød kort</th><th class="n">Rød lang</th><th class="n">Grønn kort</th><th class="n">Grønn lang</th><th class="n">Innleid</th><th class="n skjul">Ukjent</th><th class="n">Totalt</th><th class="n">Snitt forsinket</th><th class="n skjul">&gt;3 min</th></tr></thead><tbody id="slinjer"></tbody></table></div>
+    <h3>Når på døgnet</h3><div id="stimer"></div>
+    <h3>Per buss</h3>
+    <div class="scroll"><table><thead><tr><th class="sort" data-k="nr">Buss</th><th class="sort skjul" data-k="typenavn">Type</th><th class="n sort" data-k="turer">Turer</th><th class="n sort skjul" data-k="dager">Dager</th><th>Linjer</th><th class="sort skjul" data-k="sist">Sist sett</th><th class="n sort" data-k="snitt">Snitt forsinket</th></tr></thead><tbody id="sbusser"></tbody></table></div>
+    <p class="mut">Forsinkelse ved siste holdeplass: eksakt fra Enturs arkiv når det finnes (dagen etter), ellers siste sanntidsmåling.</p>
+  </div>
+</section>
+
+<section id="s-punkt">
+  <div class="kort">
+    <div class="verktoy"><select id="pperiode"><option value="7">Siste 7 dager</option><option value="30" selected>Siste 30 dager</option><option value="62">Siste 62 dager</option></select>
+      <select id="palle"><option value="">Alle linjer</option><option value="by">Bylinjer</option><option value="region">Regionale linjer</option><option value="skole">Skoleruter</option></select></div>
+    <div class="mut" id="pinfo"></div>
+    <div class="scroll"><table><thead><tr><th>Linje</th><th class="n">Turer</th><th class="n">Innstilt</th><th class="n skjul">Snitt avgang</th><th class="n">Snitt ankomst</th><th class="n">&gt;3 min</th></tr></thead><tbody id="ptabell"></tbody></table></div>
+    <p class="mut">Fra Enturs arkiv over alle Nobina-turer, også de vi ikke har bussnummer på. Oppdateres hver morgen.</p>
+  </div>
+</section>
+
+<section id="s-avvik">
+  <div class="kort"><h2>Innstilte turer i dag</h2><div id="vidag"><p class="mut">Henter …</p></div></div>
+  <div class="kort"><h2>Meldinger fra Østfold kollektivtrafikk</h2><div id="vmeldinger"><p class="mut">Henter …</p></div></div>
+  <div class="kort"><h2>Mest forsinket akkurat nå</h2><div id="vforsinket"></div></div>
+  <div class="kort"><h2>Innstilte turer siste 14 dager</h2><div class="mut" id="vinnsum"></div><div id="vinnlinjer"></div><details style="margin-top:8px"><summary>Vis alle turene</summary><div id="vinnstilt"></div></details></div>
+  <div class="kort"><h2>Mest forsinkede turer i går</h2><div id="vigaar"></div></div>
+</section>
+
+<section id="s-buss">
+  <div class="kort">
+    <div class="verktoy"><a href="#" id="btilbake">← Tilbake</a><select id="bperiode"><option value="14">Siste 14 dager</option><option value="30" selected>Siste 30 dager</option><option value="62">Siste 62 dager</option></select></div>
+    <div class="profil" id="bhode"></div>
+    <div id="bprognose"></div>
+    <div class="tall" id="btall"></div>
+    <h3>Linjer bussen har kjørt</h3><div id="blinjer"></div>
+    <h3>Når på døgnet</h3><div id="btimer"></div>
+    <h3>Dag for dag</h3><div id="bdager"></div>
+  </div>
+</section>
+
+<section id="s-uke">
+  <div class="kort">
+    <div class="verktoy"><select id="uvalg"></select><span class="mut" id="uperiode"></span></div>
+    <div class="tall" id="utall"></div>
+  </div>
+  <div class="kort"><h3>Linjer – mest forsinket først</h3><div class="scroll"><table><thead><tr><th>Linje</th><th class="n">Turer</th><th class="n">Snitt</th><th class="n">Over 3 min</th><th class="n">Innstilt</th></tr></thead><tbody id="ulinjer"></tbody></table></div></div>
+  <div class="kort"><h3>Busstyper</h3><div id="utyper"></div><h3>Mest brukte busser</h3><div id="ubusser"></div></div>
+</section>
+
+<section id="s-flate">
+  <div class="kort">
+    <div class="verktoy"><select id="fstatus"><option value="">Alle busser</option><option value="ute">Ute nå</option><option value="idag">Sett i dag</option><option value="borte">Ikke sett på 3+ dager</option><option value="aldri">Aldri sett</option></select><select id="fsort"><option value="nr">Sorter etter nummer</option><option value="sist">Sist sett først</option><option value="lengst">Lengst borte først</option><option value="turer">Flest turer</option></select></div>
+    <div class="oppdatert" id="fnote"></div>
+    <div class="teller" id="fsum" style="margin-bottom:8px"></div>
+    <div id="fliste"></div>
+  </div>
+</section>
+
+<section id="s-varsler">
+  <div class="kort">
+    <h2>🔔 Varsler på mobilen</h2>
+    <p>Busslogg kan sende varsler via den gratis appen <b>ntfy</b> – uten konto eller innlogging.</p>
+    <ol class="steg">
+      <li>Installer <b>ntfy</b> fra <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">App Store</a> eller <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Google Play</a>.</li>
+      <li>Trykk <b>Abonner</b> ved det du vil følge nedenfor. På mobilen åpnes appen; på PC åpnes varslene i nettleseren.</li>
+      <li>Hvis lenken ikke åpner appen: trykk + i ntfy og skriv inn navnet som står under knappen.</li>
+    </ol>
+    <p class="mut">Du får beskjed om innstilte turer før de skulle gått, forsinkelser over 15 minutter på linjer du følger, når en buss du følger kommer ut i trafikk for dagen, og ukesrapporten hver mandag.</p>
+  </div>
+  <div class="kort"><h3>Alle linjer</h3><div id="valle"></div></div>
+  <div class="kort"><h3>Dine favorittlinjer</h3><div id="vlinjer"></div></div>
+  <div class="kort"><h3>Dine favorittbusser</h3><div id="vbusser"></div></div>
+  <div class="kort"><h3>Følg en annen linje eller buss</h3><div class="verktoy"><input id="vfri" placeholder="Linjenummer eller bussnummer" inputmode="numeric" style="flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"></div><div id="vfriut"></div></div>
+</section>
+
+<section id="s-holdeplass">
+  <div class="kort">
+    <div class="hpsok"><input id="hpsok" type="search" placeholder="Søk holdeplass, f.eks. Fredrikstad bussterminal" autocomplete="off" aria-label="Søk holdeplass"><button id="hpnaer" type="button">📍 Nær meg</button></div>
+    <div id="hpforslag" class="hpliste"></div>
+    <div id="hpfav"></div>
+  </div>
+  <div class="kort" id="hptavle" style="display:none"></div>
+</section>
+
+<section id="s-lading">
+  <div class="kort">
+    <h2>Lading og pauser</h2>
+    <p class="mut" id="lforkl">De røde bussene er elbusser og må lade, mens de grønne går på biogass. Her ser du hvor lenge hver buss står stille mellom turene midt på dagen, sannsynligvis på depot for lading. Opphold på minst 30 minutter regnes som pause. De grønne bussene er tatt med for å sammenligne: forskjellen mellom røde og grønne sier noe om hva ladingen koster i driftstid. Merk at en tur loggeren ikke fikk med seg også ser ut som en pause.</p>
+    <div class="tall" id="ltyper"></div>
+  </div>
+  <div class="kort"><h3>Når på dagen pausene starter</h3><div id="ltimer"></div></div>
+  <div class="kort">
+    <div class="verktoy"><select id="ldag2"></select><select id="ltype"><option value="rod">Røde elbusser</option><option value="gronn">Grønne biogassbusser</option><option value="">Alle</option></select><select id="lsortp"><option value="nr">Sorter etter nummer</option><option value="pause">Lengst pause først</option><option value="strekk">Lengst uten pause først</option></select></div>
+    <div id="lskala" class="lskala"></div>
+    <div id="lbusser"></div>
+  </div>
+</section>
+
+<section id="s-strekning">
+  <div class="kort">
+    <div class="verktoy"><select id="smodus"><option value="ko">Kø: tregere enn normalt</option><option value="rute">Mot rutetabellen</option></select><select id="slinje"><option value="">Alle linjer</option></select><select id="sper"><option value="">Hele døgnet</option><option value="0">Morgen 06–09</option><option value="1">Dag 09–14</option><option value="2">Ettermiddag 14–18</option><option value="3">Kveld/natt</option></select><select id="sdt"><option value="0">Hverdager</option><option value="1">Helg</option><option value="">Alle dager</option></select></div>
+    <div class="legende" id="slegende"></div>
+    <details class="sforklar"><summary>Slik leser du kartet</summary><ul>
+      <li><b>Hver strek</b> er veien mellom to holdeplasser som kommer etter hverandre. Streken ligger på høyre side i kjøreretningen, så begge retninger vises hver for seg. Jo tykkere strek, jo flere busser.</li>
+      <li><b>Kø</b> viser hvor mye lenger bussene bruker enn når det går raskest på den samme strekningen, som regel om kvelden eller i helgene. Rødt betyr kø eller tett trafikk på tidspunktet du har valgt.</li>
+      <li><b>Mot rutetabellen</b> viser hvor bussene taper tid mot ruteplanen (rødt), og hvor de tar igjen tid (blått). Blått betyr at ruten har god tid der, rødt at den er for stram.</li>
+      <li><b>Trykk på en strek</b> for tallene. Alt er snitt per tur de siste 30 dagene, fra Enturs arkiv over alle Nobina-turer, også de uten bussnummer.</li>
+      <li>Rutetabellen bruker hele minutter, så korte strekninger kan se litt for gode eller dårlige ut mot rutetabellen. Kø-visningen bruker bare faktiske kjøretider og påvirkes ikke av dette.</li>
+    </ul></details>
+    <div class="oppdatert" id="sinfo"></div>
+  </div>
+  <div id="skart"></div>
+  <div class="kort"><h3 id="stopptittel">Her står bussene mest i kø</h3><p class="mut" id="stopptekst"></p>
+    <div class="verktoy"><select id="ssort"><option value="tot">Mest tapt tid totalt</option><option value="tur">Mest per tur</option></select></div>
+    <div class="scroll"><table><thead id="stopphode"></thead><tbody id="stopp"></tbody></table></div></div>
+</section>
+
+<section id="s-vaer">
+  <div class="kort" id="vnaa"></div>
+  <div class="kort"><h3>Forsinkelse og vær</h3>
+    <p class="mut">«Utover normalt» sammenligner hver tur med vanlig forsinkelse for samme linje, klokketime og dagtype, så rushtiden ikke blandes inn. Positivt tall betyr at bussene var mer forsinket enn vanlig.</p>
+    <div class="scroll"><table><thead><tr><th>Vær da turen startet</th><th class="n">Turer</th><th class="n">Snitt forsinket</th><th class="n">Utover normalt</th><th class="n">Over 3 min</th></tr></thead><tbody id="vklasser"></tbody></table></div>
+    <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Temperatur</th><th class="n">Turer</th><th class="n">Snitt forsinket</th><th class="n">Utover normalt</th><th class="n">Over 3 min</th></tr></thead><tbody id="vtemp"></tbody></table></div>
+  </div>
+  <div class="kort"><h3>Busstyper i kulde</h3><p class="mut">Forsinkelse utover normalt per busstype og temperatur. Bare turer der bussnummeret er logget (fra 2. desember), så tallene blir sikrere utover vinteren.</p><div class="scroll"><table><thead><tr id="vtyperhode"></tr></thead><tbody id="vtyper"></tbody></table></div></div>
+  <div class="kort"><h3>Dag for dag</h3><div class="legende"><span><i style="background:var(--aksent)"></i>Snitt forsinkelse ved endestopp</span><span><i style="background:#ea580c;height:3px"></i>Temperatur (snitt)</span><span>💧 regn · ❄ snø</span></div><div id="vdager"></div></div>
+  <p class="mut" id="vkilde"></p>
+</section>
+
+<section id="s-drift">
+  <div class="kort" id="dstatus"></div>
+  <div class="kort"><h3>Størrelse over tid</h3><div id="dgraf"></div></div>
+  <div class="kort"><h3>Hva skjer automatisk</h3>
+    <ul class="steg">
+      <li>Dagsfiler eldre enn <span id="dpakk">180</span> dager pakkes til én komprimert fil per måned (data/pakket/). Ingenting slettes uten at det først er pakket og kontrollert.</li>
+      <li>Varselstatus eldre enn 14 dager slettes, fordi den bare hindrer doble varsler.</li>
+      <li>Størrelsen måles hver time. Hvis repoet passerer 700 MB, sendes varsel hver mandag (900 MB: hver dag) til emnet <code>busslogg-ub7q3-drift</code> og «Alle».</li>
+    </ul>
+    <h3>Hvis repoet nærmer seg 1 GB</h3>
+    <p>På GitHub: <b>Actions → Komprimer historikk → Run workflow</b>, skriv <b>JA</b> og trykk Run. Alle filer beholdes, men den gamle commit-historikken erstattes av én commit. Det frigjør mest plass og kan ikke angres.</p>
+    <div id="dabonner"></div>
+  </div>
+</section>
+
+<section id="s-logg">
+  <div class="kort">
+    <div class="verktoy"><select id="ldato"></select><select id="llinje"><option value="">Alle linjer</option></select><a id="lcsv" class="mut" href="#">Last ned CSV</a></div>
+    <div class="oppdatert" id="loppdatert"></div>
+    <div class="teller" id="lsum" style="margin-bottom:8px"></div>
+    <div class="scroll"><table><thead><tr><th>Avgang</th><th>Ankomst</th><th>Linje</th><th>Buss</th><th class="skjul">Fra</th><th>Til</th><th class="n">Forsinket</th></tr></thead><tbody id="ltabell"></tbody></table></div>
+  </div>
+</section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+{
+// ---------- Felles ----------
+const PREFIX='OST:ServiceJourney:';
+const TYPER=[['rod-kort','Rød kort'],['rod-lang','Rød lang'],['gronn-kort','Grønn kort'],['gronn-lang','Grønn lang'],['innleid','Innleid/lånt'],['ukjent','Ukjent']];
+const TYPENAVN=Object.fromEntries(TYPER);
+const FARGE={'rod-kort':'#d7191f','rod-lang':'#8f0f14','gronn-kort':'#2f9e44','gronn-lang':'#17602a','innleid':'#7c3aed','ukjent':'#6b7280'};
+TYPENAVN.gronn='Grønn';FARGE.gronn='#2f9e44';   // eldre filer før lengdeinndelingen
+const PAL=['#2563eb','#7c3aed','#0d9488','#ea580c','#db2777','#a16207','#4d7c0f','#0891b2','#475569','#9333ea','#0f766e','#b45309'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function busstype(nr){const n=parseInt(nr,10);if(isNaN(n))return nr?'innleid':'ukjent';if(n>=1500&&n<=1577)return 'rod-kort';if(n>=1578&&n<=1601)return 'rod-lang';if(n>=1602&&n<=1671)return 'gronn-kort';if(n>=1672&&n<=1715)return 'gronn-lang';return 'ukjent'}
+const erNobina=v=>/_NO\d+$/.test(v||'')||/(^|:)254_/.test(v||'');
+const kortNr=v=>{const m=/_NO(\d+)$/.exec(v||'');if(m)return m[1];const t=(v||'').split(/(?:^|:)254_/).pop();return t.replace(/[^A-Za-z0-9-]/g,'')||v};
+const fmtMin=m=>m==null?'–':(m>0?'+':'')+m+' min';
+const dagStr=d=>d.toLocaleDateString('sv-SE');
+const iDag=()=>dagStr(new Date());
+// Dagtype styrer ruter og omløp: helligdager kjøres som søndag, julaften/nyttårsaften som lørdag og hverdager i
+// skoleferien uten skoleturer. bygg.py skriver avvikene fra vanlig ukedag til web/kalender.json.
+let KALENDER={};
+const dagtypeFor=ds=>{const k=KALENDER[ds];if(k)return k[0];const g=new Date(ds+'T12:00:00').getDay();return g===0?'sondag':g===6?'lordag':'hverdag'};
+const dagNavn=ds=>KALENDER[ds]?.[1]||'';
+const DTNAVN={hverdag:'hverdager',ferie:'skoleferiedager',lordag:'lørdager',sondag:'søndager og helligdager'};
+// Avgangene for en dagtype. Skoleferie uten egne loggede dager bruker vanlige hverdager.
+const avgListe=(a,dt)=>(a?.[dt]?.length?a[dt]:dt==='ferie'?a?.hverdag:null)||[];
+const avgFinn=(a,dt,id)=>(a?.[dt]||[]).find(x=>x.id===id)||(dt==='ferie'?(a?.hverdag||[]).find(x=>x.id===id):null);
+const teller=list=>TYPER.map(([k,n])=>{const c=list.filter(t=>t===k).length;return c?`<span class="chip ${k}">${c} ${n}</span>`:''}).join('');
+const sortLinje=(a,b)=>(parseInt(a)||999)-(parseInt(b)||999)||String(a).localeCompare(b);
+const minutter=iso=>{const d=new Date(iso);return d.getHours()*60+d.getMinutes()};
+let LINJER=['1','2','4','5','7','8','10','114','115'], INDEKS=null, NAVN={};
+const linjeFarge=l=>PAL[Math.max(0,LINJER.indexOf(l))%PAL.length];
+const gruppe=l=>{const n=NAVN[l];if(n?/skole|vgs/i.test(n):(+l>=150&&+l<200))return 'skole';return +l<100?'by':'region'};
+const GRUPPENAVN={by:'Bylinjer',region:'Regionale linjer',skole:'Skoleruter'};
+const linjeTittel=l=>NAVN[l]?`Linje ${l} – ${NAVN[l]}`:`Linje ${l}`;
+const lnr=l=>`<a class="lnr" href="#linje-${encodeURIComponent(l)}" style="border-color:${linjeFarge(l)}" title="${esc(linjeTittel(l))}">${esc(l)}</a>`;
+const fKlasse=f=>f==null?'':f>=10?'f-mye':f>=3?'f-litt':'f-ok';
+const fVis=f=>f==null?'':`<span class="${fKlasse(f)}">${f>=1?'+'+f+' min':f<=-1?f+' min':'i rute'}</span>`;
+const plussMin=(hhmm,m)=>{const t=(+hhmm.slice(0,2)*60+ +hhmm.slice(3,5)+m+1440)%1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+// Ankomst: faktisk fra arkivet når turen er ferdigbehandlet, ellers planlagt (+ siste kjente forsinkelse)
+function ankTekst(a,ank,fs){if(a&&a[3]&&!a[6])return a[3].slice(11,16);if(!ank)return'';const m=fs!=null&&fs<=2700?Math.round(fs/60):0;return m>=1?'ca. '+plussMin(ank,m):ank}
+const tidsrom=(avg,ank)=>`${esc(avg||'–')}${ank?`<span class="ank">–${esc(ank)}</span>`:''}`;
+const omTekst=d=>d<=0?'nå':d<60?`om ${d} min`:`om ${Math.floor(d/60)} t ${d%60} min`;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const FAV=Object.assign({l:[],b:[]},LS.get('fav',{}));
+const erFav=(k,v)=>FAV[k].includes(String(v));
+function byttFav(k,v){v=String(v);const i=FAV[k].indexOf(v);i<0?FAV[k].push(v):FAV[k].splice(i,1);LS.set('fav',FAV)}
+const stjerne=(k,v)=>`<button class="stjerne${erFav(k,v)?' paa':''}" data-fav="${k}:${esc(v)}" title="${erFav(k,v)?'Fjern fra favoritter':'Legg til i favoritter'}" aria-label="Favoritt">${erFav(k,v)?'★':'☆'}</button>`;
+const KJENTE=new Set();
+const cache={};
+async function hentJson(url,maksAlder=120000){
+  const n=Date.now(),c=cache[url];if(c&&n-c.t<maksAlder)return c.v;
+  const r=await fetch(url+'?t='+Math.floor(n/60000));if(!r.ok)throw new Error(url+': '+r.status);
+  const v=await r.json();cache[url]={t:n,v};return v}
+const visFeil=t=>{$('feilboks').innerHTML=t?`<div class="feil">${esc(t)}</div>`:''};
+
+// ---------- Protobuf (GTFS-RT) ----------
+function pb(buf){const u=buf instanceof Uint8Array?buf:new Uint8Array(buf),out=[];let i=0;
+  const vint=()=>{let num=0,lo=0,s=0,b;do{b=u[i++];if(s<32)lo|=(b&0x7f)<<s;num+=(b&0x7f)*Math.pow(2,s);s+=7}while(b&0x80);return[num,lo|0]};
+  while(i<u.length){const[k]=vint(),f=Math.floor(k/8),w=k&7;
+    if(w===0){const[n,lo]=vint();out.push([f,n,lo])}
+    else if(w===2){const[l]=vint();out.push([f,u.subarray(i,i+l)]);i+=l}
+    else if(w===5){out.push([f,new DataView(u.buffer,u.byteOffset+i,4).getFloat32(0,true)]);i+=4}
+    else if(w===1){out.push([f,new DataView(u.buffer,u.byteOffset+i,8).getFloat64(0,true)]);i+=8}else break}
+  return out}
+const td=new TextDecoder();const tekst=b=>td.decode(b);
+const LIVE={busser:[],forsinkelse:{},tid:null,tuTid:0};
+async function hentLive(){
+  const r=await fetch('https://api.entur.io/realtime/v1/gtfs-rt/vehicle-positions?datasource=OST');
+  if(!r.ok)throw new Error('Entur svarte '+r.status);
+  const ut=[];
+  for(const[f,e]of pb(await r.arrayBuffer())){if(f!==2)continue;
+    const v=pb(e).find(x=>x[0]===4);if(!v)continue;const o={};
+    for(const[g,val]of pb(v[1])){
+      if(g===1)for(const[h,y]of pb(val)){if(h===1)o.trip=tekst(y);if(h===5)o.rute=tekst(y)}
+      if(g===8)for(const[h,y]of pb(val)){if(h===1)o.vid=tekst(y)}
+      if(g===2)for(const[h,y]of pb(val)){if(h===1)o.lat=y;if(h===2)o.lon=y;if(h===3)o.retning=y}
+      if(g===5)o.ts=val;if(g===7)o.stopp=tekst(val)}
+    if(!o.vid||!erNobina(o.vid)||!o.trip||!o.trip.startsWith(PREFIX))continue;
+    o.id=o.trip.slice(PREFIX.length);o.linje=o.id.split('_')[0];o.nr=kortNr(o.vid);o.type=busstype(o.nr);
+    if(Date.now()/1000-o.ts>900)continue;
+    ut.push(o)}
+  if(!LIVE.tuTid){LIVE.tuTid=Date.now();await hentForsinkelser().catch(()=>{})}
+  else if(Date.now()-LIVE.tuTid>60000){LIVE.tuTid=Date.now();hentForsinkelser().catch(()=>{})}
+  LIVE.busser=ut.filter(b=>!turFerdig(b));LIVE.hengende=ut.length-LIVE.busser.length;LIVE.tid=new Date();
+  return LIVE.busser}
+// Klokkeslett (HH:MM) i dag som unix-sekunder; etter-midnatt-turer og gårsdagens sene turer håndteres
+function klSek(hhmm,etter){if(!hhmm)return null;const d=new Date();d.setHours(+hhmm.slice(0,2),+hhmm.slice(3,5),0,0);let t=d/1000;
+  if(etter&&hhmm<etter)t+=86400;if(t-Date.now()/1000>12*3600)t-=86400;return t}
+// En buss kan bli hengende på en tur som er ferdig. Slike vises ikke som «ute nå».
+function turFerdig(b){const na=Date.now()/1000,f=LIVE.forsinkelse[b.id],i=TURINFO[b.id]||{};
+  if(f&&f.slutt)return na>f.slutt+1200;
+  const fs=Math.min(Math.max(0,(f&&f.forste)||0),2700);
+  if(i.ank){const t=klSek(i.ank,i.avgang);if(t)return na>t+fs+1200}
+  if(i.avgang){const t=klSek(i.avgang);if(t)return na>t+fs+3*3600}
+  return false}
+async function hentForsinkelser(){
+  const r=await fetch('https://api.entur.io/realtime/v1/gtfs-rt/trip-updates?datasource=OST');if(!r.ok)return;
+  const ut={},innst=[];
+  for(const[f,e]of pb(await r.arrayBuffer())){if(f!==2)continue;const t=pb(e).find(x=>x[0]===3);if(!t)continue;
+    let id=null,rel=0,hopp=0;const pr={};let forste=null,slutt=null;
+    for(const[g,val]of pb(t[1])){
+      if(g===1)for(const[h,y]of pb(val)){if(h===1)id=tekst(y);if(h===4)rel=y}
+      if(g===2){let stopp=null,d=null;for(const[h,y]of pb(val)){if(h===4)stopp=tekst(y);if(h===5&&y===1)hopp++;if(h===2||h===3)for(const[k,n,lo]of pb(y)){if(k===1&&d==null)d=lo;if(k===2&&n)slutt=Math.max(slutt||0,n)}}
+        if(stopp&&d!=null){pr[stopp]=d;if(forste==null)forste=d}}}
+    if(id&&id.startsWith(PREFIX)){const k=id.slice(PREFIX.length);ut[k]={pr,forste,slutt};
+      if(rel===3)innst.push({id:k,linje:k.split('_')[0],hel:true});else if(hopp)innst.push({id:k,linje:k.split('_')[0],hel:false,hopp})}}
+  LIVE.forsinkelse=ut;LIVE.innstilt=innst}
+function forsinkelseFor(b){const f=LIVE.forsinkelse[b.id];if(!f)return null;const d=(b.stopp&&f.pr[b.stopp]!=null)?f.pr[b.stopp]:f.forste;return d==null?null:Math.round(d/60)}
+
+// ---------- Turinfo (avgang/til per tur-id) ----------
+const AVG={};
+async function avgangerFor(l){if(!AVG[l])AVG[l]=await hentJson(`web/avganger/${l}.json`,600000);return AVG[l]}
+let TURINFO={};
+async function lagTurinfo(){
+  const ti={};
+  for(const l of Object.keys(AVG)){const a=AVG[l];if(!a)continue;for(const dt of['hverdag','ferie','lordag','sondag'])for(const x of a[dt]||[])ti[x.id]={avgang:x.avgang,til:x.til,fra:x.fra,linje:l}}
+  await hentOKT();try{const d=await dagFil(iDag());lagAvvik(d);for(const a of d.avvik||[])ti[a[0]]={...(ti[a[0]]||{}),avgang:ti[a[0]]?.avgang||a[2],fra:ti[a[0]]?.fra||a[3],til:ti[a[0]]?.til||a[4],ank:ti[a[0]]?.ank||a[9],linje:a[1]};for(const t of d.turer){const[id,nr,linje,avgang,fra,til]=t;KJENTE.add(nr);ti[id]={...(ti[id]||{}),avgang:avgang||ti[id]?.avgang,til:til||ti[id]?.til,fra:fra||ti[id]?.fra,ank:t[10]||ti[id]?.ank,linje}}}catch(e){}
+  TURINFO=ti}
+const DAG={};
+// Dagens avvik (innstilte, delvis innstilte og ekstra turer) fra loggerens SIRI-ET-data
+let AVVIK_IDAG={};
+let SIST_DAG=null;
+function lagAvvik(d){if(d)SIST_DAG=d;else d=SIST_DAG;const ut={};
+  // en dagfil fra en annen dag (f.eks. i går, når siden har stått åpen over midnatt) skal ikke vises som dagens avvik –
+  // bortsett fra nattavgangene etter midnatt som hører til gårsdagens trafikkdøgn
+  const annenDag=d&&d.dato&&d.dato!==iDag(),natt=naHHMM()<'04:00';
+  for(const a of (d&&d.avvik)||[]){if(annenDag&&!(natt&&a[2]&&a[2]<'04:00'&&d.dato===dagStr(new Date(Date.now()-864e5))))continue;
+    ut[a[0]]={id:a[0],linje:a[1],avg:a[2],fra:a[3],til:a[4],type:a[5],n:a[6],tot:a[7],reg:a[8],ank:a[9]}}
+  // Legg til ØKTs meldinger som loggeren ikke har fått med seg ennå (samme linje og avgang = samme tur)
+  const har=new Set(Object.values(ut).map(a=>a.linje+'|'+a.avg));
+  for(const a of OKT)if(a.dato===iDag()&&(!LINJER.length||LINJER.includes(a.linje))&&!har.has(a.linje+'|'+a.avg)){ut[a.id]=a;har.add(a.linje+'|'+a.avg)}
+  AVVIK_IDAG=ut;return ut}
+// Sanntid fra Østfold kollektivtrafikks trafikkmeldinger (RSS). Kommer ofte før loggerens data.
+let OKT=[],oktTid=0;
+async function hentOKT(){if(Date.now()-oktTid<120000)return OKT;oktTid=Date.now();
+  try{const x=await fetch('https://www.ostfold-kollektiv.no/rss/avvik',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()});
+    const doc=new DOMParser().parseFromString(x,'text/xml'),ut=[],hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    for(const it of doc.querySelectorAll('item')){const g=n=>(it.querySelector(n)||{}).textContent||'';const t=g('title'),d=g('description'),p=new Date(g('pubDate'));
+      const m=t.match(/^Linje\s+([^\s:]+)\s*:/i),k=d.match(/fra (.+?) kl\.?\s*(\d{1,2})[:.](\d{2})/i);
+      if(!m||!k||!/innstilt/i.test(t+' '+d)||isNaN(p))continue;
+      const avg=k[2].padStart(2,'0')+':'+k[3],pub=hm(p),dato=new Date(p);
+      if(avg<plussMin(pub,-60)&&pub>'12:00')dato.setDate(dato.getDate()+1);   // meldt i går kveld for en tur i dag
+      ut.push({id:'okt:'+(g('guid')||t+d),linje:m[1],avg,fra:k[1].trim(),til:'',type:/delvis/i.test(t+d)?'delvis':'innstilt',n:null,tot:null,reg:dagStr(p)+'T'+pub,ank:'',dato:dagStr(dato),kilde:'ØKT'})}
+    OKT=ut}catch(e){}
+  return OKT}
+const naHHMM=()=>{const n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')};
+const erKommende=a=>a.avg&&(a.avg>=plussMin(naHHMM(),-2)||(naHHMM()>'20:00'&&a.avg<'04:00'));
+function regTekst(reg){if(!reg)return'';const d=new Date(reg),i=new Date(),ig=new Date(Date.now()-864e5),kl=reg.slice(11,16);
+  if(isNaN(d))return'';if(d.toDateString()===i.toDateString())return'kl. '+kl;if(d.toDateString()===ig.toDateString())return'i går '+kl;
+  return d.toLocaleDateString('no-NO',{day:'numeric',month:'short'})+' '+kl}
+function avvikType(a){return a.type==='innstilt'?'<span class="sent">Innstilt</span>':a.type==='delvis'?`<span class="sent">${a.n} av ${a.tot} stopp utgår</span>`:'<span class="ekstratur">Ekstratur</span>'}
+function avvikRad(a,visDato){const forbi=!erKommende(a);
+  return `<div class="avvikrad${a.type==='innstilt'&&!forbi?' innstiltrad':''}${forbi?' forbi':''}"><b class="${a.type==='innstilt'?'strek':''}">${esc(a.avg||'–')}</b><span>${lnr(a.linje)}</span>
+    <span>${esc(a.fra||'')}${a.til?' → '+esc(a.til):''}${a.ank?` <span class="mut">ank. ${esc(a.ank)}</span>`:''}${a.reg?`<br><span class="mut">Registrert ${esc(regTekst(a.reg))}</span>`:''}</span>${avvikType(a)}</div>`}
+async function dagFil(d){const alder=d===iDag()?120000:3600000;return hentJson(`web/dag/${d}.json`,alder)}
+
+// ---------- Live ----------
+function bussRad(b,medLinje){const i=b.info||{};return `<div class="buss"><div class="merke ${b.type}">${esc(b.nr)}<small>${esc(TYPENAVN[b.type])}</small></div>
+  <div><div class="til">${medLinje?lnr(b.linje)+' ':''}${esc(i.til||(medLinje?'':linjeTittel(b.linje)))}</div><div class="mut">${i.avgang?'Avgang '+esc(i.avgang):'Avgang ukjent'}${i.fra?' fra '+esc(i.fra):''}</div></div>
+  <div>${fVis(b.f)}</div></div>`}
+const medInfo=b=>({...b,info:TURINFO[b.id]||{},f:forsinkelseFor(b)});
+function visLiveVarsel(){
+  const kom=Object.values(AVVIK_IDAG).filter(a=>a.type==='innstilt'&&erKommende(a)).sort((a,b)=>(erFav('l',b.linje)-erFav('l',a.linje))||(a.avg||'').localeCompare(b.avg||''));
+  if(!kom.length){$('lvarsel').innerHTML='';return}
+  const fav=kom.filter(a=>erFav('l',a.linje)).length;
+  $('lvarsel').innerHTML=`<div class="kort varsel"><h2>⚠ ${kom.length} ${kom.length===1?'innstilt tur':'innstilte turer'} resten av dagen${fav?` · ${fav} på dine favorittlinjer`:''}</h2>${kom.slice(0,3).map(a=>avvikRad(a)).join('')}<a href="#avvik">Se alle avvik →</a></div>`}
+async function visLive(){
+  visLiveVarsel();visRariteter();
+  const g=$('lgruppe').value,sort=$('lsort').value;
+  const alle=LIVE.busser.map(medInfo);
+  const fb=alle.filter(b=>erFav('b',b.nr));
+  $('favbusser').innerHTML=fb.length?`<div class="kort lkort"><h2><span>★ Dine busser ute nå</span></h2>${fb.map(b=>bussRad(b,true)).join('')}</div>`:'';
+  const busser=alle.filter(b=>!g||(g==='fav'?erFav('l',b.linje):gruppe(b.linje)===g));
+  const aktive=[...new Set(busser.map(b=>b.linje))];
+  const mx={};busser.forEach(b=>mx[b.linje]=Math.max(mx[b.linje]??-99,b.f??-99));
+  aktive.sort((a,b)=>(erFav('l',b)-erFav('l',a))||(sort==='forsinket'?mx[b]-mx[a]:0)||sortLinje(a,b));
+  $('lsummer').textContent=`${busser.length} busser på ${aktive.length} linjer`;
+  if(!aktive.length){$('live').innerHTML=`<div class="tom">${g==='fav'?(FAV.l.length?'Ingen av favorittlinjene dine har busser ute akkurat nå.':'Du har ingen favorittlinjer ennå. Trykk ☆ ved en linje for å legge den til.'):LIVE.tid?'Ingen busser ute akkurat nå.':'Henter busser …'}</div>`;return}
+  $('live').innerHTML=aktive.map(l=>{
+    const bl=busser.filter(b=>b.linje===l).sort((a,b)=>sort==='forsinket'?(b.f??-99)-(a.f??-99):(a.info.avgang||'').localeCompare(b.info.avgang||''));
+    return `<div class="kort lkort"><h2><span class="lhode">${stjerne('l',l)}<a href="#linje-${encodeURIComponent(l)}">Linje ${esc(l)}${NAVN[l]?`<small>${esc(NAVN[l])}</small>`:''}</a></span> <span class="teller">${teller(bl.map(b=>b.type))}</span></h2>`+bl.map(b=>bussRad(b)).join('')+'</div>'}).join('')}
+
+// ---------- Kart ----------
+let kart=null,lag=null,skjulte=new Set(),FOKUS=null;
+function lagKart(){
+  if(kart||typeof L==='undefined')return;
+  kart=L.map('kart',{zoomControl:true}).setView([59.235,11.0],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap-bidragsytere'}).addTo(kart);
+  lag=L.layerGroup().addTo(kart);
+  $('kfilter').innerHTML=Object.entries(GRUPPENAVN).map(([k,n])=>`<button data-g="${k}">${n}</button>`).join('');
+  $('kfilter').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const g=b.dataset.g;skjulte.has(g)?skjulte.delete(g):skjulte.add(g);b.classList.toggle('av');visKart()}))}
+function visKart(){
+  if(!kart){lagKart();if(!kart)return}
+  setTimeout(()=>kart.invalidateSize(),50);
+  lag.clearLayers();
+  for(const b of LIVE.busser){if(skjulte.has(gruppe(b.linje))||b.lat==null)continue;
+    const info=TURINFO[b.id]||{},f=forsinkelseFor(b);
+    const ikon=L.divIcon({className:'',html:`<div class="mk"><b style="background:${FARGE[b.type]}">${esc(b.nr)}</b><i style="border:1.5px solid ${linjeFarge(b.linje)}">${esc(b.linje)}</i></div>`,iconSize:[0,0]});
+    const m=L.marker([b.lat,b.lon],{icon:ikon}).bindPopup(`<b>${esc(b.nr)}</b> · ${esc(TYPENAVN[b.type])}<br><a href="#linje-${encodeURIComponent(b.linje)}">${esc(linjeTittel(b.linje))}</a>${info.til?'<br>→ '+esc(info.til):''}<br>Avgang ${esc(info.avgang||'ukjent')} · ${fVis(f)||'forsinkelse ukjent'}${(()=>{const bt=batteri(b.nr);return bt?'<br>'+battVis(bt,true):''})()}<br><span style="color:#888">Posisjon ${new Date(b.ts*1000).toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span><br><a href="#buss-${esc(b.nr)}">Se historikk for ${esc(b.nr)} →</a>`).addTo(lag);
+    if(FOKUS===b.nr){kart.setView([b.lat,b.lon],15);m.openPopup();FOKUS=null}}}
+
+// ---------- «Sist oppdatert» ----------
+function oppdatertTekst(filer){
+  let sist='';for(const d of filer)for(const t of d.turer)if(t[7]>sist)sist=t[7];
+  if(!sist)return'';const d=new Date(sist),idag=dagStr(d)===iDag();
+  return `Logget til og med ${idag?'i dag':d.toLocaleDateString('no-NO',{day:'numeric',month:'short'})} kl. ${d.toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit'})}`+(idag?' · oppdateres ca. hvert 15. minutt (Live og Kart er i sanntid)':'')}
+
+// ---------- Avganger og gjetning ----------
+function fyllLinjevalg(sel,medAlle){sel.innerHTML=(medAlle?'<option value="">Alle linjer</option>':'')+Object.entries(GRUPPENAVN).map(([g,n])=>{
+  const l=LINJER.filter(x=>gruppe(x)===g);return l.length?`<optgroup label="${n}">${l.map(x=>`<option value="${esc(x)}">${esc(linjeTittel(x))}</option>`).join('')}</optgroup>`:''}).join('')}
+let avgData=null,aktivLinje=null,flereNeste=false;
+document.addEventListener('click',e=>{if(e.target.id==='flereneste'){flereNeste=true;visLinjeLive()}
+  if(e.target.id==='flerehp'){flereHp=true;hpTegn()}
+  if(e.target.id==='rarflere'){rarAlle=!rarAlle;visRariteter()}
+  if(e.target.closest('#hpstjerne')){e.preventDefault();hpByttFav(HP.id,HP.data?.name||'')}});
+function valgtLinje(){const m=location.hash.match(/^#linje-(.+)$/);let l=m?decodeURIComponent(m[1]):LS.get('linje',null);if(!l||(!m&&!LINJER.includes(l)))l=LINJER[0];return l}
+async function visAvganger(){
+  const l=valgtLinje();
+  if(![...$('alinje').options].some(o=>o.value===l))$('alinje').add(new Option(linjeTittel(l),l));
+  $('alinje').value=l;LS.set('linje',l);
+  if(l!==aktivLinje){aktivLinje=l;avgData=null;flereNeste=false;$('ahode').innerHTML='<p class="mut">Laster …</p>';$('neste').innerHTML='';$('atabell').innerHTML=''}
+  try{avgData=await avgangerFor(l)}catch(e){avgData={hverdag:[],lordag:[],sondag:[]}}
+  if(l!==aktivLinje)return;
+  await visLinjeLive();visAvgTabell()}
+async function visLinjeLive(){
+  const l=aktivLinje;if(!l||!avgData)return;
+  const ute=LIVE.busser.filter(b=>b.linje===l).map(medInfo).sort((a,b)=>(a.info.avgang||'').localeCompare(b.info.avgang||''));
+  let pk='';
+  try{const p=await hentJson('web/punkt.json',600000),fra=dagStr(new Date(Date.now()-30*864e5)),s=[0,0,0,0,0,0,0];
+    for(const[d,v]of Object.entries(p.dager))if(d>=fra&&v[l])v[l].forEach((x,i)=>s[i]+=x);
+    if(s[0]){const sn=s[5]?s[4]/s[5]/60:null;pk=`<div class="nokkel"><div><span class="mut">Turer siste 30 dager</span><b>${s[0]}</b></div><div><span class="mut">Snitt forsinkelse ved endestopp</span><b class="${fKlasse(sn==null?null:Math.round(sn))}">${sn==null?'–':fmtMin(Math.round(sn*10)/10)}</b></div><div><span class="mut">Over 3 min forsinket</span><b>${s[5]?Math.round(100*s[6]/s[5])+' %':'–'}</b></div><div><span class="mut">Innstilte turer</span><b>${s[1]}</b></div></div>`}}catch(e){}
+  await hentOKT();let idag={};try{const d=await dagFil(iDag());lagAvvik(d);for(const t of d.turer)idag[t[0]]=t}catch(e){lagAvvik(null)}
+  const innL=Object.values(AVVIK_IDAG).filter(a=>a.linje===l&&a.type==='innstilt'),komL=innL.filter(erKommende);
+  const avvikChip=innL.length?`<a class="avvikchip" href="#avvik">⚠ ${innL.length} innstilte turer i dag${komL.length?` · neste ${esc(komL[0].avg)}`:''}</a>`:'';
+  $('ahode').innerHTML=`<div class="ahode"><div><h2>Linje ${esc(l)}</h2><div class="mut">${NAVN[l]?esc(NAVN[l])+' · ':''}${GRUPPENAVN[gruppe(l)]}</div>${avvikChip}<div>${klokke('l'+l)}</div></div>${stjerne('l',l)}</div>${pk}<h3>Ute nå (${ute.length})</h3>${ute.length?ute.map(b=>bussRad(b)).join(''):'<p class="mut">Ingen busser ute på linjen akkurat nå.</p>'}`;
+  const liste=avgListe(avgData,dagtypeFor(iDag()));
+  const nå=new Date(),nm=nå.getHours()*60+nå.getMinutes(),tilMin=x=>+x.avgang.slice(0,2)*60+ +x.avgang.slice(3);
+  const kom=liste.filter(x=>{if(!x.avgang)return false;const m=tilMin(x);return m>=nm-3&&m<=nm+120}).slice(0,15);
+  const brukt=new Set(),spaadd={};
+  $('neste').innerHTML=kom.length?kom.map(x=>{const av=AVVIK_IDAG[x.id]||Object.values(AVVIK_IDAG).find(a=>a.kilde==='ØKT'&&a.linje===l&&a.avg===x.avgang);
+    if(av&&av.type==='innstilt')return `<div class="neste innstilt"><div class="kl">${esc(x.avgang)}<span class="om">${omTekst(tilMin(x)-nm)}</span></div>
+      <div><div class="hvem"><span class="sent">Innstilt</span></div>${x.til?`<div class="mut">${x.fra?esc(x.fra)+' ':''}→ ${esc(x.til)}</div>`:''}</div><div class="hvorfor">Turen er innstilt i dag${av.reg?` (registrert ${esc(regTekst(av.reg))})`:''}.</div></div>`;
+    const g=gjett(x,idag,brukt,spaadd);if(g.nr){brukt.add(g.nr);spaadd[x.id]={nr:g.nr,andel:g.andel??100,steg:g.steg||0,avgang:x.avgang}}return `<div class="neste"><div class="kl">${esc(x.avgang)}<span class="om">${omTekst(tilMin(x)-nm)}</span></div>
+    <div><div class="hvem">${g.html}</div>${x.til?`<div class="mut">${x.fra?esc(x.fra)+' ':''}→ ${esc(x.til)}</div>`:''}</div><div class="hvorfor">${g.hvorfor}${av&&av.type==='delvis'?`<br><b class="sent">Delvis innstilt: ${av.n} av ${av.tot} stopp utgår.</b>`:''}</div></div>`}).filter((_,i)=>flereNeste||i<5).join('')+(kom.length>5&&!flereNeste?`<button class="flere" id="flereneste">Vis ${kom.length-5} flere avganger</button>`:'')
+    :`<p class="tom">${liste.length?'Ingen avganger de neste to timene.':'Ingen avganger registrert på denne linjen ennå.'}</p>`}
+function visAvgTabell(){
+  if(!avgData)return;const dt=$('adagtype').value,liste=avgListe(avgData,dt);
+  $('aantall').textContent=liste.length?`${liste.length} avganger${dt==='ferie'&&!avgData.ferie?.length?' – ingen skoleferiedager er logget ennå, så dette er vanlige hverdager':''}`:'';
+  $('atabell').innerHTML=liste.length?liste.map((a,i)=>{const tot=Object.values(a.typer).reduce((s,v)=>s+v,0);
+    return `<tr class="apne" data-i="${i}"><td><b>${esc(a.avgang||'–')}</b></td><td>${esc(a.til||'')}</td><td class="n">${a.dager_sett}${a.dager_arkiv?' / '+a.dager_arkiv:''}</td>
+      <td>${tot?`<div class="mini">${TYPER.map(([k])=>a.typer[k]?`<span style="width:${100*a.typer[k]/tot}%;background:${FARGE[k]}"></span>`:'').join('')}</div>`:'<span class="mut">–</span>'}</td>
+      <td>${a.busser.length?`<span class="chip ${busstype(a.busser[0][0])}">${esc(a.busser[0][0])}</span> <span class="mut">${a.busser[0][1]}×</span>`:'–'}</td>
+      <td>${a.gjetning?`${esc(TYPENAVN[a.gjetning[0]])} <span class="mut">${a.gjetning[1]} %</span>`:'<span class="mut">for lite data</span>'}</td>
+      <td class="n skjul">${fmtMin(a.snitt_min)}</td></tr>`}).join(''):'<tr><td colspan="7" class="tom">Ingen avganger registrert ennå</td></tr>';
+  $('atabell').querySelectorAll('tr.apne').forEach(r=>r.addEventListener('click',e=>{
+    if(e.target.closest('.chip'))return;
+    const nx=r.nextElementSibling;if(nx&&nx.classList.contains('hist')){nx.remove();return}
+    const a=liste[+r.dataset.i],tr=document.createElement('tr');tr.className='hist';
+    tr.innerHTML=`<td colspan="7">${a.historikk.length?a.historikk.map(([d,b])=>`<span class="mut">${esc(d.slice(5))}</span> ${b.map(n=>`<span class="chip ${busstype(n)}">${esc(n)}</span>`).join('')}`).join(' &nbsp; '):'Ingen bussnummer registrert ennå'}
+      ${a.forgjengere.length?`<div class="mut" style="margin-top:6px">Bussen kjører vanligvis før dette: ${a.forgjengere.map(p=>`linje ${esc(p[1])} ${esc(p[2])} (${p[4]} %)`).join(', ')}</div>`:''}</td>`;r.after(tr)}))}
+// ---------- Prognose: omløp på tvers av linjer, kalibrert treffsikkerhet, avvik, forsinkelse og batteri ----------
+let TREFF=null,OMLOP={},TEMP=null;
+async function hentPrognosedata(){
+  try{TREFF=await hentJson('web/treff.json',600000)}catch(e){}
+  try{const v=await hentJson('web/vaer.json',600000);TEMP=v.naa?.[1]??null}catch(e){}
+  const dt=dagtypeFor(iDag());try{OMLOP[dt]=await hentJson(`web/omlop/${dt}.json`,900000)}catch(e){}}
+// Treffsikkerhet målt på tidligere dager (bygg.py etterprøver prognosen hver natt) etter antall ledd bakover i omløpet,
+// om overgangene har vært like alle dager («s»), og om bussen allerede har gått ut av omløpet («avvik»).
+const KAL_STD={'1|s':95,'1|u':59,'2|s':93,'2|u':62,'3|s':89,'3|u':75,'avvik':10,'alt|u':21,'alt|avvik':32};
+function kalib(k){return TREFF?.kalibrering?.[k]?.[1]??KAL_STD[k]}
+const kalNokkel=(steg,pmin,nmin)=>`${Math.min(steg,3)}|${pmin>=90&&nmin>=2?'s':'u'}`;
+function dagIDag(){return SIST_DAG&&SIST_DAG.dato===iDag()?SIST_DAG:null}
+// --- Batteri / drivstoff (anslag) ---
+const BATT={'rod-kort':{el:true,kap:380,kwh:1.15},'rod-lang':{el:true,kap:460,kwh:1.45},'gronn-kort':{el:false,km:450},'gronn-lang':{el:false,km:400}};
+const KMT=24,LADE_KW=120,START_PCT=95;
+function forbruk(B,km,temp){const kald=Math.max(0,15-(temp??5));return B.el?100*km*B.kwh*(1+0.015*kald)/B.kap:100*km*(1+0.005*kald)/B.km}
+function lading(B,pauseMin,pct){if(!B.el||pauseMin<40)return 0;return Math.max(0,Math.min(START_PCT-pct,100*LADE_KW*(pauseMin-20)/60/B.kap))}
+function turerIDag(nr,dag){
+  return (dag?.turer||[]).filter(t=>t[1]===nr).map(t=>{const a=dag.arkiv?.[t[0]];let s=a?a[2]:null;
+    if(!s&&t[3]){const dd=new Date(dag.dato+'T00:00:00');if(t[3]<'04:00')dd.setDate(dd.getDate()+1);s=`${dagStr(dd)}T${t[3]}:00`}
+    if(!s)s=t[6];const e=a&&a[3]?a[3]:t[7];return{id:t[0],linje:t[2],s:Date.parse(s),e:Date.parse(e)}}).filter(x=>!isNaN(x.s)&&x.s<=Date.now()).sort((a,b)=>a.s-b.s)}
+function batteri(nr,dag){
+  const B=BATT[busstype(nr)];dag=dag||dagIDag();if(!B||!dag)return null;
+  const turer=turerIDag(nr,dag);if(!turer.length)return null;
+  const na=Date.now();let pct=START_PCT,km=0,ladet=0,forrige=null;
+  for(const x of turer){
+    if(forrige!=null){const l=lading(B,(x.s-forrige)/60000,pct);pct+=l;ladet+=l}
+    const min=Math.max(0,(Math.min(isNaN(x.e)?na:x.e,na)-x.s)/60000),k=min/60*KMT*1.08;
+    km+=k;pct-=forbruk(B,k,TEMP);forrige=Math.max(forrige??0,isNaN(x.e)?x.s:x.e)}
+  return{pct:Math.max(0,Math.round(pct)),km:Math.round(km),ladet:Math.round(ladet),el:B.el,sist:forrige}}
+function battVis(b,kort){if(!b)return'';const f=b.pct<20?'#dc2626':b.pct<40?'#ea580c':'#16a34a';
+  return `<span class="batt" title="Anslag ut fra kjørt tid i dag${TEMP!=null?` og ${String(TEMP).replace('.',',')} °C`:''}, ikke målt">${b.el?'🔋':'⛽'} <b style="color:${f}">ca. ${b.pct} %</b>${kort?'':` <span class="mut">· ca. ${b.km} km i dag${b.ladet?` · ladet ca. ${b.ladet} %-poeng`:''}</span>`}</span>`}
+// --- Dagens tilstand: hvilken buss har kjørt / kjører hvilken tur ---
+function dagsTilstand(idag){
+  const kjent={},siste={},tidAv={},inn=new Set((dagIDag()?.avvik||[]).filter(a=>a[5]==='innstilt').map(a=>a[0]));
+  for(const[id,t]of Object.entries(idag||{})){kjent[id]=t[1];const s=t[6]||'';if(!siste[t[1]]||s>tidAv[t[1]]){siste[t[1]]=id;tidAv[t[1]]=s}}
+  for(const b of LIVE.busser){kjent[b.id]=b.nr;siste[b.nr]=b.id;tidAv[b.nr]='9'}
+  return{kjent,siste,inn}}
+// Omløpene nummereres etter hvor mye de brukes: nr. 1 har mest kjøretid i løpet av dagen (så flest turer).
+const omMin=s=>{const m=tilMinutt(s);return m<240?m+1440:m};
+function omlopBruk(O){if(O._bruk)return O._bruk;
+  const b=O.omlop.map((k,i)=>{let min=0;for(const t of k){const x=O.turer[t];if(x?.[1]&&x?.[2]){let d=tilMinutt(x[2])-tilMinutt(x[1]);if(d<0)d+=1440;min+=d}}
+    const f=O.turer[k[0]];return{i,min,turer:k.length,start:f?.[1]?omMin(f[1]):9999}});
+  [...b].sort((x,y)=>y.min-x.min||y.turer-x.turer||x.start-y.start).forEach((x,r)=>x.nr=r+1);return O._bruk=b}
+const timerMin=m=>m>=60?`${Math.floor(m/60)} t${m%60?' '+m%60+' min':''}`:`${m} min`;
+function omlopNr(dt,id){const O=OMLOP[dt];if(!O)return null;if(!O._nr){O._nr={};const b=omlopBruk(O);O.omlop.forEach((k,i)=>k.forEach(t=>O._nr[t]=b[i].nr))}return O._nr[id]||null}
+// Går bakover i omløpet fra turen til siste tur der bussen er kjent i dag (logget eller live). Innstilte turer hoppes over.
+function stiBakover(id,O,T){let cur=id,steg=0,pmin=100,nmin=99;const sti=[id];
+  while(O.forrige[cur]&&steg<15){const[a,p,n]=O.forrige[cur];steg++;pmin=Math.min(pmin,p);nmin=Math.min(nmin,n);sti.push(a);
+    if(T.kjent[a])return{nr:T.kjent[a],fra:a,steg,pmin,nmin,sti};cur=a}
+  return{nr:null,steg,pmin,nmin,sti}}
+// Nest beste buss når omløpet har variert: en annen tur som har gått rett før denne turen (eller før et ledd på veien
+// bakover) enkelte dager, fulgt bakover til en buss som er kjent i dag. Samme regel som nattetesten bruker.
+function altKandidat(sti,nr,O,T){let beste=null;
+  for(const node of sti.slice(0,-1))for(const[a2,p]of (O.alt?.[node]||[])){if(sti.includes(a2))continue;
+    const b2=T.kjent[a2]||stiBakover(a2,O,T).nr;if(b2&&b2!==nr&&(!beste||p>beste.p))beste={nr:b2,p}}
+  return beste}
+function gjett(x,idag,brukt,spaadd){
+  const live=LIVE.busser.find(b=>b.id===x.id);
+  if(live)return{nr:live.nr,andel:100,steg:0,html:`<span class="chip ${live.type}">${esc(live.nr)}</span> ${esc(TYPENAVN[live.type])} <span class="sikker">LIVE</span> ${fVis(forsinkelseFor(live))}`,hvorfor:'Bussen er allerede logget på denne turen.'};
+  if(idag[x.id])return{nr:idag[x.id][1],andel:100,steg:0,html:`<span class="chip ${busstype(idag[x.id][1])}">${esc(idag[x.id][1])}</span> ${esc(TYPENAVN[busstype(idag[x.id][1])])} <span class="sikker">LOGGET</span>`,hvorfor:'Registrert på turen i dag.'};
+  const dt=dagtypeFor(iDag()),O=OMLOP[dt];
+  if(O&&O.forrige){
+    const T=dagsTilstand(idag),r=stiBakover(x.id,O,T);
+    if(r.nr){
+      const nr=r.nr,fra=O.turer[r.fra]||[],faktorer=[];let k=kalNokkel(r.steg,r.pmin,r.nmin);
+      // 1) har bussen allerede gått over i et annet omløp?
+      const naa=T.siste[nr];if(naa&&!r.sti.includes(naa)){k='avvik';const q=O.turer[naa]||TURINFO[naa]||{};faktorer.push(`bussen kjører nå en tur som ikke hører til dette omløpet${q[0]||q.linje?` (linje ${esc(q[0]||q.linje)})`:''}, så den har trolig byttet omløp`)}
+      let pst=kalib(k);
+      // 2) rekker den frem? (forsinkelse på turen den kjører nå)
+      const lv=LIVE.busser.find(b=>b.nr===nr);
+      if(lv&&k!=='avvik'&&x.avgang){const ank=O.turer[lv.id]?.[2]||TURINFO[lv.id]?.ank;const f=Math.round(forsinkelseFor(lv)||0);
+        if(ank&&f>0){const ventet=plussMin(ank,f);if(ventet>plussMin(x.avgang,10)){pst=Math.round(pst*0.6);faktorer.push(`den er ${f} min forsinket og ventes frem ${ventet}, så en annen buss kan bli satt inn`)}}}
+      // 3) batteri
+      const bt=batteri(nr);if(bt&&bt.el&&bt.pct<15){pst=Math.round(pst*0.7);faktorer.push(`batteriet er anslått til bare ca. ${bt.pct} %, så den kan bli byttet ut for lading`)}
+      // 4) innstilte turer på veien
+      const innPaa=r.sti.filter(t=>T.inn.has(t)).length;if(innPaa)faktorer.push(`${innPaa} tur${innPaa>1?'er':''} før i omløpet er innstilt, men bussen ventes å fortsette`);
+      const omn=omlopNr(dt,x.id),grunnlag=r.pmin>=90&&r.nmin>=2?`overgangene har vært like alle dagene`:`minst sikre overgang har gått slik ${r.pmin} % av gangene`;
+      // 5) usikkert omløp eller byttet buss: vis også nest beste buss
+      let alt=null;
+      if(k==='avvik'||k.endsWith('|u')){const a=altKandidat(r.sti,nr,O,T);if(a)alt={nr:a.nr,pst:kalib(k==='avvik'?'alt|avvik':'alt|u'),p:a.p}}
+      const chip=b=>`<span class="chip ${busstype(b)}">${esc(b)}</span>`;
+      const hovedTekst=`Omløp ${omn??'?'}: bussen ${T.kjent[r.fra]&&LIVE.busser.some(b=>b.id===r.fra)?'kjører nå':'kjørte'} linje ${esc(fra[0]||'?')} ${esc(fra[1]||'')}, ${r.steg} tur${r.steg>1?'er':''} tidligere i samme omløp, og ${grunnlag}. ${faktorer.length?'Men '+faktorer.join(', og ')+'. ':''}Slike gjetninger har stemt ${kalib(k)} % av gangene.`;
+      const altTekst=alt?` Alternativ: buss ${esc(alt.nr)} – den kommer fra en tur som har gått rett før i omløpet ${alt.p} % av dagene. Slike alternativer har stemt ${alt.pst} % av gangene.`:'';
+      if(alt&&alt.pst>pst){   // bussen har gått ut av omløpet, og alternativet stemmer oftere
+        return{nr:alt.nr,andel:alt.pst,steg:r.steg,html:`Trolig ${chip(alt.nr)} ${esc(TYPENAVN[busstype(alt.nr)])} <span class="sikker">${alt.pst} %</span> <span class="mut">eller</span> ${chip(nr)} <span class="sikker">${pst} %</span>`,
+          hvorfor:`Buss ${esc(alt.nr)} er mest sannsynlig: den kommer fra en tur som har gått rett før i omløpet ${alt.p} % av dagene, og slike alternativer har stemt ${alt.pst} % av gangene når bussen i omløpet har byttet. ${hovedTekst}`}}
+      return{nr,andel:pst,steg:r.steg,html:`Trolig ${chip(nr)} ${esc(TYPENAVN[busstype(nr)])} <span class="sikker">${pst} %</span>${bt?' '+battVis(bt,true):''}${alt?` <span class="mut">eller</span> ${chip(alt.nr)} <span class="sikker">${alt.pst} %</span>`:''}`,
+        hvorfor:hovedTekst+altTekst}}}
+  if(x.gjetning){const top=x.busser[0];return{html:`Trolig ${esc(TYPENAVN[x.gjetning[0]])} <span class="sikker">${x.gjetning[1]} %</span>`,hvorfor:`Ingen buss er sett i omløpet før denne turen ennå (ofte første tur fra depot). Typen er gjettet ut fra ${x.dager_sett} tidligere dager${top?`. Oftest buss ${esc(top[0])} (${top[1]}×)`:''} – hvilken buss som settes på et omløp varierer fra dag til dag.`}}
+  return{html:'<span class="mut">Ukjent – for lite data</span>',hvorfor:'Gjetningene blir bedre etter noen dager med logging.'}}
+// --- Neste turer for én buss (følger omløpet fremover) ---
+function bussPrognose(nr){
+  const dt=dagtypeFor(iDag()),O=OMLOP[dt],dag=dagIDag();if(!O||!dag)return null;
+  const B=BATT[busstype(nr)],live=LIVE.busser.find(b=>b.nr===nr),turer=turerIDag(nr,dag);
+  let cur=live?.id||(turer.length?turer[turer.length-1].id:null);if(!cur)return null;
+  const loggetAv={};for(const t of dag.turer)loggetAv[t[0]]=t[1];
+  const inn=new Set((dag.avvik||[]).filter(a=>a[5]==='innstilt').map(a=>a[0]));
+  const bt=batteri(nr,dag);let pct=bt?.pct,slutt=O.turer[cur]?.[2]||null,ut=[],steg=0,pmin=100,nmin=99;
+  while(ut.length<12){
+    const nx=O.neste[cur];if(!nx)break;const[id,p,n]=nx,info=O.turer[id];if(!info)break;
+    steg++;pmin=Math.min(pmin,p);nmin=Math.min(nmin,n);
+    const annen=loggetAv[id]&&loggetAv[id]!==nr;
+    if(annen){ut.push({id,info,annen:loggetAv[id]});break}
+    let pause=null;
+    if(slutt&&info[1]){pause=(Date.parse(`${iDag()}T${info[1]}:00`)-Date.parse(`${iDag()}T${slutt}:00`))/60000}
+    if(B&&pct!=null&&info[1]){if(pause!=null)pct+=lading(B,pause,pct);
+      const min=info[2]?Math.max(5,(Date.parse(`${iDag()}T${info[2]}:00`)-Date.parse(`${iDag()}T${info[1]}:00`))/60000):30;pct=Math.max(0,pct-forbruk(B,min/60*KMT*1.08,TEMP))}
+    ut.push({id,info,pst:kalib(kalNokkel(steg,pmin,nmin)),pct:pct!=null?Math.round(pct):null,innstilt:inn.has(id),pause:pause!=null&&pause>=40?Math.round(pause):null});
+    slutt=info[2]||slutt;cur=id}
+  return ut}
+// --- Omløp-siden: planlagte omløp i dag ---
+function visPlanlagteOmlop(){
+  const dt=dagtypeFor(iDag()),O=OMLOP[dt],el=$('oplan');if(!el)return;
+  if($('odato').value!==iDag()){el.innerHTML='';return}
+  const dn=dagNavn(iDag()),dagTekst=dn?` · ${esc(dn)}${dt==='sondag'?' (søndagsruter)':dt==='lordag'?' (lørdagsruter)':''}`:'';
+  if(!O||!O.omlop?.length){el.innerHTML=`<div class="kort"><h3>Omløp i dag${dagTekst}</h3><p class="mut">Ingen omløp er lært for ${DTNAVN[dt]} ennå. De kommer etter første loggede dag av denne typen.</p></div>`;return}
+  const idag={};for(const t of (dagIDag()?.turer||[]))idag[t[0]]=t;const T=dagsTilstand(idag),na=naHHMM();
+  const bruk=omlopBruk(O);
+  const rader=O.omlop.map((k,i)=>{const fT=O.turer[k[0]],sT=O.turer[k[k.length-1]];let nr=null,kilde='';
+    for(let j=k.length-1;j>=0;j--)if(T.kjent[k[j]]){nr=T.kjent[k[j]];kilde=LIVE.busser.some(b=>b.id===k[j])?'live':'logget';break}
+    const nesteTur=k.find(t=>(O.turer[t]?.[1]||'')>=na&&!(O.turer[t]?.[1]<'04:00'&&na>'04:00'));
+    const status=!nesteTur?'ferdig':nr?'i drift':'ikke startet';
+    const linjer=[...new Set(k.map(t=>O.turer[t]?.[0]))].sort(sortLinje);
+    let pauser=0;for(let j=1;j<k.length;j++){const a=O.turer[k[j-1]],b=O.turer[k[j]];if(a?.[2]&&b?.[1]&&tilMinutt(b[1])-tilMinutt(a[2])>=40)pauser++}
+    const avvek=status==='i drift'&&nr&&T.siste[nr]&&!k.includes(T.siste[nr]);
+    return{i:bruk[i].nr,min:bruk[i].min,start:bruk[i].start,k,fT,sT,nr,kilde,status,linjer,pauser,nesteTur,avvek}});
+  const osort=LS.get('valg-oplansort','bruk');
+  rader.sort(osort==='start'?(a,b)=>a.start-b.start||a.i-b.i:(a,b)=>a.i-b.i);
+  const filt=$('oplanfilter')?.value??'aktive';const vis=rader.filter(r=>filt==='alle'||(filt==='aktive'?r.status!=='ferdig':r.status===filt));
+  el.innerHTML=`<div class="kort"><h3>Omløp i dag (${O.omlop.length})${dagTekst}</h3>
+    <p class="mut">Et omløp er turene én buss kjører etter hverandre, ofte på flere linjer. Rekkefølgen er lært fra ${dt==='ferie'&&O.egne<O.dager.length?`${O.egne?`${O.egne} skoleferiedager og `:''}${O.dager.length-O.egne} vanlige hverdager (som teller mindre${O.egne?' og bare med turene som går i ferien':''})`:`${O.dager.length} tidligere ${DTNAVN[dt]}`}, med mest vekt på de nyeste${O.ukedag>1?` og ${String(O.ukedag).replace('.0','')} ganger så mye på samme ukedag`:''}${Object.keys(O.likhet||{}).length?` og på dagene som ligner mest på i dag (${Object.entries(O.likhet).sort((a,b)=>b[1]-a[1]).map(([d,p])=>`${new Date(d+'T12:00').toLocaleDateString('no-NO',{weekday:'short',day:'numeric',month:'short'})}: ${p} % like overganger`).join(', ')})`:''}. Bussen er den som sist er sett på et av omløpets turer i dag. Omløpene er nummerert etter hvor mye de brukes: nr. 1 har mest kjøretid i løpet av dagen.</p>
+    <div class="verktoy"><select id="oplanfilter"><option value="aktive">I drift og ikke startet</option><option value="alle">Alle omløp</option><option value="i drift">I drift</option><option value="ikke startet">Ikke startet</option><option value="ferdig">Ferdige</option></select><select id="oplansort"><option value="bruk">Mest brukt først</option><option value="start">Første avgang først</option></select></div>
+    ${vis.map(r=>`<details class="omrad"><summary><span class="omnr">${r.i}</span><span class="omtid">${esc(r.fT?.[1]||'')}–${esc(r.sT?.[2]||r.sT?.[1]||'')}</span><span>${r.linjer.map(lnr).join(' ')} <small class="mut ombruk">${r.k.length} turer · ${timerMin(r.min)} kjøring</small></span><span class="omstat">${r.nr?`<a class="chip ${busstype(r.nr)}" href="#buss-${esc(r.nr)}">${esc(r.nr)}</a>${r.avvek?' <span class="mut" title="Bussen kjører nå en tur utenfor dette omløpet">byttet?</span>':''}`:`<span class="mut">${r.status}</span>`}</span></summary>
+      <ol class="prog">${r.k.map((t,j)=>{const x=O.turer[t]||[],lg=idag[t],inn=T.inn.has(t),nx=O.neste[t],pa=j&&O.turer[r.k[j-1]]?.[2]&&x[1]?tilMinutt(x[1])-tilMinutt(O.turer[r.k[j-1]][2]):0;
+        return `${pa>=40?`<li class="mut omp">⏸ pause ${pa} min${r.nr&&BATT[busstype(r.nr)]?.el?' – trolig lading':''}</li>`:''}<li class="${inn?'innstilt':''}${(x[1]||'')<na&&!lg?' mut':''}"><b>${tidsrom(x[1],x[2])}</b> ${lnr(x[0]||'?')} ${esc(x[3]||'')} → ${esc(x[4]||'')}${lg?` <span class="chip ${busstype(lg[1])}">${esc(lg[1])}</span>`:''}${inn?' <span class="sent">Innstilt</span>':''}${nx&&nx[1]<90?` <span class="mut" title="Overgangen til neste tur har gått slik ${nx[1]} % av dagene">↓ ${nx[1]} %</span>`:''}</li>`}).join('')}</ol></details>`).join('')||'<p class="tom">Ingen omløp med dette valget.</p>'}</div>`;
+  $('oplanfilter').value=filt;$('oplanfilter').onchange=visPlanlagteOmlop;
+  $('oplansort').value=osort;$('oplansort').onchange=()=>{LS.set('valg-oplansort',$('oplansort').value);visPlanlagteOmlop()}}
+
+function visTreff(){const T=TREFF;if(!T||!T.dager?.length||!$('treffnotat'))return;const d=T.dager[T.dager.length-1],tot=T.dager.reduce((s,x)=>[s[0]+x[2],s[1]+x[3]],[0,0]);
+  const u=T.ukedag,ukTekst=!u?'':!u.testbar?' Samme ukedag får ekstra vekt når nattetesten viser at det hjelper (krever minst to av samme ukedag).':u.valgt>1?` Samme ukedag teller ${String(u.valgt).replace('.0','')} ganger mer – det ga flest riktige i nattetesten.`:' Ekstra vekt på samme ukedag ga ikke flere riktige i nattetesten, så det brukes ikke.';
+  $('treffnotat').textContent=`«Trolig buss» følger omløpet – turene én buss kjører etter hverandre, også på andre linjer – og tar hensyn til om bussen har byttet omløp, forsinkelse, innstilte turer og batteri. Når omløpet har variert, vises også nest beste buss. Etterprøvd på ${T.dager.length} dager: ${Math.round(100*tot[1]/tot[0])} % stemte (sist ${new Date(d[0]+'T12:00').toLocaleDateString('no-NO',{weekday:'long'})}: ${Math.round(100*d[3]/d[2])} %).${ukTekst}`}
+// ---------- Omløp ----------
+let omlopBusser=[];
+async function visOmlop(){
+  hentPrognosedata().then(()=>{try{lagAvvik(null)}catch(e){}visPlanlagteOmlop()});
+  const d=$('odato').value;let data;
+  try{data=await dagFil(d)}catch(e){$('ogantt').style.width='';$('ogantt').innerHTML='<div class="tom" style="padding:12px">Ingen data for denne dagen</div>';return}
+  $('ooppdatert').textContent=oppdatertTekst([data]);
+  const dagLinjer=[...new Set(data.turer.map(t=>t[2]))].sort(sortLinje);
+  const nyDag=omlopDato!==d;if(nyDag)omlopValgt=null;omlopLinjer=dagLinjer;omlopDato=d;
+  const per={};
+  for(const tr of data.turer){const[id,nr,linje,avgang,fra,til,forst,sist,fs]=tr;
+    const a=data.arkiv[id];let start=a?a[2]:null,omtr=false;
+    if(!start&&avgang){const dd=new Date(d+'T00:00:00');if(avgang<'04:00')dd.setDate(dd.getDate()+1);start=`${dagStr(dd)}T${avgang}:00`}
+    if(!start){start=forst;omtr=true}
+    let slutt=a&&a[3]?a[3]:sist;if(slutt<start)slutt=start;
+    const f=a&&a[4]!=null?Math.round(a[4]/60):fs!=null?Math.round(fs/60):null;
+    (per[nr]=per[nr]||[]).push({id,linje,avgang:avgang||start.slice(11,16),ank:ankTekst(a,tr[10],fs),fra,til,start,slutt,f,eksakt:!!(a&&a[4]!=null),omtr})}
+  omlopBusser=Object.entries(per).map(([nr,t])=>{t.sort((a,b)=>a.start.localeCompare(b.start));
+    t.forEach((x,i)=>{if(t[i+1])x.pause=Math.round((new Date(t[i+1].start)-new Date(x.slutt))/60000)});
+    return{nr,type:busstype(nr),turer:t}}).sort((a,b)=>TYPER.findIndex(x=>x[0]===a.type)-TYPER.findIndex(x=>x[0]===b.type)||a.nr.localeCompare(b.nr));
+  const planlagt=Object.values(data.arkiv).filter(a=>!a[6]).length,dekket=new Set(data.turer.map(t=>t[0]).filter(id=>data.arkiv[id])).size;
+  $('odekning').textContent=`${omlopBusser.length} busser`+(planlagt?` · ${dekket} av ${planlagt} turer har bussnummer (${Math.round(100*dekket/planlagt)} %)`:'');
+  tegnOmlop(nyDag||!omlopValgt)}
+let omlopLinjer=[],omlopDato='',omlopValgt=null;
+const OF=[[-1,'#3b82f6','tidlig'],[1.5,'#16a34a','i rute'],[3,'#eab308','1–3 min'],[5,'#f97316','3–5 min'],[Infinity,'#dc2626','over 5 min']];
+const oFarge=(t,b)=>{const m=$('ofarge').value;if(m==='type')return FARGE[b.type];if(m==='f')return t.f==null?'#6b7280':OF.find(([g])=>t.f<g)[1];return linjeFarge(t.linje)};
+function tegnOmlop(scroll){
+  const g=$('ogwrap'),d=omlopDato,m=$('ofarge').value;
+  $('oforkl').innerHTML=(m==='linje'?`<details><summary>Linjefarger (${omlopLinjer.length} linjer)</summary><div>${omlopLinjer.map(l=>`<span><i style="background:${linjeFarge(l)}"></i>${esc(l)}</span>`).join('')}</div></details>`:
+    m==='f'?OF.map(([,f,t])=>`<span><i style="background:${f}"></i>${t}</span>`).join('')+'<span><i style="background:#6b7280"></i>ukjent</span>':
+    TYPER.filter(([k])=>omlopBusser.some(b=>b.type===k)).map(([k,n])=>`<span><i style="background:${FARGE[k]}"></i>${n}</span>`).join(''))+
+    '<span class="mut">Lys blokk = omtrentlig tid · stiplet = lang pause · trykk på en buss for turene</span>';
+  if(!omlopBusser.length){$('ogantt').style.width='';$('ogantt').innerHTML='<div class="tom" style="padding:12px">Ingen bussnummer registrert denne dagen</div>';return}
+  const so=$('osort').value,busser=[...omlopBusser];
+  if(so==='start')busser.sort((a,b)=>a.turer[0].start.localeCompare(b.turer[0].start));
+  else if(so==='turer')busser.sort((a,b)=>b.turer.length-a.turer.length||a.nr.localeCompare(b.nr));
+  const d0=new Date(d+'T00:00:00'),mm=iso=>(new Date(iso)-d0)/60000;
+  let t0=1e9,t1=0;busser.forEach(b=>b.turer.forEach(t=>{t0=Math.min(t0,mm(t.start));t1=Math.max(t1,mm(t.slutt))}));
+  t0=Math.floor(t0/60)*60;t1=Math.ceil(Math.max(t1,t0+60)/60)*60;const sp=t1-t0,x=m=>100*(m-t0)/sp;
+  const z=$('ozoom').value,inn=$('ogantt');
+  inn.style.width=z==='fit'?'':`${96+sp/60*+z}px`;
+  const smal=z==='fit'||+z<100,pos=f=>`calc(78px + (100% - 96px)*${f/100})`;
+  let html='';
+  for(let h=t0;h<=t1;h+=60)html+=`<div class="gtime" style="left:${pos(x(h))}"></div>`;
+  const n=new Date(),nm=(n-d0)/60000;
+  if(nm>t0&&nm<t1)html+=`<div class="gnaa" style="left:${pos(x(nm))}"><span>${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}</span></div>`;
+  html+='<div class="grad ghode"><div class="glabel">Buss</div><div class="gakse">';
+  for(let h=t0;h<=t1;h+=smal&&z==='fit'?120:60)html+=`<span style="left:${x(h)}%${h===t0?';transform:none;margin-left:3px':''}">${String(Math.floor(h/60)%24).padStart(2,'0')}</span>`;
+  html+='</div></div>'+busser.map(b=>`<div class="grad" data-nr="${esc(b.nr)}"><div class="glabel"><span class="chip ${b.type}">${esc(b.nr)}</span></div><div class="gspor">${
+    b.turer.map((t,i)=>{const a=mm(t.start),e=Math.max(mm(t.slutt),a+6),w=Math.min(x(e),100)-x(a);
+      const p=t.pause>=40&&b.turer[i+1]?`<div class="gpause" style="left:${x(e)}%;width:${x(mm(b.turer[i+1].start))-x(e)}%" title="Pause ${t.pause} min${/^rod/.test(b.type)?' – trolig lading':''}"></div>`:'';
+      return `<div class="blokk${t.omtr?' omtr':''}" style="left:${x(a)}%;width:calc(${w}% - 2px);background:${oFarge(t,b)}" title="Linje ${esc(t.linje)} ${esc(t.avgang)}${t.ank?'–'+esc(t.ank):''} → ${esc(t.til)} · ${esc(fmtMin(t.f))}">${esc(t.linje)}${smal?'':`<small>${esc(t.til||'')}</small>`}</div>${p}`}).join('')}</div></div>`).join('');
+  inn.innerHTML=html;
+  if(omlopValgt)visOmlopDetalj(omlopValgt);
+  if(scroll&&d===iDag()&&nm>t0&&nm<t1)requestAnimationFrame(()=>{g.scrollLeft=Math.max(0,78+(nm-t0)/sp*(inn.scrollWidth-96)-g.clientWidth*.6)})}
+function visOmlopDetalj(nr){
+  const inn=$('ogantt');inn.querySelectorAll('.gdetalj').forEach(e=>e.remove());
+  const r=[...inn.querySelectorAll('.grad[data-nr]')].find(e=>e.dataset.nr===nr);
+  inn.querySelectorAll('.grad').forEach(e=>e.classList.toggle('valgt',e===r));
+  const b=omlopBusser.find(x=>x.nr===nr);if(!r||!b){omlopValgt=null;return}
+  omlopValgt=nr;const el=document.createElement('div');el.className='gdetalj';el.style.width=$('ogwrap').clientWidth+'px';
+  const ute=b.turer[b.turer.length-1],forst=b.turer[0];
+  el.innerHTML=`<h3><span class="chip ${b.type}">${esc(b.nr)}</span> ${esc(TYPENAVN[b.type])} · ${b.turer.length} turer · ${esc(forst.avgang)}–${esc(ute.ank||ute.avgang)} <a href="#buss-${esc(b.nr)}" style="font-size:13px;font-weight:400">bussprofil</a></h3><ol>`+b.turer.map(t=>`<li><b>${tidsrom(t.avgang,t.ank)}</b> linje ${esc(t.linje)} ${t.fra?esc(t.fra)+' → ':'→ '}${esc(t.til)} · ${esc(fmtMin(t.f))}${t.f!=null&&!t.eksakt?' <span class="mut">(sanntid)</span>':''}${t.pause!=null?`<span class="pause">${t.pause>=0?'pause '+t.pause+' min':'overlapper'}</span>`:''}</li>`).join('')+'</ol>';
+  el.addEventListener('click',e=>e.stopPropagation());r.after(el)}
+
+// ---------- Statistikk ----------
+let statBusser=[],sortK='turer',sortOpp=false;
+async function lastPeriode(n){const dager=(INDEKS?.dager||[]);const fra=n?dagStr(new Date(Date.now()-n*864e5)):iDag();
+  const valgt=dager.filter(d=>d>=fra&&d<=iDag());return(await Promise.all(valgt.map(d=>dagFil(d).catch(()=>null)))).filter(Boolean)}
+async function visStat(){
+  const filer=await lastPeriode(+$('speriode').value);
+  const ny=()=>({turer:0,busser:new Set(),fs:0,fn:0,sent:0});
+  const legg=(o,nr,f)=>{o.turer++;o.busser.add(nr);if(f!=null){o.fs+=f;o.fn++;o.sent+=f>180}};
+  const pt={},pl={},pb_={},timer={};TYPER.forEach(([k])=>timer[k]=Array(24).fill(0));let tot=0,eks=0;
+  for(const d of filer)for(const[id,nr,linje,avg,fra,til,forst,sist,fs]of d.turer){
+    const a=d.arkiv[id],f=a&&a[4]!=null?a[4]:fs,t=busstype(nr);tot++;if(a&&a[4]!=null)eks++;
+    legg(pt[t]=pt[t]||ny(),nr,f);const lo=pl[linje]=pl[linje]||{alle:ny()};legg(lo.alle,nr,f);legg(lo[t]=lo[t]||ny(),nr,f);
+    const b=pb_[nr]=pb_[nr]||{...ny(),linjer:new Set(),dager:new Set(),sist:''};legg(b,nr,f);b.linjer.add(linje);b.dager.add(d.dato);if(sist>b.sist)b.sist=sist;
+    const h=avg?+avg.slice(0,2):new Date(forst).getHours();if(h>=0&&h<24)timer[t][h]++}
+  const snitt=o=>o.fn?Math.round(o.fs/o.fn/6)/10:null;
+  $('soppdatert').textContent=oppdatertTekst(filer);
+  $('stotal').textContent=`${tot} turer`+(tot?` · ${Math.round(100*eks/tot)} % med eksakt forsinkelse`:'');
+  $('styper').innerHTML=TYPER.filter(([k])=>pt[k]).map(([k,n])=>{const o=pt[k];return `<div class="kort ${k}"><div class="mut">${n}</div><b>${o.turer}</b><div>turer · ${o.busser.size} busser</div><div class="mut">Snitt ${fmtMin(snitt(o))} · ${o.fn?Math.round(100*o.sent/o.fn):'–'} % &gt;3 min · ${Math.round(100*o.turer/tot)} % av turene</div></div>`}).join('')||'<div class="tom">Ingen data i perioden ennå</div>';
+  $('slinjer').innerHTML=Object.keys(pl).sort(sortLinje).map(l=>{const o=pl[l];return `<tr><td>${lnr(l)}</td>${TYPER.map(([k])=>`<td class="n${k==='ukjent'?' skjul':''}">${o[k]?.turer||''}</td>`).join('')}<td class="n"><b>${o.alle.turer}</b></td><td class="n">${fmtMin(snitt(o.alle))}</td><td class="n skjul">${o.alle.fn?Math.round(100*o.alle.sent/o.alle.fn)+' %':'–'}</td></tr>`}).join('');
+  const mx=Math.max(1,...Array.from({length:24},(_,h)=>TYPER.reduce((s,[k])=>s+timer[k][h],0)));
+  $('stimer').innerHTML=Array.from({length:24},(_,h)=>{const s=TYPER.reduce((a,[k])=>a+timer[k][h],0);if(!s)return'';
+    return `<div class="time"><span>${String(h).padStart(2,'0')}:00</span><div class="stolpe" style="width:${100*s/mx}%">${TYPER.map(([k])=>timer[k][h]?`<span style="width:${100*timer[k][h]/s}%;background:${FARGE[k]}"></span>`:'').join('')}</div><span class="mut">${s}</span></div>`}).join('')||'<div class="tom">Ingen data</div>';
+  statBusser=Object.entries(pb_).map(([nr,o])=>({nr,type:busstype(nr),typenavn:TYPENAVN[busstype(nr)],turer:o.turer,dager:o.dager.size,linjer:[...o.linjer].sort(sortLinje),sist:o.sist,snitt:snitt(o)}));
+  tegnBusser()}
+function tegnBusser(){const b=[...statBusser].sort((a,c)=>{let x=a[sortK],y=c[sortK];if(sortK==='nr'){x=+x;y=+y}if(x==null)return 1;if(y==null)return-1;return(x>y?1:x<y?-1:0)*(sortOpp?1:-1)});
+  $('sbusser').innerHTML=b.map(x=>`<tr><td><span class="chip ${x.type}">${esc(x.nr)}</span></td><td class="skjul">${esc(x.typenavn)}</td><td class="n">${x.turer}</td><td class="n skjul">${x.dager}</td><td><span class="llist">${esc(x.linjer.join(', '))}</span></td><td class="skjul">${x.sist?new Date(x.sist).toLocaleString('no-NO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–'}</td><td class="n">${fmtMin(x.snitt)}</td></tr>`).join('')||'<tr><td colspan="7" class="tom">Ingen data</td></tr>'}
+document.querySelectorAll('th.sort').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;sortOpp=sortK===k?!sortOpp:(k==='nr'||k==='typenavn');sortK=k;tegnBusser()}));
+
+// ---------- Punktlighet ----------
+async function visPunkt(){
+  let p;try{p=await hentJson('web/punkt.json',600000)}catch(e){$('ptabell').innerHTML='<tr><td colspan="6" class="tom">Ingen arkivdata ennå</td></tr>';return}
+  const n=+$('pperiode').value,fra=dagStr(new Date(Date.now()-n*864e5)),dager=Object.keys(p.dager).filter(d=>d>=fra).sort();
+  const sum={};for(const d of dager)for(const[l,v]of Object.entries(p.dager[d])){const s=sum[l]=sum[l]||[0,0,0,0,0,0,0];v.forEach((x,i)=>s[i]+=x)}
+  $('pinfo').textContent=dager.length?`${dager.length} dager med arkivdata (${dager[0]} – ${dager[dager.length-1]})`:'Ingen arkivdata i perioden';
+  const g=$('palle').value;
+  $('ptabell').innerHTML=Object.keys(sum).filter(l=>!g||gruppe(l)===g).sort(sortLinje).map(l=>{const s=sum[l];
+    return `<tr><td>${lnr(l)} <span class="mut skjul">${esc(NAVN[l]||'')}</span></td><td class="n">${s[0]}</td><td class="n">${s[1]||''}</td><td class="n skjul">${s[3]?fmtMin(Math.round(s[2]/s[3]/6)/10):'–'}</td><td class="n">${s[5]?fmtMin(Math.round(s[4]/s[5]/6)/10):'–'}</td><td class="n">${s[5]?Math.round(100*s[6]/s[5])+' %':'–'}</td></tr>`}).join('')}
+
+// ---------- Logg ----------
+async function visLogg(){
+  const d=$('ldato').value,l=$('llinje').value;$('lcsv').href=`data/${d}.csv`;
+  let data;try{data=await dagFil(d)}catch(e){$('ltabell').innerHTML='<tr><td colspan="7" class="tom">Ingen data</td></tr>';$('lsum').innerHTML='';return}
+  const r=data.turer.filter(t=>!l||t[2]===l).sort((a,b)=>sortLinje(a[2],b[2])||(a[3]||'').localeCompare(b[3]||''));
+  $('lsum').innerHTML=teller(r.map(t=>busstype(t[1])));$('loppdatert').textContent=oppdatertTekst([data]);
+  $('ltabell').innerHTML=r.map(tr=>{const[id,nr,linje,avg,fra,til,forst,sist,fs]=tr;const a=data.arkiv[id],f=a&&a[4]!=null?Math.round(a[4]/60):fs!=null?Math.round(fs/60):null;
+    return `<tr><td>${esc(avg||'–')}</td><td>${esc(ankTekst(data.arkiv[id],tr[10],fs)||'–')}</td><td>${lnr(linje)}</td><td><span class="chip ${busstype(nr)}">${esc(nr)}</span></td><td class="skjul">${esc(fra)}</td><td>${esc(til)}</td><td class="n">${fmtMin(f)}</td></tr>`}).join('')||'<tr><td colspan="7" class="tom">Ingen turer registrert</td></tr>'}
+
+// ---------- Bussprofil ----------
+function busStatus(live){const i=TURINFO[live.id]||{},f=forsinkelseFor(live);return `<span class="status-ute">Ute nå på ${lnr(live.linje)} ${esc(i.til?'mot '+i.til:NAVN[live.linje]||'')} ${fVis(f)} · <a href="#kart" data-fokus="${esc(live.nr)}">Vis på kart</a></span>`}
+async function visBussPrognose(nr){
+  await hentPrognosedata();let dag=null;try{dag=await dagFil(iDag());lagAvvik(dag)}catch(e){}
+  const bt=batteri(nr,dag),pr=bussPrognose(nr),B=BATT[busstype(nr)];
+  if(!bt&&!pr?.length){$('bprognose').innerHTML='';return}
+  $('bprognose').innerHTML=`<div class="bprog">${bt?`<div><b>${bt.el?'Batteri':'Drivstoff'} nå (anslag):</b> ${battVis(bt)}</div>`:''}
+    ${pr&&pr.length?`<h3 style="margin:10px 0 4px">Neste turer i omløpet${(()=>{const n=omlopNr(dagtypeFor(iDag()),LIVE.busser.find(b=>b.nr===nr)?.id||turerIDag(nr,dag).slice(-1)[0]?.id);return n?` (omløp ${n})`:''})()} – prognose</h3><ol class="prog">${pr.map(p=>p.annen?`<li class="mut">${esc(p.info[1])} linje ${esc(p.info[0])}: kjøres i dag av <a href="#buss-${esc(p.annen)}">${esc(p.annen)}</a> – kjeden er brutt</li>`:
+      `${p.pause?`<li class="mut omp">⏸ pause ${p.pause} min${B?.el?' – trolig lading':''}</li>`:''}<li${p.innstilt?' class="innstilt"':''}><b>${tidsrom(p.info[1],p.info[2])}</b> ${lnr(p.info[0])} ${esc(p.info[3]||'')} → ${esc(p.info[4]||'')} <span class="sikker">${p.pst} %</span>${p.pct!=null?` <span class="mut">${B?.el?'🔋':'⛽'} ca. ${p.pct} % etterpå</span>`:''}${p.innstilt?' <span class="sent">Innstilt</span>':''}</li>`).join('')}</ol>`:''}
+    <p class="mut" style="font-size:12px;margin:6px 0 0">${bt?.el?'Batteriet er regnet ut fra hvor lenge bussen har kjørt i dag, temperaturen og antatt lading i pauser på minst 40 minutter – det er ikke målt. ':bt?'Drivstoff er andel av antatt rekkevidde, regnet ut fra kjørt tid i dag. ':''}Turene videre følger omløpet bussen er på (lært fra tidligere dager, også på andre linjer); prosenten er hvor ofte slike gjetninger har stemt.</p></div>`}
+function visBussLive(){const nr=bussNr();if(!nr||!$('bute'))return;const live=LIVE.busser.find(b=>b.nr===nr);$('bute').innerHTML=live?busStatus(live):'<span class="mut">Ikke ute akkurat nå</span>'}
+const MODELL={'rod-kort':'BYD K9UD elbuss, 12 m','rod-lang':'BYD B15 elbuss, 15 m','gronn-kort':'Scania Interlink LD biogass, 12,6 m · 2 aksler · 47 seter','gronn-lang':'Scania Interlink LD biogass, 14,9 m · 3 aksler · 59 seter','innleid':'Lånt eller innleid buss (ikke vanlig Nobina-nummer)','ukjent':'Ukjent type'};
+const bussNr=()=>(location.hash.match(/^#buss-([A-Za-z0-9-]+)$/)||[])[1];
+async function visBuss(){
+  const nr=bussNr();if(!nr)return;const type=busstype(nr);
+  const filer=await lastPeriode(+$('bperiode').value);
+  const turer=[];
+  for(const d of filer)for(const t of d.turer){if(t[1]!==nr)continue;const[id,,linje,avg,fra,til,forst,sist,fs]=t,a=d.arkiv[id];
+    let start=a?a[2]:null;if(!start&&avg){const dd=new Date(d.dato+'T00:00:00');if(avg<'04:00')dd.setDate(dd.getDate()+1);start=`${dagStr(dd)}T${avg}:00`}
+    turer.push({dato:d.dato,id,linje,avg:avg||(forst||'').slice(11,16),ank:ankTekst(a,t[10],fs),fra,til,start:start||forst,slutt:a&&a[3]?a[3]:sist,f:a&&a[4]!=null?a[4]:fs,eksakt:!!(a&&a[4]!=null)})}
+  turer.sort((a,b)=>a.start.localeCompare(b.start));
+  const live=LIVE.busser.find(b=>b.nr===nr);KJENTE.add(nr);
+  let ute='<span class="mut">Ikke ute akkurat nå</span>';
+  if(live)ute=busStatus(live);
+  $('bhode').innerHTML=`<div class="merke ${type}">${esc(nr)}<small>${esc(TYPENAVN[type])}</small></div>${stjerne('b',nr)}<div style="flex:1"><div><b>${esc(MODELL[type])}</b></div><div id="bute">${ute}</div>${klokke('b'+nr)}${turer.length?`<div class="mut">Først sett ${new Date(turer[0].start).toLocaleDateString('no-NO',{day:'numeric',month:'short'})} · sist sett ${new Date(turer[turer.length-1].slutt||turer[turer.length-1].start).toLocaleString('no-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`:''}</div>`;
+  visBussPrognose(nr);
+  if(!turer.length){$('btall').innerHTML='';$('blinjer').innerHTML='<p class="tom">Ingen turer registrert for denne bussen i perioden.</p>';$('btimer').innerHTML='';$('bdager').innerHTML='';return}
+  const dager=[...new Set(turer.map(t=>t.dato))],med=turer.filter(t=>t.f!=null),snitt=med.length?Math.round(med.reduce((s,t)=>s+t.f,0)/med.length/6)/10:null,
+    sent=med.length?Math.round(100*med.filter(t=>t.f>180).length/med.length):null;
+  $('btall').innerHTML=`<div class="kort ${type}"><div class="mut">Turer</div><b>${turer.length}</b><div class="mut">${(turer.length/dager.length).toFixed(1)} per dag i drift</div></div>
+    <div class="kort ${type}"><div class="mut">Dager i drift</div><b>${dager.length}</b><div class="mut">av ${filer.length} dager med data</div></div>
+    <div class="kort ${type}"><div class="mut">Snitt forsinkelse</div><b>${esc(fmtMin(snitt))}</b><div class="mut">${sent??'–'} % over 3 min</div></div>
+    <div class="kort ${type}"><div class="mut">Linjer</div><b>${new Set(turer.map(t=>t.linje)).size}</b><div class="mut">ulike linjer</div></div>`;
+  const pl={};turer.forEach(t=>pl[t.linje]=(pl[t.linje]||0)+1);const mx=Math.max(...Object.values(pl));
+  $('blinjer').innerHTML=Object.entries(pl).sort((a,b)=>b[1]-a[1]).map(([l,n])=>`<div class="linjerad"><span>${lnr(l)} ${esc(NAVN[l]||'')}</span><div class="stolpe" style="width:${100*n/mx}%;background:${linjeFarge(l)}"></div><span class="mut">${n}</span></div>`).join('');
+  const t24=Array(24).fill(0);turer.forEach(t=>{const h=new Date(t.start).getHours();t24[h]++});const m24=Math.max(1,...t24);
+  $('btimer').innerHTML=t24.map((n,h)=>n?`<div class="time"><span>${String(h).padStart(2,'0')}:00</span><div class="stolpe" style="width:${100*n/m24}%;background:${FARGE[type]}"></div><span class="mut">${n}</span></div>`:'').join('');
+  $('bdager').innerHTML=dager.slice().reverse().map(d=>{const td=turer.filter(t=>t.dato===d),ls=[...new Set(td.map(t=>t.linje))].sort(sortLinje);
+    return `<details class="dagrad"><summary><b>${new Date(d+'T12:00').toLocaleDateString('no-NO',{weekday:'short',day:'numeric',month:'short'})}</b><span>${esc(td[0].avg)}–${esc(new Date(td[td.length-1].slutt||td[td.length-1].start).toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit'}))}</span><span class="mut">${td.length} turer · linje ${esc(ls.join(', '))}</span></summary>
+      <ol>${td.map(t=>`<li><b>${tidsrom(t.avg,t.ank)}</b> linje ${esc(t.linje)} ${t.fra?esc(t.fra)+' → ':'→ '}${esc(t.til||'')} · ${esc(fmtMin(t.f==null?null:Math.round(t.f/60)))}${t.f!=null&&!t.eksakt?' <span class="mut">(sanntid)</span>':''}</li>`).join('')}</ol></details>`}).join('')}
+
+// ---------- Avvik ----------
+let MELDINGER=null,meldTid=0;
+async function hentMeldinger(){
+  if(MELDINGER&&Date.now()-meldTid<300000)return MELDINGER;
+  const r=await fetch('https://api.entur.io/realtime/v1/gtfs-rt/alerts?datasource=OST');if(!r.ok)throw new Error('Entur svarte '+r.status);
+  const ut=[];
+  const tekstAv=v=>{let beste='';for(const[g,x]of pb(v))if(g===1){let t='',sp='';for(const[h,y]of pb(x)){if(h===1)t=tekst(y);if(h===2)sp=tekst(y)}if(!beste||/^n[bo]/.test(sp))beste=t}return beste};
+  for(const[f,e]of pb(await r.arrayBuffer())){if(f!==2)continue;const a=pb(e).find(x=>x[0]===5);if(!a)continue;
+    const o={linjer:[],tittel:'',tekst:'',slutt:null};
+    for(const[g,v]of pb(a[1])){
+      if(g===5)for(const[h,y]of pb(v)){if(h===2){const rr=tekst(y);o.linjer.push(rr.split('_').pop())}}
+      if(g===10)o.tittel=tekstAv(v);if(g===11)o.tekst=tekstAv(v);
+      if(g===1)for(const[h,y]of pb(v))if(h===2)o.slutt=y}
+    ut.push(o)}
+  MELDINGER=ut;meldTid=Date.now();return ut}
+async function visAvvik(){
+  visAvvikIdag().catch(e=>{$('vidag').innerHTML='<p class="mut">Klarte ikke å laste dagens avvik.</p>'});
+  try{const m=await hentMeldinger();const nob=m.filter(x=>x.linjer.some(l=>LINJER.includes(l)));const gen=m.filter(x=>!x.linjer.length);
+    $('vmeldinger').innerHTML=(nob.length?nob.map(x=>`<div class="melding"><b>${esc(x.tittel)}</b>${esc(x.tekst)}<div class="mut">Gjelder linje ${x.linjer.filter(l=>LINJER.includes(l)).map(lnr).join(' ')}</div></div>`).join(''):'<p class="mut">Ingen aktive meldinger for Nobina-linjene.</p>')+
+      (gen.length?`<details><summary class="mut">${gen.length} generelle meldinger for Østfold</summary>${gen.map(x=>`<div class="melding"><b>${esc(x.tittel)}</b>${esc(x.tekst)}</div>`).join('')}</details>`:'')}
+  catch(e){$('vmeldinger').innerHTML='<p class="mut">Får ikke hentet meldinger fra Entur akkurat nå.</p>'}
+  visAvvikLive();
+  await visAvvikHistorikk()}
+async function visAvvikIdag(){
+  await hentOKT();let d=null;try{d=await dagFil(iDag())}catch(e){}
+  if(!d&&naHHMM()<'04:00')try{d=await dagFil(dagStr(new Date(Date.now()-864e5)))}catch(e){}   // nattavganger fra i går
+  lagAvvik(d||{dato:iDag(),avvik:[]});
+  const liste=Object.values(AVVIK_IDAG).sort((a,b)=>(a.avg||'').localeCompare(b.avg||''));
+  const inn=liste.filter(a=>a.type==='innstilt'),del=liste.filter(a=>a.type==='delvis'),eks=liste.filter(a=>a.type==='ekstra');
+  const fot=`<p class="mut" style="margin-top:10px">Kilder: Østfold kollektivtrafikks trafikkmeldinger (sanntid) og Enturs sanntidsdata (SIRI-ET, lagret ca. hvert 15. minutt). ${oppdatertTekst(d?[d]:[])}</p>`;
+  if(!inn.length&&!del.length&&!eks.length){$('vidag').innerHTML='<p class="mut">Ingen innstilte Nobina-turer er registrert i dag.</p>'+fot;return}
+  const kom=[...inn,...del].filter(erKommende);
+  // per linje, med andel av planlagte avganger (fra rutehistorikken)
+  const pl={};inn.forEach(a=>pl[a.linje]=(pl[a.linje]||0)+1);
+  const linjer=Object.keys(pl).sort((a,b)=>pl[b]-pl[a]||sortLinje(a,b));
+  await Promise.all(linjer.map(l=>avgangerFor(l).catch(()=>null)));
+  const dt=dagtypeFor(iDag());
+  const linjeHtml=linjer.map(l=>{const plan=avgListe(AVG[l],dt).filter(x=>x.avgang).length,n=pl[l],pct=plan?Math.round(100*n/plan):null;
+    return `<div class="linjerad bred"><span>${lnr(l)} ${esc(NAVN[l]||'')}</span><div class="stolpe" style="width:${plan?Math.max(4,Math.min(100,100*n/plan)):Math.min(100,n*8)}%;background:${pct!=null&&pct>=25?'#dc2626':'#ea580c'}"></div><span class="mut" title="${plan?`av ca. ${plan} avganger i dag`:''}"><b>${n}</b>${pct!=null?` (${pct} %)`:''}</span></div>`}).join('');
+  const fl=(n,en,flere)=>`${n} ${n===1?en:flere}`;
+  $('vidag').innerHTML=`<p><b>${fl(inn.length,'innstilt tur','innstilte turer')}</b>${del.length?` og <b>${fl(del.length,'delvis innstilt','delvis innstilte')}</b>`:''} i dag${eks.length?`, pluss ${fl(eks.length,'ekstratur','ekstraturer')}`:''}. ${kom.length?`<b>${kom.length}</b> av dem er ikke kjørt ennå.`:'Alle er allerede passert.'}</p>
+    ${linjeHtml?`<div class="underoverskrift">Per linje (andel av dagens avganger)</div>${linjeHtml}`:''}
+    ${kom.length?`<div class="underoverskrift">Kommende</div>${kom.map(a=>avvikRad(a)).join('')}`:''}
+    ${liste.length>kom.length?`<details ${kom.length?'':'open'}><summary class="underoverskrift" style="cursor:pointer">Tidligere i dag (${liste.length-kom.length})</summary>${liste.filter(a=>!kom.includes(a)).map(a=>avvikRad(a)).join('')}</details>`:''}${fot}`}
+function visAvvikLive(){
+  const fs=LIVE.busser.map(b=>({...b,f:forsinkelseFor(b)})).filter(b=>b.f!=null&&b.f>=5).sort((a,b)=>b.f-a.f).slice(0,15);
+  $('vforsinket').innerHTML=fs.length?fs.map(b=>{const i=TURINFO[b.id]||{};return `<div class="avvikrad"><span class="chip ${b.type}">${esc(b.nr)}</span><span>${lnr(b.linje)}</span><span>${esc(i.til||NAVN[b.linje]||'')}${i.avgang?` <span class="mut">avg. ${esc(i.avgang)}</span>`:''}</span>${fVis(b.f)}</div>`}).join(''):'<p class="mut">Ingen busser er 5 minutter eller mer forsinket akkurat nå.</p>'}
+async function visAvvikHistorikk(){
+  const filer=(await lastPeriode(14)).filter(d=>d.dato!==iDag()),liste=[];
+  for(const d of filer){const sett=new Set();
+    for(const[id,a]of Object.entries(d.arkiv))if(a[6]){sett.add(id);liste.push({dato:d.dato,id,linje:a[0],avg:a[1]})}
+    for(const a of d.avvik||[])if(a[5]==='innstilt'&&!sett.has(a[0]))liste.push({dato:d.dato,id:a[0],linje:a[1],avg:a[2],fra:a[3],til:a[4]})}
+  liste.sort((a,b)=>(b.dato+b.avg).localeCompare(a.dato+a.avg));
+  const pl={};liste.forEach(x=>pl[x.linje]=(pl[x.linje]||0)+1);
+  $('vinnsum').textContent=liste.length?`${liste.length} innstilte turer de siste 14 dagene.`:'';
+  const topp=Object.entries(pl).sort((a,b)=>b[1]-a[1]).slice(0,10),mx=topp.length?topp[0][1]:1;
+  $('vinnlinjer').innerHTML=topp.map(([l,n])=>`<div class="linjerad"><span>${lnr(l)} ${esc(NAVN[l]||'')}</span><div class="stolpe" style="width:${100*n/mx}%;background:#ea580c"></div><span class="mut">${n}</span></div>`).join('');
+  $('vinnstilt').innerHTML=liste.length?liste.slice(0,60).map(x=>{const i=TURINFO[x.id]||{};return `<div class="avvikrad"><span class="mut">${new Date(x.dato+'T12:00').toLocaleDateString('no-NO',{weekday:'short',day:'numeric',month:'short'})}</span><b>${esc(x.avg)}</b><span>${lnr(x.linje)} ${esc(x.til||i.til||NAVN[x.linje]||'')}</span><span class="sent">Innstilt</span></div>`}).join(''):'<p class="mut">Ingen innstilte turer i arkivet de siste 14 dagene.</p>';
+  const ig=dagStr(new Date(Date.now()-864e5));let ig_d=null;try{ig_d=await dagFil(ig)}catch(e){}
+  if(!ig_d){$('vigaar').innerHTML='<p class="mut">Arkivet for i går er ikke hentet ennå (kommer ca. kl. 07:40).</p>';return}
+  const bussFor={};for(const t of ig_d.turer)bussFor[t[0]]=t[1];
+  const verst=Object.entries(ig_d.arkiv).filter(([,a])=>!a[6]&&a[4]!=null).sort((a,b)=>b[1][4]-a[1][4]).slice(0,10);
+  if(!verst.length){$('vigaar').innerHTML='<p class="mut">Arkivet for i går er ikke hentet ennå. Det hentes fra Entur hver morgen etter ca. kl. 07.</p>';return}
+  $('vigaar').innerHTML=verst.map(([id,a])=>{const nr=bussFor[id],i=TURINFO[id]||{};return `<div class="avvikrad"><b>${esc(a[1])}</b><span>${lnr(a[0])}</span><span>${esc(i.til||linjeTittel(a[0]))} ${nr?`<span class="chip ${busstype(nr)}">${esc(nr)}</span>`:''}</span>${fVis(Math.round(a[4]/60))}</div>`}).join('')}
+
+// ---------- Klikk på bussnummer hvor som helst ----------
+document.addEventListener('click',e=>{
+  const fv=e.target.closest('[data-fav]');
+  if(fv){e.preventDefault();e.stopPropagation();const[k,v]=fv.dataset.fav.split(/:(.*)/s);byttFav(k,v);
+    document.querySelectorAll(`[data-fav="${CSS.escape(fv.dataset.fav)}"]`).forEach(x=>{const p=erFav(k,v);x.classList.toggle('paa',p);x.textContent=p?'★':'☆';x.title=p?'Fjern fra favoritter':'Legg til i favoritter'});
+    if(aktiv()==='live')visLive();return}
+  const fk=e.target.closest('[data-fokus]');if(fk){FOKUS=fk.dataset.fokus;return}
+  const el=e.target.closest('.chip,.merke');if(!el||el.closest('.teller')||el.closest('.glabel')||el.closest('#bhode'))return;
+  const nr=(el.firstChild&&el.firstChild.nodeType===3?el.firstChild.textContent:el.textContent).trim();
+  if(/^[A-Za-z0-9-]{3,12}$/.test(nr)&&/\d/.test(nr)){e.preventDefault();location.hash='buss-'+nr}});
+
+// ---------- Navigasjon og oppstart ----------
+// ---------- Varsler (ntfy) ----------
+const NTFY='busslogg-ub7q3';
+const ntfyEmne=e=>`${NTFY}-${e}`;
+const mobil=/Android|iPhone|iPad/i.test(navigator.userAgent);
+const ntfyLenke=e=>mobil?`ntfy://ntfy.sh/${ntfyEmne(e)}`:`https://ntfy.sh/${ntfyEmne(e)}`;
+const klokke=e=>`<a class="klokke" href="#varsler" title="Få varsler på mobilen">🔔 Varsler</a>`;
+function vRad(e,tittel,sub){return `<div class="vrad"><div class="fi"><b>${tittel}</b>${sub?`<div class="mut">${sub}</div>`:''}<code>${esc(ntfyEmne(e))}</code></div><a class="vknapp" href="${ntfyLenke(e)}" target="_blank" rel="noopener">Abonner</a></div>`}
+function visVarsler(){
+  $('valle').innerHTML=vRad('alle','Alle innstilte turer + ukesrapport','Alle Nobina-linjer i Nedre Glomma');
+  $('vlinjer').innerHTML=FAV.l.length?[...FAV.l].sort(sortLinje).map(l=>vRad('l'+l,'Linje '+esc(l),esc(NAVN[l]||'')+' · innstilte turer og forsinkelser over 15 min')).join(''):'<p class="mut">Du har ingen favorittlinjer ennå. Trykk ☆ ved en linje, så dukker den opp her.</p>';
+  $('vbusser').innerHTML=FAV.b.length?[...FAV.b].sort().map(n=>vRad('b'+n,'Buss '+esc(n),esc(TYPENAVN[busstype(n)])+' · varsel når bussen kommer ut for dagen')).join(''):'<p class="mut">Du har ingen favorittbusser ennå. Trykk ☆ på en bussprofil, så dukker den opp her.</p>';
+  visVfri()}
+function visVfri(){const q=($('vfri').value||'').trim();if(!q){$('vfriut').innerHTML='';return}
+  const ut=[];if(LINJER.includes(q))ut.push(vRad('l'+q,'Linje '+esc(q),esc(NAVN[q]||'')));
+  if(/^\d{4}$/.test(q)||/\D/.test(q)&&q.length>2)ut.push(vRad('b'+q.replace(/[^A-Za-z0-9-]/g,''),'Buss '+esc(q),esc(TYPENAVN[busstype(q)])));
+  $('vfriut').innerHTML=ut.join('')||'<p class="mut">Fant ingen linje eller buss med det nummeret.</p>'}
+
+// ---------- Flåten ----------
+const DAG_MS=86400000;
+async function visFlate(){
+  await hentPrognosedata();try{lagAvvik(await dagFil(iDag()))}catch(e){}
+  let f;try{f=await hentJson('web/flate.json',300000)}catch(e){$('fliste').innerHTML='<p class="tom">Flåteoversikten er ikke laget ennå.</p>';return}
+  const liveNr={};LIVE.busser.forEach(b=>liveNr[b.nr]=b);const idag=dagStr(new Date());
+  const rader=f.busser.map(([nr,type,sist,forste,turer,dager,linje])=>{
+    const l=liveNr[nr];let st,tekst;
+    if(l){st='ute';tekst=`Ute nå · linje ${esc(l.linje)}`}
+    else if(!sist){st='aldri';tekst='Ikke sett siden loggingen startet'}
+    else{const d=Math.floor((new Date(idag+'T00:00:00')-new Date(sist.slice(0,10)+'T00:00:00'))/DAG_MS),kl=sist.slice(11,16);
+      if(d<=0){st='idag';tekst=`Sett i dag ${kl}`}else if(d===1){st='idag';tekst=`Sett i går ${kl}`}
+      else{st=d>=3?'borte':'idag';tekst=`Ikke sett på ${d} dager`}}
+    return{nr,type,sist,forste,turer,dager,linje,st,tekst,dg:sist?Math.floor((Date.now()-new Date(sist))/DAG_MS):1e9}});
+  Object.keys(liveNr).filter(n=>!rader.some(r=>r.nr===n)).forEach(n=>rader.push({nr:n,type:busstype(n),sist:null,turer:0,dager:0,linje:liveNr[n].linje,st:'ute',tekst:`Ute nå · linje ${esc(liveNr[n].linje)}`,dg:0}));
+  const fs=$('fstatus').value,so=$('fsort').value;
+  const vis=rader.filter(r=>!fs||(fs==='idag'?(r.st==='ute'||r.tekst.startsWith('Sett i dag')):r.st===fs));
+  const sorter={nr:(a,b)=>a.nr.localeCompare(b.nr,'no',{numeric:true}),sist:(a,b)=>(b.st==='ute')-(a.st==='ute')||(b.sist||'').localeCompare(a.sist||''),lengst:(a,b)=>b.dg-a.dg||a.nr.localeCompare(b.nr),turer:(a,b)=>b.turer-a.turer}[so];
+  vis.sort(sorter);
+  const ant=k=>rader.filter(r=>r.st===k).length,idagN=rader.filter(r=>r.st==='ute'||r.tekst.startsWith('Sett i dag')).length;
+  $('fsum').innerHTML=`<b>${ant('ute')}</b> ute nå · <b>${idagN}</b> sett i dag · <b>${ant('borte')}</b> ikke sett på 3+ dager · <b>${ant('aldri')}</b> aldri sett`;
+  $('fnote').textContent=`${f.i_flaten} busser i flåten · logget siden ${new Date(f.logget_fra+'T00:00:00').toLocaleDateString('no-NO',{day:'numeric',month:'long'})} · turer og dager gjelder siste 30 dager`;
+  const rad=r=>`<div class="frad"><a class="chip ${r.type}" href="#buss-${esc(r.nr)}">${esc(r.nr)}</a><div class="fi"><div class="fs ${r.st}">${r.tekst}</div><div class="mut" style="font-size:12px">${(r.st==='ute'||r.tekst.startsWith('Sett i dag'))?(()=>{const bt=batteri(r.nr);return bt?battVis(bt,true)+' · ':''})():''}${r.turer?`${r.turer} turer på ${r.dager} ${r.dager===1?'dag':'dager'}`:'Ingen turer'}${r.linje&&r.st!=='ute'?` · sist på linje ${esc(r.linje)}`:''}</div></div>${stjerne('b',r.nr)}</div>`;
+  if(so==='nr'&&!fs){const apne=new Set([...document.querySelectorAll('#fliste details[open]')].map(d=>d.dataset.k));
+    $('fliste').innerHTML=TYPER.map(([k,n])=>{const g=vis.filter(r=>r.type===k);if(!g.length)return'';const ute=g.filter(r=>r.st==='ute'||r.tekst.startsWith('Sett i dag')).length,borte=g.filter(r=>r.st==='borte'||r.st==='aldri').length;
+      return `<details class="fgr" data-k="${k}"${apne.has(k)?' open':''}><summary><span class="chip ${k}">${esc(n)}</span><span class="fgi"><b>${g.length} busser</b> <span class="mut">${esc(MODELL[k])}</span><span class="fgs"><span class="fs ute">${ute} i drift i dag</span>${borte?` · <span class="fs borte">${borte} ikke sett på lenge</span>`:''}</span></span></summary>`+g.map(rad).join('')+'</details>'}).join('')}
+  else $('fliste').innerHTML=vis.map(rad).join('')||'<p class="tom">Ingen busser i dette utvalget.</p>'}
+
+// ---------- Ukesrapport ----------
+let UKE=null;
+const ukeNavn=u=>'Uke '+parseInt(u.split('-W')[1],10);
+async function visUke(){
+  try{UKE=await hentJson('web/uke.json',300000);UKE.uker=[...UKE.uker].sort((a,b)=>b.uke.localeCompare(a.uke))}catch(e){$('utall').innerHTML='<p class="tom">Ukesrapporten er ikke laget ennå.</p>';return}
+  const sel=$('uvalg');if(sel.options.length!==UKE.uker.length){const v=sel.value;sel.innerHTML=UKE.uker.map(u=>`<option value="${u.uke}">${ukeNavn(u.uke)} ${u.uke.slice(0,4)}</option>`).join('');if(v)sel.value=v}
+  const u=UKE.uker.find(x=>x.uke===sel.value)||UKE.uker[0];if(!u)return;sel.value=u.uke;
+  const ds=s=>new Date(s+'T00:00:00').toLocaleDateString('no-NO',{weekday:'short',day:'numeric',month:'short'});
+  const forrige=UKE.uker[UKE.uker.indexOf(u)+1];
+  const diff=(a,b,enh,inv)=>b==null||a==null?'':(()=>{const d=Math.round((a-b)*10)/10;if(!d)return'<div class="mut">som uka før</div>';const bra=inv?d<0:d>0;return `<div class="mut" style="color:${bra?'#15803d':'#b45309'}">${d>0?'+':''}${String(d).replace('.',',')}${enh} fra uka før</div>`})();
+  $('uperiode').textContent=`${ds(u.fra)} – ${ds(u.til)} · ${u.dager} ${u.dager===1?'dag':'dager'} med data${u.dager<7?' (ufullstendig uke)':''}`;
+  const fmt=x=>x==null?'–':String(x).replace('.',',');
+  $('utall').innerHTML=`<div class="kort"><div class="mut">Turer logget</div><b>${u.turer.toLocaleString('no-NO')}</b><div class="mut">${u.ant_busser} ulike busser</div></div>
+<div class="kort"><div class="mut">Snittforsinkelse</div><b>${u.snitt_min==null?'–':(u.snitt_min>0?'+':'')+fmt(u.snitt_min)+' min'}</b>${diff(u.snitt_min,forrige&&forrige.snitt_min,' min',true)}</div>
+<div class="kort"><div class="mut">Over 3 min sent</div><b>${u.andel_sent==null?'–':u.andel_sent+' %'}</b>${diff(u.andel_sent,forrige&&forrige.andel_sent,' %-poeng',true)}</div>
+<div class="kort"><div class="mut">Innstilte turer</div><b>${u.innstilt}</b>${forrige?`<div class="mut">${forrige.innstilt} uka før</div>`:''}</div>`;
+  const lin=[...u.linjer].sort((a,b)=>(b[1]>=10)-(a[1]>=10)||(b[3]??-99)-(a[3]??-99));
+  $('ulinjer').innerHTML=lin.map(([l,t,i,s,a])=>`<tr><td>${lnr(l)} <span class="mut skjul">${esc(NAVN[l]||'')}</span></td><td class="n">${t}</td><td class="n ${s==null?'':s>=5?'f-mye':s>=2?'f-litt':'f-ok'}">${s==null?'–':(s>0?'+':'')+fmt(s)+' min'}</td><td class="n">${a==null?'–':a+' %'}</td><td class="n">${i?`<b style="color:#b91c1c">${i}</b>`:'–'}</td></tr>`).join('')||'<tr><td colspan="5" class="tom">Ingen data</td></tr>';
+  const maks=Math.max(...u.typer.map(t=>t[3]||0),1);
+  $('utyper').innerHTML=u.typer.map(([k,n,t,s,a])=>`<div class="frad"><span class="chip ${k}" style="min-width:90px">${esc(TYPENAVN[k]||n)}</span><div class="fi"><span class="ubar" style="width:${Math.max(4,Math.round(120*(s||0)/maks))}px;background:${FARGE[k]||'#888'}"></span> <b>${s==null?'–':(s>0?'+':'')+fmt(s)+' min'}</b> <span class="mut">snitt · ${a==null?'–':a+' %'} over 3 min · ${t} turer</span></div></div>`).join('');
+  $('ubusser').innerHTML=u.busser.map(([nr,n],i)=>`<div class="frad"><span class="mut" style="width:18px">${i+1}.</span><a class="chip ${busstype(nr)}" href="#buss-${esc(nr)}">${esc(nr)}</a><div class="fi">${n} turer</div></div>`).join('')}
+
+// ---------- Holdeplass (avgangstavle med forventet buss) ----------
+const ENTUR_HODE={'ET-Client-Name':'ulrikboyn-busslogg','Content-Type':'application/json'};
+const NOBINA='OST:Operator:254';
+const hpId=()=>{const m=location.hash.match(/^#holdeplass-(.+)$/);return m?decodeURIComponent(m[1]):null};
+let HP={id:null,tid:0,data:null},hpSokTid=0;
+const HPFAV=()=>LS.get('hp',[]);
+function hpLagre(id,navn){const l=HPFAV().filter(x=>x.id!==id);l.unshift({id,navn});LS.set('hp',l.slice(0,12))}
+function hpByttFav(id,navn){const l=HPFAV(),i=l.findIndex(x=>x.id===id);if(i>=0&&l[i].fav){l[i].fav=false}else if(i>=0){l[i].fav=true}else l.unshift({id,navn,fav:true});LS.set('hp',l);visHpFav();hpTegn()}
+const hpErFav=id=>HPFAV().some(x=>x.id===id&&x.fav);
+function hpLenke(id,navn,sub){return `<a class="hprad" href="#holdeplass-${encodeURIComponent(id)}"><b>${esc(navn)}</b>${sub?`<span class="mut">${esc(sub)}</span>`:''}</a>`}
+function visHpFav(){const l=HPFAV(),fav=l.filter(x=>x.fav),sist=l.filter(x=>!x.fav).slice(0,5);
+  $('hpfav').innerHTML=(fav.length?`<h3>Mine holdeplasser</h3><div class="hpliste">${fav.map(x=>hpLenke(x.id,x.navn,'★')).join('')}</div>`:'')
+    +(sist.length?`<h3>Sist brukt</h3><div class="hpliste">${sist.map(x=>hpLenke(x.id,x.navn)).join('')}</div>`:'')
+    +(!l.length?'<p class="mut">Søk etter en holdeplass, eller trykk «Nær meg». Du ser de neste Nobina-avgangene, og hvilken buss som trolig kommer: sikkert når bussen allerede er ute, ellers ut fra omløpet (hvilken tur bussen pleier å kjøre før).</p>':'')}
+function geoTreff(f){return (f||[]).filter(x=>/^NSR:StopPlace:/.test(x.properties.id)).map(x=>({id:x.properties.id,navn:x.properties.name,sted:[x.properties.locality||x.properties.county].filter(Boolean).join(', '),avst:x.properties.distance}))}
+async function hpSok(q){const n=++hpSokTid;q=q.trim();if(q.length<2){$('hpforslag').innerHTML='';return}
+  try{const r=await fetch(`https://api.entur.io/geocoder/v1/autocomplete?text=${encodeURIComponent(q)}&layers=venue&size=10&focus.point.lat=59.25&focus.point.lon=11.0&lang=no`,{headers:{'ET-Client-Name':ENTUR_HODE['ET-Client-Name']}});
+    const t=geoTreff((await r.json()).features);if(n!==hpSokTid)return;
+    $('hpforslag').innerHTML=t.length?t.map(x=>hpLenke(x.id,x.navn,x.sted)).join(''):'<p class="mut">Fant ingen holdeplass.</p>'}catch(e){$('hpforslag').innerHTML='<p class="mut">Søket feilet – prøv igjen.</p>'}}
+function hpNaer(){if(!navigator.geolocation){$('hpforslag').innerHTML='<p class="mut">Nettleseren støtter ikke posisjon.</p>';return}
+  $('hpforslag').innerHTML='<p class="mut">Finner posisjonen din …</p>';
+  navigator.geolocation.getCurrentPosition(async p=>{try{const r=await fetch(`https://api.entur.io/geocoder/v1/reverse?point.lat=${p.coords.latitude}&point.lon=${p.coords.longitude}&boundary.circle.radius=1.5&size=10&layers=venue`,{headers:{'ET-Client-Name':ENTUR_HODE['ET-Client-Name']}});
+      const t=geoTreff((await r.json()).features);$('hpforslag').innerHTML=t.length?'<h3>Nærmest deg</h3>'+t.map(x=>hpLenke(x.id,x.navn,x.avst!=null?Math.round(x.avst*1000)+' m':x.sted)).join(''):'<p class="mut">Fant ingen holdeplasser i nærheten.</p>'}
+    catch(e){$('hpforslag').innerHTML='<p class="mut">Klarte ikke slå opp holdeplasser.</p>'}},
+    ()=>{$('hpforslag').innerHTML='<p class="mut">Fikk ikke tilgang til posisjonen din.</p>'},{enableHighAccuracy:false,timeout:10000,maximumAge:120000})}
+async function hpHent(id){
+  const q=`query($id:String!){stopPlace(id:$id){id name estimatedCalls(numberOfDepartures:60,timeRange:14400,includeCancelledTrips:true){aimedDepartureTime expectedDepartureTime realtime cancellation quay{publicCode} destinationDisplay{frontText} serviceJourney{id operator{id} line{publicCode operator{id}}}}}}`;
+  const r=await fetch('https://api.entur.io/journey-planner/v3/graphql',{method:'POST',headers:ENTUR_HODE,body:JSON.stringify({query:q,variables:{id}})});
+  if(!r.ok)throw new Error('Entur svarte '+r.status);const j=await r.json();if(!j.data||!j.data.stopPlace)throw new Error('Fant ikke holdeplassen');
+  return j.data.stopPlace}
+async function visHoldeplass(){
+  visHpFav();const id=hpId();
+  if(!id){$('hptavle').style.display='none';HP={id:null,tid:0,data:null};return}
+  $('hptavle').style.display='';
+  if(HP.id!==id){HP={id,tid:0,data:null};$('hptavle').innerHTML='<p class="mut">Henter avganger …</p>'}
+  await hpOppdater(true)}
+async function hpOppdater(tving){
+  const id=HP.id;if(!id)return;
+  if(tving||Date.now()-HP.tid>25000){try{const d=await hpHent(id);if(HP.id!==id)return;HP.data=d;HP.tid=Date.now();hpLagre(id,d.name)}
+    catch(e){if(!HP.data){$('hptavle').innerHTML=`<p class="tom">${esc(e.message)}</p>`;return}}}
+  const kall=(HP.data.estimatedCalls||[]).filter(c=>{const s=c.serviceJourney||{};return (s.operator&&s.operator.id===NOBINA)||(s.line&&s.line.operator&&s.line.operator.id===NOBINA)});
+  const linjer=[...new Set(kall.map(c=>c.serviceJourney.line.publicCode))];
+  await Promise.all(linjer.map(l=>avgangerFor(l).catch(()=>{AVG[l]={hverdag:[],lordag:[],sondag:[]}})));
+  let idag={};try{const d=await dagFil(iDag());lagAvvik(d);for(const t of d.turer)idag[t[0]]=t}catch(e){}
+  HP.kall=kall;HP.idag=idag;hpTegn()}
+function hpTegn(){
+  if(!HP.data||!HP.kall)return;const kall=HP.kall,dt=dagtypeFor(iDag());
+  const brukt=new Set(),spaadd={},na=Date.now();
+  const rader=kall.slice(0,flereHp?60:20).map(c=>{
+    const l=c.serviceJourney.line.publicCode,id=c.serviceJourney.id.replace(PREFIX,'');
+    const x=avgFinn(AVG[l],dt,id)||{id,avgang:'',forgjengere:[],gjetning:null,busser:[],dager_sett:0};
+    const plan=new Date(c.aimedDepartureTime),forv=new Date(c.expectedDepartureTime||c.aimedDepartureTime);
+    const kl=d=>d.toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit'}),min=Math.round((forv-na)/60000),f=Math.round((forv-plan)/60000);
+    const til=c.destinationDisplay?.frontText||'';
+    if(c.cancellation)return `<div class="neste innstilt"><div class="kl">${kl(plan)}<span class="om">${omTekst(min)}</span></div><div><div class="hvem">${lnr(l)} <span class="sent">Innstilt</span></div><div class="mut">→ ${esc(til)}</div></div></div>`;
+    const g=gjett(x,HP.idag||{},brukt,spaadd);if(g.nr){brukt.add(g.nr);spaadd[x.id]={nr:g.nr,andel:g.andel??100,steg:g.steg||0,avgang:x.avgang||kl(plan)}}
+    return `<div class="neste"><div class="kl">${kl(forv)}<span class="om">${omTekst(min)}</span>${f>=1||f<=-1?`<span class="mut" style="font-size:12px;font-weight:400">rute ${kl(plan)}</span>`:''}</div>
+      <div><div class="hvem">${lnr(l)} ${esc(til)}${c.quay?.publicCode?` <span class="mut">· plattform ${esc(c.quay.publicCode)}</span>`:''}${c.realtime?` ${fVis(f)}`:' <span class="mut">(ingen sanntid)</span>'}</div><div>${g.html}</div></div><div class="hvorfor">${g.hvorfor}</div></div>`});
+  $('hptavle').innerHTML=`<div class="ahode"><div><h2>${esc(HP.data.name)}</h2><div class="mut">Neste Nobina-avganger · oppdatert ${new Date(HP.tid).toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</div></div><button class="stjerne${hpErFav(HP.id)?' paa':''}" id="hpstjerne" title="Lagre holdeplassen" aria-label="Favoritt">${hpErFav(HP.id)?'★':'☆'}</button></div>`
+    +(rader.length?rader.join('')+(kall.length>20&&!flereHp?`<button class="flere" id="flerehp">Vis ${Math.min(60,kall.length)-20} flere avganger</button>`:''):'<p class="tom">Ingen Nobina-avganger herfra de neste fire timene.</p>')}
+let flereHp=false;
+
+// ---------- Lading ----------
+let LAD=null;
+const tilMinutt=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};
+const varighet=m=>m>=60?`${Math.floor(m/60)} t ${m%60} min`:`${m} min`;
+async function visLading(){
+  try{LAD=await hentJson('web/lading.json',300000)}catch(e){$('ltyper').innerHTML='<p class="tom">Ladeanalysen er ikke laget ennå.</p>';return}
+  const T=LAD.typer,rekke=['rod-kort','rod-lang','gronn-kort','gronn-lang'];
+  $('ltyper').innerHTML=rekke.filter(k=>T[k]).map(k=>{const t=T[k];return `<div class="kort ${k}"><div class="mut">${esc(TYPENAVN[k])} · ${esc(MODELL[k].split(',')[0])}</div><b>${t.pause_median!=null?varighet(t.pause_median):'–'}</b><div class="mut">typisk pause (median) · ${t.andel_pause} % av bussdagene har pause</div>
+    <div style="margin-top:8px;font-size:14px">${String(t.turer).replace('.',',')} turer og ${String(t.drift_t).replace('.',',')} t i drift per dag<br>Lengste strekk uten pause: ${String(t.lengste_strekk_t).replace('.',',')} t (${t.turer_per_strekk!=null?String(t.turer_per_strekk).replace('.',','):'–'} turer)<br><span class="mut">${t.bussdager} bussdager</span></div></div>`}).join('')
+    ||'<p class="mut" style="grid-column:1/-1">Snittene kommer når det er logget minst én hel dag (loggingen startet midt på dagen 2. desember). Dagene under viser pausene så langt.</p>';
+  const tm=rekke.filter(k=>T[k]),mx=Math.max(1,...tm.flatMap(k=>T[k].start_time));
+  $('ltimer').innerHTML=tm.length?`<div class="lhist">${Array.from({length:20},(_,i)=>i+4).map(h=>`<div class="lh"><div class="lhs">${tm.map(k=>`<span style="height:${Math.round(70*T[k].start_time[h%24]/mx)}px;background:${FARGE[k]}" title="${esc(TYPENAVN[k])} ${h}:00: ${T[k].start_time[h%24]} pauser"></span>`).join('')}</div><small>${h%24}</small></div>`).join('')}</div>`:'<p class="mut">Ingen hele dager ennå.</p>';
+  const sel=$('ldag2'),v=sel.value;sel.innerHTML=[...LAD.dager].reverse().map(d=>`<option value="${d}">${d===iDag()?'I dag':new Date(d+'T12:00').toLocaleDateString('no-NO',{weekday:'short',day:'numeric',month:'short'})}</option>`).join('');if(v&&LAD.dager.includes(v))sel.value=v;
+  tegnLading()}
+function tegnLading(){
+  if(!LAD)return;const d=$('ldag2').value,ty=$('ltype').value,so=$('lsortp').value;
+  let r=(LAD.per_dag[d]||[]).filter(x=>!ty||x[1].startsWith(ty));
+  const lengstP=x=>Math.max(0,...x[6].map(p=>p[2])),strekk=x=>Math.max(0,...x[5].map(b=>tilMinutt(b[1])-tilMinutt(b[0])+(b[1]<b[0]?1440:0)));
+  r.sort(so==='pause'?(a,b)=>lengstP(b)-lengstP(a):so==='strekk'?(a,b)=>strekk(b)-strekk(a):(a,b)=>a[0].localeCompare(b[0],'no',{numeric:true}));
+  const S=4*60,E=25*60,pos=s=>{let m=tilMinutt(s);if(m<S)m+=1440;return Math.max(0,Math.min(100,100*(m-S)/(E-S)))};
+  $('lskala').innerHTML=[4,6,8,10,12,14,16,18,20,22,24].map(h=>`<span style="left:${100*(h*60-S)/(E-S)}%">${String(h%24).padStart(2,'0')}</span>`).join('');
+  $('lbusser').innerHTML=r.map(([nr,type,fra,til,n,blokker,pauser])=>`<div class="lrad"><a class="chip ${type}" href="#buss-${esc(nr)}">${esc(nr)}</a><div class="lbane">${blokker.map(b=>`<span class="lblokk" style="left:${pos(b[0])}%;width:${Math.max(.6,pos(b[1])-pos(b[0]))}%;background:${FARGE[type]}" title="${b[0]}–${b[1]}: ${b[2]} turer, linje ${esc(b[3].join(', '))}"></span>`).join('')}${pauser.map(p=>`<span class="lpause" style="left:${pos(p[0])}%;width:${Math.max(.6,pos(p[1])-pos(p[0]))}%" title="Pause ${p[0]}–${p[1]} (${varighet(p[2])})"></span>`).join('')}</div>
+    <div class="ltekst">${fra}–${til} · ${n} turer${pauser.length?' · '+pauser.map(p=>`<b>pause ${p[0]}–${p[1]}</b> (${varighet(p[2])})${p[3]||p[4]?` <span class="mut">${esc(p[3]||'?')} → ${esc(p[4]||'?')}</span>`:''}`).join(' · '):' · <span class="mut">ingen pause over 30 min</span>'}</div></div>`).join('')||'<p class="tom">Ingen busser denne dagen.</p>'}
+
+// ---------- Forsinkelseskart (strekninger) ----------
+// Data: web/strekning.json (bygg.py) med snitt per linje, holdeplasspar, tid på døgnet og hverdag/helg fra Enturs arkiv.
+// Veien mellom holdeplassene hentes fra Enturs reiseplanlegger (Nobinas kjøremønstre) og lagres i nettleseren i en uke.
+let STR=null,skart=null,slag=null,sRend=null,SGEO=null,sStreker=[],sHentGeo=null;
+const S_KO=[[5,'#16a34a','under 5 s'],[15,'#a3c93a','5–15 s'],[30,'#eab308','15–30 s'],[60,'#f97316','30–60 s'],[Infinity,'#dc2626','over 1 min']];
+const S_RUTE=[[-30,'#1d4ed8','over 30 s raskere'],[-5,'#60a5fa','5–30 s raskere'],[5,'#16a34a','som ruten'],[30,'#eab308','5–30 s tregere'],[60,'#f97316','30–60 s tregere'],[Infinity,'#dc2626','over 1 min tregere']];
+const sKo=()=>$('smodus').value!=='rute';
+const sFarge=v=>(sKo()?S_KO:S_RUTE).find(([g])=>v<g)[1];
+const sTid=s=>{s=Math.round(s);const a=Math.abs(s),m=Math.floor(a/60),r=a%60;return (s<0?'−':'')+(m?`${m} min${r?` ${r} s`:''}`:`${r} s`)};
+function polyDekod(s){const ut=[];let i=0,la=0,lo=0;while(i<s.length){for(let j=0;j<2;j++){let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(j)lo+=d;else la+=d}ut.push([la/1e5,lo/1e5])}return ut}
+function polyKod(pts){let ut='',pla=0,plo=0;for(const[a,b]of pts){const ia=Math.round(a*1e5),ib=Math.round(b*1e5);for(let v of[ia-pla,ib-plo]){v=v<0?~(v<<1):v<<1;while(v>=32){ut+=String.fromCharCode((32|(v&31))+63);v>>=5}ut+=String.fromCharCode(v+63)}pla=ia;plo=ib}return ut}
+// Deler et kjøremønster (veien for hele turen) opp ved hver holdeplass: {"quay|quay": kodet linje}
+function delOpp(quays,pts,maks=60){
+  if(pts.length<2||quays.length<2)return{};
+  const kx=111320*Math.cos(quays[0].latitude*Math.PI/180),ky=110540,P=pts.map(([la,lo])=>[lo*kx,la*ky]),sp=[];let k0=0,t0=0;
+  for(const q of quays){const qx=q.longitude*kx,qy=q.latitude*ky;let best=null;
+    for(let k=k0;k<P.length-1;k++){const[x1,y1]=P[k],[x2,y2]=P[k+1],dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy;
+      let t=L2?Math.max(0,Math.min(1,((qx-x1)*dx+(qy-y1)*dy)/L2)):0;if(k===k0&&t<t0)t=t0;
+      const px=x1+t*dx,py=y1+t*dy,d=Math.hypot(qx-px,qy-py);
+      if(!best||d<best.d)best={k,t,d,p:[px,py]};else if(best.d<maks&&d>best.d+250)break}
+    if(!best)return{};sp.push(best);k0=best.k;t0=best.t}
+  const ut={};
+  for(let i=0;i<quays.length-1;i++){const a=sp[i],b=sp[i+1];if(a.d>maks||b.d>maks)continue;
+    const seg=[a.p,...P.slice(a.k+1,b.k+1),b.p];let len=0;for(let j=1;j<seg.length;j++)len+=Math.hypot(seg[j][0]-seg[j-1][0],seg[j][1]-seg[j-1][1]);
+    if(len<1||len>5*Math.max(Math.hypot(b.p[0]-a.p[0],b.p[1]-a.p[1]),50))continue;
+    ut[quays[i].id+'|'+quays[i+1].id]=polyKod(seg.map(([x,y])=>[y/ky,x/kx]))}
+  return ut}
+async function hentStrekningGeo(){
+  const lagret=LS.get('strgeo',null);
+  if(lagret&&lagret.v===1&&Date.now()-lagret.t<7*864e5&&Object.keys(lagret.seg).length)return lagret.seg;
+  const jp=q=>fetch('https://api.entur.io/journey-planner/v3/graphql',{method:'POST',headers:{'Content-Type':'application/json','ET-Client-Name':'ulrikboyn-busslogg'},body:JSON.stringify({query:q})}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  const a=await jp('{ operator(id:"OST:Operator:254"){ lines{ id } } }');
+  const ids=(a.data?.operator?.lines||[]).map(l=>l.id);if(!ids.length)throw new Error('ingen linjer');
+  const b=await jp(`{ lines(ids:${JSON.stringify(ids)}){ journeyPatterns{ quays{id latitude longitude} pointsOnLink{points} } } }`);
+  const seg={};
+  for(const l of b.data?.lines||[])for(const p of l.journeyPatterns||[]){if(!p.pointsOnLink?.points||!p.quays?.length)continue;
+    const del=delOpp(p.quays,polyDekod(p.pointsOnLink.points));for(const k in del)if(!seg[k])seg[k]=del[k]}
+  if(Object.keys(seg).length)LS.set('strgeo',{v:1,t:Date.now(),seg});
+  return seg}
+// Raskeste snitt-kjøretid per strekning (alle linjer), blant tider på døgnet med minst 10 passeringer
+function sGrunnlinje(){
+  const c={};for(const[,a,b,p,d,n,tapt,plan]of STR.rader){const k=a+'|'+b+'|'+p+'|'+d,x=c[k]=c[k]||[0,0];x[0]+=n;x[1]+=tapt+plan}
+  const g={};for(const[k,[n,sum]]of Object.entries(c)){if(n<10)continue;const[a,b,p,d]=k.split('|'),kk=a+'|'+b,m=sum/n;if(!g[kk]||m<g[kk].t)g[kk]={t:m,p:+p,d:+d}}
+  STR._base=g}
+async function visStrekning(){
+  try{STR=await hentJson('web/strekning.json',600000)}catch(e){$('sinfo').textContent='Kartet lages ved neste arkivhenting fra Entur (hver morgen ca. kl. 07–08). Da regnes kjøretiden ut mellom hver holdeplass for de siste 30 dagene.';$('stopp').innerHTML='';return}
+  if(!STR._base)sGrunnlinje();
+  const ls=[...new Set(STR.rader.map(r=>r[0]))].sort(sortLinje),sel=$('slinje'),v=sel.value;
+  if(sel.options.length!==ls.length+1){sel.innerHTML='<option value="">Alle linjer</option>'+ls.map(l=>`<option value="${esc(l)}">${esc(linjeTittel(l))}</option>`).join('');if(v)sel.value=v}
+  // Første gang: vis tiden på døgnet akkurat nå (valget huskes etterpå)
+  if(LS.get('valg-sper',null)==null&&!visStrekning.satt){const h=new Date().getHours();$('sper').value=h>=6&&h<9?'0':h>=9&&h<14?'1':h>=14&&h<18?'2':'3';
+    $('sdt').value=['lordag','sondag'].includes(dagtypeFor(iDag()))?'1':'0'}
+  visStrekning.satt=true;
+  if(!skart){skart=L.map('skart').setView([59.245,11.02],12);sRend=L.canvas({padding:.5,tolerance:6});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap-bidragsytere · veier: Entur'}).addTo(skart);
+    slag=L.layerGroup().addTo(skart);skart.on('zoomend',()=>{for(const pl of sStreker)pl.setLatLngs(sForskyv(pl._ll,pl._d))})}
+  setTimeout(()=>skart.invalidateSize(),50);tegnStrekning();
+  if(!SGEO&&!sHentGeo)sHentGeo=hentStrekningGeo().then(g=>{SGEO=g}).catch(()=>{SGEO={}}).then(()=>{sHentGeo=null;tegnStrekning()})}
+function sInfo(antall){const ds=d=>new Date(d+'T12:00').toLocaleDateString('no-NO',{day:'numeric',month:'short'});
+  const geo=SGEO==null?' Henter veiene fra Entur …':Object.keys(SGEO).length?' Strekene følger veien bussene kjører.':' Strekene er rette linjer mellom holdeplassene (fikk ikke hentet veiene fra Entur).';
+  $('sinfo').textContent=`Grunnlag: ${STR.dager} dager fra Enturs arkiv (${ds(STR.fra)}–${ds(STR.til)}), ${antall} strekninger med disse valgene.${geo}`;
+  $('slegende').innerHTML=(sKo()?S_KO:S_RUTE).map(([,f,t])=>`<span><i style="background:${f}"></i>${t}</span>`).join('')+`<span class="mut">${sKo()?'ekstra kjøretid per tur i forhold til normalt':'mot rutetabellen per tur'}</span>`}
+// Samler radene for valgt linje, tid og dagtype per holdeplasspar
+function sAgg(){const l=$('slinje').value,per=$('sper').value,dt=$('sdt').value,agg={},ko=sKo();
+  for(const[li,a,b,p,d,n,tapt,plan,sent]of STR.rader){if(l&&li!==l)continue;if(per!==''&&p!==+per)continue;if(dt!==''&&d!==+dt)continue;
+    const k=a+'|'+b,x=agg[k]=agg[k]||{k,a,b,n:0,tapt:0,plan:0,sent:0,linjer:new Set()};x.n+=n;x.tapt+=tapt;x.plan+=plan;x.sent+=sent;x.linjer.add(li)}
+  const ut=[];for(const x of Object.values(agg)){x.tid=(x.tapt+x.plan)/x.n;x.base=STR._base[x.k]||null;x.ko=x.base?Math.max(0,x.tid-x.base.t):null;x.rute=x.tapt/x.n;
+    x.v=ko?x.ko:x.rute;if(x.v!=null)ut.push(x)}
+  return ut}
+function sKoord(x){const A=STR.stopp[x.a],B=STR.stopp[x.b],g=SGEO&&A[3]&&B[3]?SGEO['NSR:Quay:'+A[3]+'|NSR:Quay:'+B[3]]:null;
+  return g?polyDekod(g):[[A[1],A[2]],[B[1],B[2]]]}
+// Flytter streken d piksler til høyre i kjøreretningen (høyretrafikk), så motsatt retning får egen strek
+function sForskyv(ll,d){if(!skart||ll.length<2)return ll;const P=ll.map(p=>skart.latLngToLayerPoint(p)),n=P.length,ut=[];
+  for(let i=0;i<n;i++){let nx=0,ny=0;
+    for(const[j,k]of[[i-1,i],[i,i+1]]){if(j<0||k>=n)continue;const dx=P[k].x-P[j].x,dy=P[k].y-P[j].y,len=Math.hypot(dx,dy);if(len>0){nx-=dy/len;ny+=dx/len}}
+    const len=Math.hypot(nx,ny)||1;ut.push(skart.layerPointToLatLng(L.point(P[i].x+d*nx/len,P[i].y+d*ny/len)))}
+  return ut}
+function sPopup(x){const A=STR.stopp[x.a],B=STR.stopp[x.b],b=x.base,PN=['morgen','dagtid','ettermiddag','kveld/natt'];
+  return `<b>${esc(A[0])} → ${esc(B[0])}</b><br><span class="mut">Linje ${esc([...x.linjer].sort(sortLinje).join(', '))} · ${x.n} passeringer</span>
+    <br>Kjøretid i snitt: <b>${sTid(x.tid)}</b>${b?`<br>Raskest: ${sTid(b.t)} (${PN[b.p]}, ${b.d?'helg':'hverdager'})`:''}
+    <br>Kø: <b>${x.ko==null?'–':'+'+Math.round(x.ko)+' s'}</b> per tur
+    <br>Mot rutetabellen: <b>${x.rute>=0?'+':'−'}${Math.abs(Math.round(x.rute))} s</b> (ruten gir ${sTid(x.plan/x.n)}) · ${Math.round(100*x.sent/x.n)} % brukte over 1 min ekstra`}
+function tegnStrekning(){
+  if(!STR||!skart)return;const alle=sAgg(),mxn=Math.max(1,...alle.map(x=>x.n)),grenser=[];
+  sInfo(alle.length);slag.clearLayers();sStreker=[];
+  alle.sort((x,y)=>Math.abs(x.v)-Math.abs(y.v));          // de største avvikene tegnes øverst
+  for(const x of alle){const ll=sKoord(x),w=2+Math.round(5*Math.sqrt(x.n/mxn)),d=w/2+.5;
+    const pl=L.polyline(sForskyv(ll,d),{renderer:sRend,color:sFarge(x.v),weight:w,opacity:.9,lineCap:'butt'});
+    pl._ll=ll;pl._d=d;pl.bindPopup(()=>sPopup(x));pl.addTo(slag);sStreker.push(pl);if($('slinje').value)ll.forEach(p=>grenser.push(p))}
+  if(grenser.length)skart.fitBounds(grenser,{padding:[20,20],maxZoom:14});
+  sTabell(alle)}
+function sTabell(alle){const ko=sKo(),tot=$('ssort').value==='tot',S=STR.stopp,verdi=x=>tot?x.v*x.n:x.v;
+  $('stopptittel').textContent=ko?'Her står bussene mest i kø':'Her taper bussene mest tid mot rutetabellen';
+  $('stopptekst').textContent=(ko?'Ekstra kjøretid per tur sammenlignet med når det går raskest på samme strekning.':'Ekstra kjøretid per tur sammenlignet med rutetabellen.')
+    +(tot?' «Totalt» er summen for alle turer de siste 30 dagene med valgene over, og viser hvor mest busstid går tapt.':'')+' Bare strekninger med minst 20 passeringer.';
+  $('stopphode').innerHTML=`<tr><th>Strekning</th><th class="n skjul">Passeringer</th><th class="n skjul">${ko?'Raskest':'Ruten gir'}</th><th class="n skjul">Snitt</th><th class="n">${tot?'Totalt':'Per tur'}</th></tr>`;
+  const vis=x=>{if(!tot)return `${x.v>=0?'+':'−'}${Math.abs(Math.round(x.v))} s`;const t=x.v*x.n;return Math.abs(t)>=3600?`${komma(Math.round(t/360)/10)} t`:`${Math.round(t/60)} min`};
+  const topp=alle.filter(x=>x.n>=20&&x.v>0).sort((a,b)=>verdi(b)-verdi(a)).slice(0,20);
+  $('stopp').innerHTML=topp.map(x=>`<tr><td><b>${esc(S[x.a][0])}</b> → <b>${esc(S[x.b][0])}</b><div class="sl">${[...x.linjer].sort(sortLinje).slice(0,8).map(lnr).join(' ')}<span class="mut"> · ${x.n} turer · snitt ${sTid(x.tid)}, ${ko?`raskest ${x.base?sTid(x.base.t):'–'}`:`ruten gir ${sTid(x.plan/x.n)}`}</span></div></td><td class="n skjul">${x.n}</td><td class="n skjul">${ko?(x.base?sTid(x.base.t):'–'):sTid(x.plan/x.n)}</td><td class="n skjul">${sTid(x.tid)}</td><td class="n"><b style="color:${sFarge(x.v)};white-space:nowrap">${vis(x)}</b></td></tr>`).join('')
+    ||'<tr><td colspan="5" class="tom">Ingen strekninger med ekstra kjøretid med disse valgene.</td></tr>'}
+
+// ---------- Vær ----------
+const VAERKODE={0:['☀','Klart'],1:['🌤','Lettskyet'],2:['⛅','Delvis skyet'],3:['☁','Overskyet'],45:['🌫','Tåke'],48:['🌫','Rimtåke'],51:['🌦','Yr'],53:['🌦','Yr'],55:['🌧','Tett yr'],56:['🧊','Underkjølt yr'],57:['🧊','Underkjølt yr'],61:['🌧','Lett regn'],63:['🌧','Regn'],65:['🌧','Kraftig regn'],66:['🧊','Underkjølt regn'],67:['🧊','Underkjølt regn'],71:['🌨','Lett snø'],73:['🌨','Snø'],75:['❄','Kraftig snø'],77:['🌨','Snøkorn'],80:['🌦','Regnbyger'],81:['🌧','Regnbyger'],82:['⛈','Kraftige byger'],85:['🌨','Snøbyger'],86:['❄','Kraftige snøbyger'],95:['⛈','Torden'],96:['⛈','Torden med hagl'],99:['⛈','Torden med hagl']};
+const komma=x=>x==null?'–':String(x).replace('.',',');
+const restVis=x=>x==null?'–':`<b class="${x>=0.5?'f-mye':x>=0.15?'f-litt':'f-ok'}">${x>0?'+':''}${komma(Math.round(x*100)/100)} min</b>`;
+async function visVaer(){
+  let V;try{V=await hentJson('web/vaer.json',600000)}catch(e){$('vnaa').innerHTML='<p class="tom">Værdata samles inn fra neste loggerunde. Første gang hentes de siste tre månedene, så sammenligningen er klar med en gang.</p>';return}
+  const[t,temp,ned,sno,dybde,vind,kode]=V.naa,[ik,navn]=VAERKODE[kode]||['🌡',''];
+  $('vnaa').innerHTML=`<div class="vnaa"><div class="vik">${ik}</div><div><h2>${komma(temp)} °C · ${esc(navn)}</h2><div class="mut">${esc(V.sted)} kl. ${t.slice(11,16)} · nedbør ${komma(ned)} mm/t${sno?` · snø ${komma(sno)} cm/t`:''}${dybde?` · snødybde ${komma(Math.round(dybde*100))} cm`:''} · vind ${komma(vind)} m/s</div></div></div>`;
+  const rad=([n,ant,sn,rest,sent])=>`<tr><td>${esc(n)}</td><td class="n">${ant.toLocaleString('no-NO')}</td><td class="n">${sn==null?'–':fmtMin(sn)}</td><td class="n">${ant>=30?restVis(rest):'<span class="mut">for få</span>'}</td><td class="n">${sent==null?'–':sent+' %'}</td></tr>`;
+  $('vklasser').innerHTML=V.klasser.map(rad).join('');$('vtemp').innerHTML=V.temp.map(rad).join('');
+  const tg=V.temp.map(x=>x[0]);$('vtyperhode').innerHTML='<th>Busstype</th>'+tg.map(n=>`<th class="n">${esc(n)}</th>`).join('');
+  $('vtyper').innerHTML=['rod-kort','rod-lang','gronn-kort','gronn-lang'].filter(k=>V.typer[k]).map(k=>`<tr><td><span class="chip ${k}" style="white-space:nowrap">${esc(TYPENAVN[k])}</span></td>${V.typer[k].map(([n,ant,r])=>`<td class="n">${ant>=20?restVis(r):'<span class="mut">–</span>'}<div class="mut" style="font-size:11px">${ant} turer</div></td>`).join('')}</tr>`).join('')||'<tr><td class="tom">Ingen turer med bussnummer ennå</td></tr>';
+  const D=V.dager.filter(d=>d[9]!=null).slice(-45);
+  if(D.length){const W=Math.max(320,D.length*18),H=170,mxF=Math.max(1,...D.map(d=>d[9])),ts=D.map(d=>d[3]).filter(x=>x!=null),tmin=Math.min(...ts,-2),tmax=Math.max(...ts,2),bw=W/D.length;
+    const ty=v=>H-20-(v-tmin)/(tmax-tmin)*(H-40);
+    $('vdager').innerHTML=`<div class="scroll"><svg viewBox="0 0 ${W} ${H+20}" style="width:100%;min-width:${Math.min(W,640)}px;height:auto" role="img" aria-label="Forsinkelse og temperatur per dag">
+      ${tmin<0&&tmax>0?`<line x1="0" x2="${W}" y1="${ty(0)}" y2="${ty(0)}" stroke="#ea580c" stroke-dasharray="3 3" opacity=".4"/><text x="2" y="${ty(0)-3}" font-size="9" fill="#ea580c">0 °C</text>`:''}
+      ${D.map((d,i)=>{const h=Math.max(1,(d[9]/mxF)*(H-40));return `<g><title>${d[0]}: snitt ${komma(d[9])} min forsinket, ${d[10]} % over 3 min · ${komma(d[3])} °C (${komma(d[1])} til ${komma(d[2])}) · ${komma(d[4])} mm nedbør${d[5]?`, ${komma(d[5])} cm snø`:''}${d[11]?` · ${d[11]} innstilt`:''}</title><rect x="${i*bw+2}" y="${H-20-h}" width="${bw-4}" height="${h}" rx="2" fill="var(--aksent)" opacity=".75"/>${d[5]>=0.5?`<text x="${i*bw+bw/2}" y="11" font-size="10" text-anchor="middle">❄</text>`:d[4]>=2?`<text x="${i*bw+bw/2}" y="11" font-size="10" text-anchor="middle">💧</text>`:''}${i%5===0||i===D.length-1?`<text x="${i*bw+bw/2}" y="${H+10}" font-size="9" text-anchor="middle" fill="var(--mut)">${+d[0].slice(8)}.${+d[0].slice(5,7)}</text>`:''}</g>`}).join('')}
+      <polyline fill="none" stroke="#ea580c" stroke-width="2" points="${D.map((d,i)=>d[3]==null?'':`${i*bw+bw/2},${ty(d[3])}`).filter(Boolean).join(' ')}"/>
+    </svg></div>`}else $('vdager').innerHTML='<p class="mut">Ingen dager med både vær og arkivdata ennå.</p>';
+  $('vkilde').innerHTML=`Værdata: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (${esc(V.kilde.split('(')[1]?.replace(')','')||'')}), time for time for ${esc(V.sted)}. Forsinkelser fra Enturs arkiv.`}
+
+// ---------- Dagens rariteter ----------
+let RAR={tid:0,html:''},rarAlle=false;
+async function visRariteter(){
+  try{const r=await hentJson('web/idag.json',240000);if(r.dato!==iDag()||!r.punkter.length){$('rariteter').innerHTML='';return}
+    const p=r.punkter,N=innerWidth<600?2:4,vis=rarAlle?p:p.slice(0,N);
+    $('rariteter').innerHTML=`<div class="kort rar"><h2>I dag <span class="mut" style="font-weight:400;font-size:14px">${r.busser} busser og ${r.turer} turer så langt${r.snitt_busser?` · vanligvis ${r.snitt_busser} busser`:''}</span></h2>${vis.map(x=>`<div class="rarpunkt"><span class="rarik">${x.ikon}</span><span>${x.buss?esc(x.tekst).replace(esc(x.buss),`<a href="#buss-${esc(x.buss)}">${esc(x.buss)}</a>`):esc(x.tekst)}</span></div>`).join('')}${p.length>N?`<button class="flere" id="rarflere">${rarAlle?'Vis færre':`Vis ${p.length-N} til`}</button>`:''}</div>`}
+  catch(e){$('rariteter').innerHTML=''}}
+
+// ---------- Drift ----------
+async function visDrift(){
+  let D;try{D=await hentJson('web/drift.json',120000)}catch(e){$('dstatus').innerHTML='<p class="tom">Driftsstatus lages ved neste loggerunde.</p>';return}
+  const st={ok:['✅','Alt i orden','f-ok'],advarsel:['⚠','Repoet nærmer seg grensen','f-litt'],kritisk:['🛑','Repoet er nesten fullt','f-mye']}[D.status]||['❔',D.status,''];
+  const storst=Math.max(D.repo_mb||0,D.web_mb||0),pst=Math.min(100,100*storst/D.grense_mb);
+  const dd=s=>s?new Date(s.slice(0,10)+'T12:00').toLocaleDateString('no-NO',{day:'numeric',month:'short',year:'numeric'}):'–';
+  $('dstatus').innerHTML=`<h2><span class="${st[2]}">${st[0]} ${st[1]}</span></h2>
+    <div class="dbar"><span style="width:${pst}%;background:${D.status==='ok'?'#16a34a':D.status==='advarsel'?'#eab308':'#dc2626'}"></span></div>
+    <div class="mut">${komma(storst)} MB av anbefalte ${D.grense_mb} MB${D.vekst_mb_dag!=null?` · vokser ${komma(D.vekst_mb_dag)} MB per dag`:''}${D.dager_til_grense?` · fullt om ca. ${D.dager_til_grense>730?Math.round(D.dager_til_grense/365)+' år':D.dager_til_grense+' dager'}`:''}</div>
+    <div class="nokkel"><div><span class="mut">Repo på GitHub</span><b>${D.repo_mb==null?'–':komma(D.repo_mb)+' MB'}</b></div><div><span class="mut">Data (filer nå)</span><b>${komma(D.data_mb)} MB</b></div><div><span class="mut">Nettsiden</span><b>${komma(D.web_mb)} MB</b></div><div><span class="mut">Filer</span><b>${D.filer.toLocaleString('no-NO')}</b></div>
+    <div><span class="mut">Logget siden</span><b style="font-size:16px">${dd(D.forste_dag)}</b></div><div><span class="mut">Siste arkivdag</span><b style="font-size:16px">${dd(D.siste_arkiv)}</b></div><div><span class="mut">Siste værmåling</span><b style="font-size:16px">${D.siste_vaer?D.siste_vaer.slice(11,16)+' '+dd(D.siste_vaer).replace(/ \d{4}$/,''):'–'}</b></div><div><span class="mut">Pakkede måneder</span><b style="font-size:16px">${D.pakket.length?esc(D.pakket.join(', ')):'ingen ennå'}</b></div></div>
+    <div class="mut">Sist sjekket ${new Date(D.oppdatert).toLocaleString('no-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`;
+  $('dpakk').textContent=D.pakk_dager;
+  const h=D.historikk.filter(x=>x[1]!=null);
+  if(h.length>=2){const W=600,H=120,mx=Math.max(...h.map(x=>x[1]))*1.1,bw=W/(h.length-1);
+    $('dgraf').innerHTML=`<svg viewBox="0 0 ${W} ${H+18}" style="width:100%;height:auto"><polyline fill="none" stroke="var(--aksent)" stroke-width="2" points="${h.map((x,i)=>`${i*bw},${H-x[1]/mx*H}`).join(' ')}"/>${h.map((x,i)=>i%7===0||i===h.length-1?`<text x="${Math.min(W-30,i*bw)}" y="${H+14}" font-size="10" fill="var(--mut)">${+x[0].slice(8)}.${+x[0].slice(5,7)}: ${Math.round(x[1]/1024)} MB</text>`:'').join('')}</svg>`}
+  else $('dgraf').innerHTML='<p class="mut">Grafen kommer når størrelsen er målt et par dager.</p>';
+  $('dabonner').innerHTML=vRad('drift','Driftsvarsler','Varsel når repoet nærmer seg grensen')}
+
+const VIS={live:visLive,kart:visKart,avganger:visAvganger,omlop:visOmlop,stat:visStat,punkt:visPunkt,avvik:visAvvik,buss:visBuss,logg:visLogg,uke:visUke,flate:visFlate,varsler:visVarsler,
+  holdeplass:visHoldeplass,lading:visLading,strekning:visStrekning,vaer:visVaer,drift:visDrift};
+const UNDER_MER=['omlop','stat','punkt','logg','uke','flate','varsler','holdeplass','lading','strekning','vaer','drift'];
+function aktiv(){if(bussNr())return'buss';if(/^#linje-/.test(location.hash))return'avganger';if(/^#holdeplass-/.test(location.hash))return'holdeplass';const h=(location.hash||'#live').slice(1);return h in VIS&&h!=='buss'?h:'live'}
+let lastTeller=0;
+function laster(paa){lastTeller+=paa?1:-1;$('laster').classList.toggle('paa',lastTeller>0)}
+// Åpner/lukker «Mer» (ark nederst på mobil, nedtrekksmeny på PC)
+function visMer(on){const m=$('mer'),v=on??!m.classList.contains('vis');m.classList.toggle('vis',v);$('merbak').classList.toggle('vis',v);
+  $('bunn').classList.toggle('merapen',v);document.documentElement.classList.toggle('merapen',v)}
+function bytt(){const a=aktiv();scrollTo(0,0);visMer(false);lukkForslag();
+  document.querySelectorAll('#mer .mer-liste a').forEach(x=>x.classList.toggle('aktiv',x.getAttribute('href')==='#'+a));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('vis',s.id==='s-'+a));
+  document.querySelectorAll('#meny a').forEach(x=>x.classList.toggle('aktiv',x.getAttribute('href')==='#'+a));
+  $('mermeny').classList.toggle('aktiv',UNDER_MER.includes(a)&&!document.querySelector(`#meny a[href="#${a}"]`));
+  document.querySelectorAll('#bunn a').forEach(x=>x.classList.toggle('aktiv',x.dataset.v===a||(x.dataset.v==='mer'&&UNDER_MER.includes(a))));
+  laster(true);Promise.resolve().then(()=>VIS[a]()).catch(e=>visFeil(e.message)).finally(()=>laster(false))}
+// ---------- Søk ----------
+let sokValgt=0,sokListe=[];
+function lukkForslag(){$('forslag').classList.remove('vis')}
+function sokTreff(q){
+  q=q.trim().toLowerCase().replace(/^(buss|linje)\s*/,'');if(!q)return[];
+  const ut=[],liveNr={};LIVE.busser.forEach(b=>liveNr[b.nr]=b);
+  const busser=[...new Set([...Object.keys(liveNr),...KJENTE,...FAV.b])];
+  const linjeTreff=l=>({href:'#linje-'+encodeURIComponent(l),html:`${lnr(l).replace(/^<a /,'<span ').replace(/<\/a>$/,'</span>')} <span>${esc(NAVN[l]||'Linje '+l)}</span>`});
+  const bussTreff=n=>{const b=liveNr[n];return{href:'#buss-'+n,html:`<span class="chip ${busstype(n)}">${esc(n)}</span><span>${esc(TYPENAVN[busstype(n)])}${b?` · <b>ute nå</b> på linje ${esc(b.linje)}`:''}</span>`}};
+  if(/^\d+$/.test(q)){
+    if(LINJER.includes(q))ut.push(linjeTreff(q));
+    busser.filter(n=>n.startsWith(q)).sort((a,b)=>(!!liveNr[b]-!!liveNr[a])||a.localeCompare(b)).slice(0,8).forEach(n=>ut.push(bussTreff(n)));
+    LINJER.filter(l=>l!==q&&l.startsWith(q)).sort(sortLinje).slice(0,6).forEach(l=>ut.push(linjeTreff(l)));
+    if(q.length>=4&&!busser.includes(q))ut.push({href:'#buss-'+q,html:`<span class="chip ${busstype(q)}">${esc(q)}</span><span class="mut">Buss ${esc(q)} (ikke sett i dag)</span>`})}
+  else{
+    busser.filter(n=>/\D/.test(n)&&n.toLowerCase().startsWith(q)).slice(0,6).forEach(n=>ut.push(bussTreff(n)));
+    LINJER.filter(l=>(NAVN[l]||'').toLowerCase().includes(q)).sort(sortLinje).slice(0,10).forEach(l=>ut.push(linjeTreff(l)));
+    const steder=new Set();for(const b of LIVE.busser){const i=TURINFO[b.id];if(i&&i.til&&i.til.toLowerCase().includes(q)&&ut.length<14){ut.push({href:'#buss-'+b.nr,html:`<span class="chip ${b.type}">${esc(b.nr)}</span><span>Linje ${esc(b.linje)} mot ${esc(i.til)} · ute nå</span>`})}}
+    const sider={live:'Live',kart:'Kart',avvik:'Avvik',omlop:'Omløp',stat:'Statistikk',punkt:'Punktlighet',logg:'Logg'};
+    for(const[k,n]of Object.entries(sider))if(n.toLowerCase().startsWith(q))ut.push({href:'#'+k,html:`<span class="mut">Gå til</span> <b>${n}</b>`})}
+  return ut.slice(0,14)}
+function visForslag(){
+  const q=$('sok').value;sokListe=sokTreff(q);sokValgt=0;
+  if(!q.trim()){lukkForslag();return}
+  $('forslag').innerHTML=sokListe.length?sokListe.map((t,i)=>`<a href="${t.href}" class="${i===0?'valgt':''}">${t.html}</a>`).join(''):'<div class="tom">Ingen treff. Prøv et bussnummer (f.eks. 1587), et linjenummer eller et stedsnavn.</div>';
+  $('forslag').classList.add('vis')}
+window.addEventListener('hashchange',bytt);
+async function oppdaterLive(){
+  try{await hentLive();visFeil('');
+    const mangler=[...new Set(LIVE.busser.map(b=>b.linje))].filter(l=>!AVG[l]);
+    if(mangler.length){await Promise.all(mangler.map(l=>avgangerFor(l).catch(()=>{AVG[l]={hverdag:[],lordag:[],sondag:[]}})));await lagTurinfo().catch(()=>{})}
+    LIVE.busser.forEach(b=>KJENTE.add(b.nr));
+    await hentOKT();lagAvvik(null);
+    $('status').textContent=`Sanntid ${LIVE.tid.toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit'})} · ${LIVE.busser.length} busser ute`;
+    const a=aktiv(),f={live:visLive,kart:visKart,avganger:visLinjeLive,avvik:visAvvikLive,buss:visBussLive,holdeplass:()=>hpOppdater(false)}[a];
+    if(f)Promise.resolve().then(f).catch(()=>{})}
+  catch(e){$('status').textContent='Får ikke kontakt med sanntid – prøver igjen';}}
+(async()=>{
+  const kalP=hentJson('web/kalender.json',3600000).then(k=>{KALENDER=k.dager||{}}).catch(()=>{});
+  try{INDEKS=await hentJson('web/indeks.json',300000);LINJER=INDEKS.linjer||LINJER}catch(e){}
+  await kalP;
+  try{NAVN=await hentJson('web/linjer.json',3600000)}catch(e){}
+  hentPrognosedata().then(visTreff);
+  fyllLinjevalg($('alinje'));fyllLinjevalg($('llinje'),true);
+  $('adagtype').value=dagtypeFor(iDag());
+  const dager=[...new Set([...(INDEKS?.dager||[]),iDag()])].sort().reverse();
+  const valg=dager.map(d=>`<option value="${d}">${d===iDag()?'I dag':new Date(d+'T12:00').toLocaleDateString('no-NO',{weekday:'short',day:'numeric',month:'short'})}</option>`).join('');
+  $('odato').innerHTML=valg;$('ldato').innerHTML=valg;
+  $('alinje').addEventListener('change',()=>{location.hash='linje-'+encodeURIComponent($('alinje').value)});$('adagtype').addEventListener('change',visAvgTabell);
+  // Husk valg
+  for(const id of['lgruppe','lsort','speriode','pperiode','palle','bperiode','fsort','ltype','sper','sdt','smodus','ssort','ofarge','osort','ozoom']){const v=LS.get('valg-'+id,null);if(v!=null&&[...$(id).options].some(o=>o.value===v))$(id).value=v;$(id).addEventListener('change',()=>LS.set('valg-'+id,$(id).value))}
+  $('lsort').addEventListener('change',visLive);
+  // Søk
+  $('sok').addEventListener('input',visForslag);
+  $('sok').addEventListener('focus',()=>{if($('sok').value.trim())visForslag()});
+  $('sok').addEventListener('keydown',e=>{const a=$('forslag').querySelectorAll('a');
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!a.length)return;sokValgt=(sokValgt+(e.key==='ArrowDown'?1:a.length-1))%a.length;a.forEach((x,i)=>x.classList.toggle('valgt',i===sokValgt))}
+    else if(e.key==='Enter'){e.preventDefault();const t=sokListe[sokValgt];if(t){location.hash=t.href.slice(1);$('sok').value='';$('sok').blur();lukkForslag()}}
+    else if(e.key==='Escape'){$('sok').value='';lukkForslag();$('sok').blur()}});
+  $('forslag').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();e.stopPropagation();location.hash=a.getAttribute('href').slice(1);$('sok').value='';$('sok').blur();lukkForslag()});
+  document.addEventListener('click',e=>{if(!e.target.closest('.sok'))lukkForslag();if(!e.target.closest('#mer')&&!e.target.closest('#merknapp')&&!e.target.closest('#mermeny')&&$('mer').classList.contains('vis'))visMer(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('mer').classList.contains('vis'))visMer(false)});
+  $('merlukk').addEventListener('click',()=>visMer(false));
+  // Dra arket nedover for å lukke det (mobil)
+  {const m=$('mer');let y0=null,dy=0;
+   m.addEventListener('touchstart',e=>{y0=m.scrollTop>0?null:e.touches[0].clientY;dy=0},{passive:true});
+   m.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);m.style.transition='none';m.style.transform=dy?`translateY(${dy}px)`:''},{passive:true});
+   m.addEventListener('touchend',()=>{if(y0==null)return;y0=null;m.style.transition='transform .18s ease-out';
+     if(dy>70){m.style.transform='translateY(100%)';setTimeout(()=>{visMer(false);m.style.transform='';m.style.transition=''},180)}
+     else{m.style.transform='';setTimeout(()=>{m.style.transition=''},200)}})}
+  // Mer-meny og hjelp
+  $('merknapp').addEventListener('click',e=>{e.preventDefault();visMer()});
+  $('mermeny').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();visMer()});
+  let hpT=null;$('hpsok').addEventListener('input',()=>{clearTimeout(hpT);hpT=setTimeout(()=>hpSok($('hpsok').value),250)});
+  $('hpnaer').addEventListener('click',hpNaer);
+  $('ldag2').addEventListener('change',tegnLading);$('ltype').addEventListener('change',tegnLading);$('lsortp').addEventListener('change',tegnLading);
+  for(const id of['smodus','slinje','sper','sdt','ssort'])$(id).addEventListener('change',tegnStrekning);
+  for(const id of['visvelkommen','merhjelp'])$(id).addEventListener('click',e=>{e.preventDefault();$('velkommen').style.display='block';visMer(false);if(aktiv()!=='live')location.hash='live';else scrollTo(0,0)});
+  if(!LS.get('velkommen-lukket',false))$('velkommen').style.display='block';
+  $('lukkvelkommen').addEventListener('click',()=>{$('velkommen').style.display='none';LS.set('velkommen-lukket',true)});
+  // Oppfrisking
+  const friskOpp=()=>{for(const k of Object.keys(cache))if(k.includes('/dag/'+iDag())||k.includes('indeks'))delete cache[k];oppdaterLive().then(()=>{const a=aktiv();if(!['live','kart','avganger','avvik','buss'].includes(a))bytt()})};
+  $('oppfrisk').addEventListener('click',friskOpp);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LIVE.tid&&Date.now()-LIVE.tid>15000)friskOpp()});
+  $('odato').addEventListener('change',visOmlop);for(const id of['ofarge','osort','ozoom'])$(id).addEventListener('change',()=>tegnOmlop(id==='ozoom'));
+  $('ogantt').addEventListener('click',e=>{const r=e.target.closest('.grad[data-nr]');if(!r)return;if(r.dataset.nr===omlopValgt){r.classList.remove('valgt');r.nextElementSibling?.classList.contains('gdetalj')&&r.nextElementSibling.remove();omlopValgt=null}else visOmlopDetalj(r.dataset.nr)});$('speriode').addEventListener('change',visStat);
+  $('pperiode').addEventListener('change',visPunkt);$('palle').addEventListener('change',visPunkt);
+  $('ldato').addEventListener('change',visLogg);$('llinje').addEventListener('change',visLogg);
+  $('lgruppe').addEventListener('change',visLive);
+  $('bperiode').addEventListener('change',visBuss);
+  $('uvalg').addEventListener('change',visUke);$('fstatus').addEventListener('change',visFlate);$('fsort').addEventListener('change',visFlate);$('vfri').addEventListener('input',visVfri);
+  $('btilbake').addEventListener('click',e=>{e.preventDefault();history.length>1?history.back():location.hash='live'});
+  // Installer som app
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// ---------- Ny design: lange lister brettes sammen, toppen gjemmer seg når du ruller ned ----------
+const BRETT={fliste:30,sbusser:15,slinjer:15,ulinjer:15,ptabell:20,ltabell:30,lbusser:12,oplan:[20,'.omrad']};
+const brettApne=new Set();
+function brett(id){const el=$(id);if(!el)return;const [n,sel]=Array.isArray(BRETT[id])?BRETT[id]:[BRETT[id]];
+  const rader=sel?[...el.querySelectorAll(sel)]:[...el.children].filter(r=>!r.classList.contains('hist'));
+  const etter=sel?rader[rader.length-1]:(el.closest('.scroll')||el);
+  document.querySelectorAll(`.brettknapp[data-for="${id}"]`).forEach(k=>k.remove());
+  if(brettApne.has(id)||rader.length<=n+3){rader.forEach(r=>r.classList.remove('brettet'));return}
+  rader.forEach((r,i)=>r.classList.toggle('brettet',i>=n));
+  const kn=document.createElement('button');kn.type='button';kn.className='flere brettknapp';kn.dataset.for=id;
+  kn.textContent=`Vis alle ${rader.length}`;kn.onclick=()=>{brettApne.add(id);brett(id)};etter.after(kn)}
+for(const id in BRETT){const el=$(id);if(el){new MutationObserver(()=>brett(id)).observe(el,{childList:true});brett(id)}}
+addEventListener('hashchange',()=>{brettApne.clear();for(const id in BRETT)brett(id)});
+(()=>{const h=document.querySelector('header');let y0=scrollY;const hh=()=>document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');hh();addEventListener('resize',hh);
+  addEventListener('scroll',()=>{const y=scrollY;
+    if(innerWidth>700||document.activeElement===$('sok')||$('forslag')?.classList.contains('vis')||document.documentElement.classList.contains('merapen')){h.classList.remove('gjemt');y0=y;return}
+    if(y<120)h.classList.remove('gjemt');else if(y>y0+10)h.classList.add('gjemt');else if(y<y0-10)h.classList.remove('gjemt');
+    if(Math.abs(y-y0)>10)y0=y},{passive:true})})();
+
+  const frittstaaende=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  let installHendelse=null;
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installHendelse=e;$('installer').style.display='inline-block'});
+  $('installer').addEventListener('click',async()=>{if(installHendelse){installHendelse.prompt();await installHendelse.userChoice;installHendelse=null;$('installer').style.display='none'}else{$('iostips').style.display='block'}});
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  let tipsLukket=false;try{tipsLukket=localStorage.getItem('iostips')==='lukket'}catch(e){}
+  if(ios&&!frittstaaende){$('installer').style.display='inline-block';if(!tipsLukket)$('iostips').style.display='block'}
+  $('lukktips').addEventListener('click',e=>{e.preventDefault();$('iostips').style.display='none';try{localStorage.setItem('iostips','lukket')}catch(x){}});
+  await lagTurinfo().catch(()=>{});
+  bytt();await oppdaterLive();
+  setInterval(()=>{if(!document.hidden)oppdaterLive()},20000);
+  setInterval(()=>{if(!document.hidden)lagTurinfo().catch(()=>{})},300000);
+})();
+}
+</script>
+</body>
+</html>
