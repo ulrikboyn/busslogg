@@ -1,6 +1,6 @@
 journey_key,dato,linje,avgang,ankomst,fra,til,type,stopp_innstilt,stopp_totalt,registrert,forste_sett,sist_sett
 OST:ServiceJourney:4_260325121471364_7|2026-12-11,2026-12-11,4,07:10,07:46,Fredrikstad stasjon,Sykehuset Østfold Kalnes,opphevet,36,36,2026-12-11T05:54,2026-12-11T05:55:39+01:00,2026-12-11T06:57:31+01:00
-OST:ServiceJourney:5_260325121475987_8|2026-12-11,2026-12-11,5,07:55,08:50,Langøyåsen snuplass,Langøyåsen snuplass,innstilt,45,45,2026-12-11T07:13,2026-12-11T07:14:21+01:00,2026-12-11T08:01:38+01:00
-OST:ServiceJourney:8_260325121471981_8|2026-12-11,2026-12-11,8,07:25,08:05,Rekustad skole,Øra Havnekontoret,innstilt,39,39,2026-12-11T07:49,2026-12-11T07:51:12+01:00,2026-12-11T08:01:38+01:00
+OST:ServiceJourney:5_260325121475987_8|2026-12-11,2026-12-11,5,07:55,08:50,Langøyåsen snuplass,Langøyåsen snuplass,innstilt,45,45,2026-12-11T07:13,2026-12-11T07:14:21+01:00,2026-12-11T08:16:33+01:00
+OST:ServiceJourney:8_260325121471981_8|2026-12-11,2026-12-11,8,07:25,08:05,Rekustad skole,Øra Havnekontoret,innstilt,39,39,2026-12-11T07:49,2026-12-11T07:51:12+01:00,2026-12-11T08:14:29+01:00
 OST:ServiceJourney:12_260325121472860_1|2026-12-11,2026-12-11,12,05:35,06:10,Rokkeveien snuplass,Sykehuset Østfold Kalnes,innstilt,28,28,2026-12-11T06:38,2026-12-11T05:53:35+01:00,2026-12-11T07:21:23+01:00
 OST:ServiceJourney:12_260325121472998_8|2026-12-11,2026-12-11,12,06:30,07:03,Sykehuset Østfold Kalnes,Rokkeveien snuplass,delvis,11,28,2026-12-11T07:01,2026-12-11T06:16:41+01:00,2026-12-11T07:12:18+01:00
