@@ -1,1 +1,1 @@
-{"dato":"2026-12-12","busser":0,"turer":0,"punkter":[]}
+{"dato":"2026-12-12","busser":1,"turer":1,"punkter":[{"type":"flest","ikon":"🏆","tekst":"Flest turer: buss 1546 med 1 turer (rekord 25)","buss":"1546"},{"type":"forst","ikon":"🌅","tekst":"Første buss ute: 1546 på linje 4 kl. 06:10","buss":"1546"}],"snitt_busser":51}
