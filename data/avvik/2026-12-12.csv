@@ -1,2 +1,2 @@
 journey_key,dato,linje,avgang,ankomst,fra,til,type,stopp_innstilt,stopp_totalt,registrert,forste_sett,sist_sett
-OST:ServiceJourney:1_260325121473351_697|2026-12-12,2026-12-12,1,21:30,21:55,Sarpsborg bussterminal,Fredrikstad bussterminal,delvis,5,27,2026-12-12T21:44,2026-12-12T21:30:23+01:00,2026-12-12T21:44:39+01:00
+OST:ServiceJourney:1_260325121473351_697|2026-12-12,2026-12-12,1,21:30,21:55,Sarpsborg bussterminal,Fredrikstad bussterminal,delvis,5,27,2026-12-12T21:59,2026-12-12T21:30:23+01:00,2026-12-12T21:59:51+01:00
