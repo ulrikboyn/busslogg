@@ -47,6 +47,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_2"
 },
+"34": {
+"modus": "buss",
+"navn": "Remmen-Sykehuset",
+"operator": "boreal",
+"ref": "OST:Line:1_34"
+},
 "4": {
 "modus": "buss",
 "navn": "Fredrikstad - Kalnes",
