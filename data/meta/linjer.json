@@ -53,6 +53,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_13"
 },
+"130": {
+"modus": "buss",
+"navn": "Kurland - Brevik",
+"operator": "nobina",
+"ref": "OST:Line:1_130"
+},
 "131": {
 "modus": "buss",
 "navn": "Sarpsborg-Kalaveien-Kvastebyen",
@@ -70,6 +76,12 @@
 "navn": "Borgen-Bede",
 "operator": "nobina",
 "ref": "OST:Line:1_133"
+},
+"137": {
+"modus": "buss",
+"navn": "Sarpsborg-Hannestad øst",
+"operator": "nobina",
+"ref": "OST:Line:1_137"
 },
 "14": {
 "modus": "buss",
