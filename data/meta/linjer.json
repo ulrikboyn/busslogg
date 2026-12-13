@@ -47,6 +47,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_12"
 },
+"120": {
+"modus": "buss",
+"navn": "Lisleby - Trara",
+"operator": "nobina",
+"ref": "OST:Line:1_120"
+},
 "13": {
 "modus": "buss",
 "navn": "Kalnes - Blessom",
@@ -118,6 +124,12 @@
 "navn": "Skredderåsen-Kambo",
 "operator": "vybuss",
 "ref": "OST:Line:1_22"
+},
+"23": {
+"modus": "buss",
+"navn": "Sykehuset-Mosseporten",
+"operator": "vybuss",
+"ref": "OST:Line:1_23"
 },
 "32": {
 "modus": "buss",
