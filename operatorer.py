@@ -63,6 +63,10 @@ _OST_LINJER = {
     "minibuss": "799", "norled": "801", "byferga": "803 804 805", "vybussab": "111",
 }
 OST_LINJE = {l: k for k, v in _OST_LINJER.items() for l in v.split()}
+# Selskaper med faste ruter i Østfold. De vises alltid i selskapsvalget, også før de har data.
+# Andre selskaper (FlixBus, SJ, Flybussen …) vises når de er sett.
+FASTE = ("nobina", "vybuss", "boreal", "minibuss", "vybussab", "norled", "byferga", "hvalerferga",
+         "basto", "vytog", "vyekspress")
 
 # Andre kodeområder som kjører i Østfold -> nøkkel. Ruter (RUT) og andre fylker tas ikke med,
 # selv om de er innenfor rektangelet rundt Østfold.
@@ -195,5 +199,11 @@ def til_nettsiden():
     """Det nettsiden trenger: selskapene og hvilket selskap hver linje tilhører."""
     linjer = {l: {"o": v.get("operator", ""), "n": v.get("navn", ""), "m": v.get("modus", "")}
               for l, v in linje_meta().items()}
-    return {"selskap": {k: {"navn": n, "modus": m, "farge": f} for k, (n, m, f) in SELSKAP.items()},
+    rute = {}
+    for k in OST_LINJE.values():
+        rute[k] = rute.get(k, 0) + 1
+    for k in FASTE:
+        rute.setdefault(k, 0)
+    return {"selskap": {k: {"navn": n, "modus": m, "farge": f, **({"rute": rute[k]} if k in rute else {})}
+                        for k, (n, m, f) in SELSKAP.items()},
             "transportmiddel": TRANSPORTMIDDEL, "linjer": linjer}

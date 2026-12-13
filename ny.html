@@ -1649,9 +1649,11 @@ window.addEventListener('hashchange',bytt);
 function opTekst(){const n=VALGT.size;$('optekst').textContent=!n?'Alle selskaper':n===1?opNavn([...VALGT][0]):`${n} selskaper`;$('opknapp').classList.toggle('filtrert',!!n)}
 function lagOpPanel(){
   const linjerPer={};for(const l of (LINJER_ALLE||[]))linjerPer[opLinje(l)]=(linjerPer[opLinje(l)]||0)+1;
-  const grupper={};for(const[k,v]of Object.entries(OPS.selskap)){if(!linjerPer[k]&&k!=='nobina')continue;(grupper[v.modus]=grupper[v.modus]||[]).push(k)}
+  // Vis selskaper med data, faste ruter i Østfold (rute i operatorer.json) eller kjøretøy ute nå
+  const ute=new Set((LIVE.raa||[]).map(b=>b.op));
+  const grupper={};for(const[k,v]of Object.entries(OPS.selskap)){if(!linjerPer[k]&&v.rute==null&&!ute.has(k)&&k!=='nobina'&&!VALGT.has(k))continue;(grupper[v.modus]=grupper[v.modus]||[]).push(k)}
   $('opliste').innerHTML=['buss','ekspressbuss','tog','ferje'].filter(m=>grupper[m]).map(m=>`<div class="opgr">${esc(OPS.transportmiddel?.[m]||m)}</div>`+grupper[m].map(k=>
-    `<label class="opvalg"><input type="checkbox" value="${k}"${VALGT.has(k)?' checked':''}><i style="background:${OPS.selskap[k].farge}"></i>${esc(OPS.selskap[k].navn)}<small>${linjerPer[k]||0} linjer</small></label>`).join('')).join('');
+    `<label class="opvalg"><input type="checkbox" value="${k}"${VALGT.has(k)?' checked':''}><i style="background:${OPS.selskap[k].farge}"></i>${esc(OPS.selskap[k].navn)}<small>${linjerPer[k]?linjerPer[k]+(linjerPer[k]===1?' linje':' linjer'):ute.has(k)?'ute nå':'ingen data ennå'}</small></label>`).join('')).join('');
   opTekst()}
 function endreValg(){LS.set('selskaper',[...VALGT]);brukValg();opTekst();
   LIVE.busser=(LIVE.alle||[]).filter(b=>opOk(b.op));
@@ -1659,7 +1661,7 @@ function endreValg(){LS.set('selskaper',[...VALGT]);brukValg();opTekst();
   for(const k in cache)if(/web\/(idag|uke)/.test(k))delete cache[k];
   $('status').textContent=LIVE.tid?`Sanntid ${LIVE.tid.toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit'})} · ${LIVE.busser.length} ute`:$('status').textContent;
   const a=aktiv();laster(true);Promise.resolve().then(()=>VIS[a]()).catch(e=>visFeil(e.message)).finally(()=>laster(false))}
-$('opknapp').addEventListener('click',e=>{e.stopPropagation();$('oppanel').classList.toggle('vis')});
+$('opknapp').addEventListener('click',e=>{e.stopPropagation();if(!$('oppanel').classList.contains('vis'))lagOpPanel();$('oppanel').classList.toggle('vis')});
 $('opferdig').addEventListener('click',()=>$('oppanel').classList.remove('vis'));
 $('oppanel').addEventListener('click',e=>e.stopPropagation());
 document.addEventListener('click',()=>$('oppanel').classList.remove('vis'));
