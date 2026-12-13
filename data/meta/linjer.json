@@ -5,11 +5,23 @@
 "operator": "nobina",
 "ref": "OST:Line:1_1"
 },
+"10": {
+"modus": "buss",
+"navn": "Vikerkilen-Fredrikstad",
+"operator": "nobina",
+"ref": "OST:Line:1_10"
+},
 "110": {
 "modus": "buss",
 "navn": "Trara-Leie-Lisleby",
 "operator": "nobina",
 "ref": "OST:Line:1_110"
+},
+"112": {
+"modus": "buss",
+"navn": "Fredrikstad-Tørkopp",
+"operator": "nobina",
+"ref": "OST:Line:1_112"
 },
 "114": {
 "modus": "buss",
@@ -40,6 +52,18 @@
 "navn": "Sarpsborg-Kalaveien-Kvastebyen",
 "operator": "nobina",
 "ref": "OST:Line:1_131"
+},
+"132": {
+"modus": "buss",
+"navn": "Sarpsborg-Opstad",
+"operator": "nobina",
+"ref": "OST:Line:1_132"
+},
+"133": {
+"modus": "buss",
+"navn": "Borgen-Bede",
+"operator": "nobina",
+"ref": "OST:Line:1_133"
 },
 "14": {
 "modus": "buss",
