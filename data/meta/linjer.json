@@ -53,6 +53,12 @@
 "operator": "basto",
 "ref": "BFO:Line:364ee089-185b-4d84-93a2-2b5b9eed4edb"
 },
+"FLI-613": {
+"modus": "ekspressbuss",
+"navn": "Oslo - Copenhagen",
+"operator": "flixbus",
+"ref": "FLI:Line:af6f4af6-4ca0-4030-bee2-6f1a5a5b601f"
+},
 "FLI-N132": {
 "modus": "ekspressbuss",
 "navn": "Oslo - Prague",
@@ -70,6 +76,12 @@
 "navn": "600 Köpenhamn - Oslo",
 "operator": "bus4you",
 "ref": "VYB:Line:22"
+},
+"VYB-850": {
+"modus": "ekspressbuss",
+"navn": "850 Oslo - Arlanda - Stockholm",
+"operator": "bus4you",
+"ref": "VYB:Line:26"
 },
 "VYG-L2": {
 "modus": "tog",
