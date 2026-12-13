@@ -41,6 +41,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_150"
 },
+"2": {
+"modus": "buss",
+"navn": "Fredrikstad rv.22  Sarpsborg",
+"operator": "nobina",
+"ref": "OST:Line:1_2"
+},
 "4": {
 "modus": "buss",
 "navn": "Fredrikstad - Kalnes",
