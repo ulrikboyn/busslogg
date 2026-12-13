@@ -47,6 +47,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_4"
 },
+"5": {
+"modus": "buss",
+"navn": "Langøya-Begby",
+"operator": "nobina",
+"ref": "OST:Line:1_5"
+},
 "801": {
 "modus": "ferje",
 "navn": "Hvalerferga",
