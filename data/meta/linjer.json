@@ -59,6 +59,12 @@
 "operator": "flixbus",
 "ref": "FLI:Line:188f4609-2c23-48f8-9c85-020e36511116"
 },
+"FLI-N613": {
+"modus": "ekspressbuss",
+"navn": "Oslo - Hamburg",
+"operator": "flixbus",
+"ref": "FLI:Line:fc418218-12b0-437d-b333-7bd4d46d8422"
+},
 "VYB-600": {
 "modus": "ekspressbuss",
 "navn": "600 Köpenhamn - Oslo",
