@@ -47,6 +47,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_4"
 },
+"801": {
+"modus": "ferje",
+"navn": "Hvalerferga",
+"operator": "norled",
+"ref": "OST:Line:1_801"
+},
 "BFO-1000": {
 "modus": "ferje",
 "navn": "Rv. 19 Moss-Horten",
