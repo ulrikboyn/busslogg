@@ -41,6 +41,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_4"
 },
+"VYB-600": {
+"modus": "ekspressbuss",
+"navn": "600 Köpenhamn - Oslo",
+"operator": "bus4you",
+"ref": "VYB:Line:22"
+},
 "VYG-L2": {
 "modus": "tog",
 "navn": "Stabekk-Oslo S-Ski",
