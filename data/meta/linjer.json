@@ -94,5 +94,11 @@
 "navn": "FB11 Fredrikstad-Oslo Lufthavn (OSL)",
 "operator": "vyekspress",
 "ref": "VYX:Line:56"
+},
+"VYX-VY6": {
+"modus": "ekspressbuss",
+"navn": "VY6 Hvaler-Fredrikstad-Oslo",
+"operator": "vyekspress",
+"ref": "VYX:Line:12"
 }
 }
