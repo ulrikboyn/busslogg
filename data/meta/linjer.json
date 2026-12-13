@@ -17,6 +17,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_114"
 },
+"115": {
+"modus": "buss",
+"navn": "Øyenkilen-Vikane",
+"operator": "nobina",
+"ref": "OST:Line:1_115"
+},
 "12": {
 "modus": "buss",
 "navn": "Sandbakken - Kalnes",
@@ -71,6 +77,12 @@
 "operator": "boreal",
 "ref": "OST:Line:1_34"
 },
+"35": {
+"modus": "buss",
+"navn": "Næridsrød - Tistedal",
+"operator": "boreal",
+"ref": "OST:Line:1_35"
+},
 "4": {
 "modus": "buss",
 "navn": "Fredrikstad - Kalnes",
@@ -88,6 +100,18 @@
 "navn": "Moss-Sarpsborg-Halden",
 "operator": "nobina",
 "ref": "OST:Line:1_633"
+},
+"7": {
+"modus": "buss",
+"navn": "Moum-Ambjørnrød",
+"operator": "nobina",
+"ref": "OST:Line:1_7"
+},
+"8": {
+"modus": "buss",
+"navn": "Øra-Rekustad",
+"operator": "nobina",
+"ref": "OST:Line:1_8"
 },
 "801": {
 "modus": "ferje",
