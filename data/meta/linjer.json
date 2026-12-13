@@ -41,6 +41,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_4"
 },
+"FLI-N132": {
+"modus": "ekspressbuss",
+"navn": "Oslo - Prague",
+"operator": "flixbus",
+"ref": "FLI:Line:188f4609-2c23-48f8-9c85-020e36511116"
+},
 "VYB-600": {
 "modus": "ekspressbuss",
 "navn": "600 Köpenhamn - Oslo",
