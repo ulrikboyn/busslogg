@@ -17,6 +17,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_12"
 },
+"13": {
+"modus": "buss",
+"navn": "Kalnes - Blessom",
+"operator": "nobina",
+"ref": "OST:Line:1_13"
+},
 "131": {
 "modus": "buss",
 "navn": "Sarpsborg-Kalaveien-Kvastebyen",
@@ -41,6 +47,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_4"
 },
+"BFO-1000": {
+"modus": "ferje",
+"navn": "Rv. 19 Moss-Horten",
+"operator": "basto",
+"ref": "BFO:Line:364ee089-185b-4d84-93a2-2b5b9eed4edb"
+},
 "FLI-N132": {
 "modus": "ekspressbuss",
 "navn": "Oslo - Prague",
@@ -58,6 +70,12 @@
 "navn": "Stabekk-Oslo S-Ski",
 "operator": "vytog",
 "ref": "VYG:Line:L2"
+},
+"VYG-R21": {
+"modus": "tog",
+"navn": "Stabekk-Oslo S-Moss",
+"operator": "vytog",
+"ref": "VYG:Line:R21"
 },
 "VYG-RE20": {
 "modus": "tog",
