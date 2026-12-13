@@ -35,6 +35,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_115"
 },
+"116": {
+"modus": "buss",
+"navn": "Skjærviken-Fredrikstad",
+"operator": "nobina",
+"ref": "OST:Line:1_116"
+},
 "12": {
 "modus": "buss",
 "navn": "Sandbakken - Kalnes",
@@ -88,6 +94,12 @@
 "navn": "Refsnes",
 "operator": "vybuss",
 "ref": "OST:Line:1_20"
+},
+"22": {
+"modus": "buss",
+"navn": "Skredderåsen-Kambo",
+"operator": "vybuss",
+"ref": "OST:Line:1_22"
 },
 "32": {
 "modus": "buss",
