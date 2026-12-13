@@ -95,6 +95,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_20"
 },
+"21": {
+"modus": "buss",
+"navn": "Ryggeveien-Øreåsen",
+"operator": "vybuss",
+"ref": "OST:Line:1_21"
+},
 "22": {
 "modus": "buss",
 "navn": "Skredderåsen-Kambo",
