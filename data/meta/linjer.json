@@ -77,6 +77,12 @@
 "operator": "vytog",
 "ref": "VYG:Line:R21"
 },
+"VYG-R22": {
+"modus": "tog",
+"navn": "Skøyen-Oslo S-Mysen-Rakkestad",
+"operator": "vytog",
+"ref": "VYG:Line:R22"
+},
 "VYG-RE20": {
 "modus": "tog",
 "navn": "Oslo S-Halden-Göteborg (X-Border)",
