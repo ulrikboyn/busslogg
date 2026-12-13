@@ -5,6 +5,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_1"
 },
+"110": {
+"modus": "buss",
+"navn": "Trara-Leie-Lisleby",
+"operator": "nobina",
+"ref": "OST:Line:1_110"
+},
 "114": {
 "modus": "buss",
 "navn": "Saltnes-Tomb",
@@ -52,6 +58,12 @@
 "navn": "Brekkerød-Stenrød",
 "operator": "boreal",
 "ref": "OST:Line:1_32"
+},
+"33": {
+"modus": "buss",
+"navn": "Tistedal-Vold skog",
+"operator": "boreal",
+"ref": "OST:Line:1_33"
 },
 "34": {
 "modus": "buss",
