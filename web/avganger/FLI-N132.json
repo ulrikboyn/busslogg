@@ -1,1 +1,1 @@
-{"linje":"FLI-N132","hverdag":[],"ferie":[],"lordag":[],"sondag":[]}
+{"linje":"FLI-N132","hverdag":[],"ferie":[],"lordag":[],"sondag":[{"id":"FLI:ServiceJourney:94c61004-c9ea-4f2b-802c-50053d55309c","avgang":"07:00","fra":"Prague ÚAN Florenc","til":"Oslo","dager_sett":1,"dager_arkiv":0,"innstilt":0,"snitt_min":null,"typer":{"flixbus":1},"busser":[["flixbus-c99414f7-c29a-4d29-91f7-2a68eaea145a",1]],"gjetning":["flixbus",100],"forgjengere":[],"historikk":[["2026-12-13",["flixbus-c99414f7-c29a-4d29-91f7-2a68eaea145a"]]]}]}
