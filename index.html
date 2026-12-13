@@ -585,7 +585,7 @@ function pb(buf){const u=buf instanceof Uint8Array?buf:new Uint8Array(buf),out=[
 const td=new TextDecoder();const tekst=b=>td.decode(b);
 const LIVE={busser:[],alle:[],forsinkelse:{},tid:null,tuTid:0};
 // Kjøretøyene hentes fra Enturs kjøretøy-API: alle ØKT-selskaper + tog, ferjer og ekspressbusser i Østfold
-const VQ_F='vehicleId codespace{codespaceId} operator{operatorRef} mode line{publicCode} serviceJourney{id} location{latitude longitude} bearing delay lastUpdated monitoredCall{stopPointRef}';
+const VQ_F='vehicleId codespace{codespaceId} operator{operatorRef} mode line{publicCode} serviceJourney{id date} location{latitude longitude} bearing delay lastUpdated monitoredCall{stopPointRef}';
 const BOKS='{minLat:58.95,minLon:10.45,maxLat:59.72,maxLon:11.95}';
 const KODEOMR={VYG:'vytog',SJV:'sj',GOA:'goahead',BFO:'basto',VYX:'vyekspress',VYB:'bus4you',NBU:'flybussen',FLI:'flixbus'};
 const OST_OP={'OST:Operator:254':'nobina','OST:Operator:152':'vybuss','OST:Operator:923':'boreal','OST:Operator:156':'minibuss','OST:Operator:953':'vybussab','OST:Operator:153':'hvalerferga','OST:Operator:155':'byferga','OST:Operator:255':'norled'};
@@ -607,21 +607,27 @@ async function hentLive(){
     if(!isNaN(ts)&&Date.now()/1000-ts>900)continue;
     const nr=kjNr(v.vehicleId,o);
     ut.push({trip,id:trip.startsWith(PREFIX)?trip.slice(PREFIX.length):trip,linje:cs==='OST'?pc:cs+'-'+pc,nr,vid:v.vehicleId,op:o,type:busstype(nr),
-      lat:v.location.latitude,lon:v.location.longitude,retning:v.bearing,ts,stopp:v.monitoredCall?.stopPointRef||null,delay:v.delay})}
+      dato:v.serviceJourney.date||null,lat:v.location.latitude,lon:v.location.longitude,retning:v.bearing,ts,stopp:v.monitoredCall?.stopPointRef||null,delay:v.delay})}
   if(!LIVE.tuTid){LIVE.tuTid=Date.now();await hentForsinkelser().catch(()=>{})}
   else if(Date.now()-LIVE.tuTid>60000){LIVE.tuTid=Date.now();hentForsinkelser().catch(()=>{})}
-  LIVE.alle=ut.filter(b=>!turFerdig(b));LIVE.hengende=ut.length-LIVE.alle.length;LIVE.tid=new Date();
-  LIVE.busser=LIVE.alle.filter(b=>opOk(b.op));
+  LIVE.raa=ut;LIVE.tid=new Date();filtrerLive();
   return LIVE.busser}
+// Kjøres på nytt når turinfo kommer, så hengende kjøretøy ikke vises i første visning
+function filtrerLive(){const ut=LIVE.raa||[];LIVE.alle=ut.filter(b=>!turFerdig(b));LIVE.hengende=ut.length-LIVE.alle.length;
+  LIVE.busser=LIVE.alle.filter(b=>opOk(b.op))}
 // Klokkeslett (HH:MM) i dag som unix-sekunder; etter-midnatt-turer og gårsdagens sene turer håndteres
-function klSek(hhmm,etter){if(!hhmm)return null;const d=new Date();d.setHours(+hhmm.slice(0,2),+hhmm.slice(3,5),0,0);let t=d/1000;
+// Med turens dato fra Entur blir tiden entydig (turer før 04:00 hører til natten etter driftsdøgnet)
+function klSek(hhmm,etter,dato){if(!hhmm)return null;
+  if(dato){const d=new Date(dato+'T00:00:00');d.setHours(+hhmm.slice(0,2),+hhmm.slice(3,5),0,0);let t=d/1000;
+    if(isNaN(t))return null;if((etter||hhmm)<'04:00')t+=86400;if(etter&&hhmm<etter)t+=86400;return t}
+  const d=new Date();d.setHours(+hhmm.slice(0,2),+hhmm.slice(3,5),0,0);let t=d/1000;
   if(etter&&hhmm<etter)t+=86400;if(t-Date.now()/1000>12*3600)t-=86400;return t}
 // En buss kan bli hengende på en tur som er ferdig. Slike vises ikke som «ute nå».
 function turFerdig(b){const na=Date.now()/1000,f=LIVE.forsinkelse[b.id],i=TURINFO[b.id]||{};
   if(f&&f.slutt)return na>f.slutt+1200;
   const fs=Math.min(Math.max(0,(f&&f.forste)||0),2700);
-  if(i.ank){const t=klSek(i.ank,i.avgang);if(t)return na>t+fs+1200}
-  if(i.avgang){const t=klSek(i.avgang);if(t)return na>t+fs+3*3600}
+  if(i.ank){const t=klSek(i.ank,i.avgang,b.dato);if(t)return na>t+fs+1200}
+  if(i.avgang){const t=klSek(i.avgang,null,b.dato);if(t)return na>t+fs+3*3600}
   return false}
 async function hentForsinkelser(){
   const r=await fetch('https://api.entur.io/realtime/v1/gtfs-rt/trip-updates?datasource=OST');if(!r.ok)return;
@@ -1560,8 +1566,8 @@ $('oppanel').querySelector('.ophode').addEventListener('click',e=>{const b=e.tar
   VALGT=new Set(b.dataset.op==='bare-nobina'?['nobina']:[]);lagOpPanel();endreValg()});
 async function oppdaterLive(){
   try{await hentLive();visFeil('');
-    const mangler=[...new Set(LIVE.busser.map(b=>b.linje))].filter(l=>!AVG[l]);
-    if(mangler.length){await Promise.all(mangler.map(l=>avgangerFor(l).catch(()=>{AVG[l]={hverdag:[],lordag:[],sondag:[]}})));await lagTurinfo().catch(()=>{})}
+    const mangler=[...new Set((LIVE.raa||[]).map(b=>b.linje))].filter(l=>!AVG[l]);
+    if(mangler.length){await Promise.all(mangler.map(l=>avgangerFor(l).catch(()=>{AVG[l]={hverdag:[],lordag:[],sondag:[]}})));await lagTurinfo().catch(()=>{});filtrerLive()}
     LIVE.busser.forEach(b=>KJENTE.add(b.nr));
     await hentOKT();lagAvvik(null);
     $('status').textContent=`Sanntid ${LIVE.tid.toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit'})} · ${LIVE.busser.length} ute`;
