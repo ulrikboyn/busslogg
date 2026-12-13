@@ -124,7 +124,7 @@ a.lnr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .stjerne{border:0;background:none;min-height:0;padding:2px 4px;font-size:22px;line-height:1;color:var(--mut)}
 .stjerne.paa{color:#eab308}
 .f-ok{color:var(--gronn);font-weight:600;white-space:nowrap}.f-litt{color:#c2410c;font-weight:700;white-space:nowrap}.f-mye{color:#dc2626;font-weight:800;white-space:nowrap}
-.legende{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:-4px 0 12px}.legende span{display:inline-flex;gap:5px;align-items:center}.legende i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.utennobina .nobleg{display:none}.legende{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:-4px 0 12px}.legende span{display:inline-flex;gap:5px;align-items:center}.legende i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .velkommen{border-color:var(--aksent);background:color-mix(in srgb,var(--aksent) 6%,var(--card))}
 .velkommen ul{margin:6px 0 10px;padding-left:20px}.velkommen li{margin:3px 0}
 .om{display:block;font-size:12px;font-weight:600;color:var(--aksent);white-space:nowrap}
@@ -289,7 +289,7 @@ header{position:sticky}
   <div id="rariteter"></div>
   <div id="favbusser"></div>
   <div class="verktoy"><select id="lgruppe"><option value="">Alle linjer</option><option value="fav">Mine favoritter</option><option value="by">Bylinjer</option><option value="region">Regionale linjer</option><option value="skole">Skoleruter</option><option value="ekspress">Ekspressbusser</option><option value="tog">Tog</option><option value="ferje">Ferjer</option></select><select id="lsort"><option value="linje">Sorter etter linje</option><option value="forsinket">Mest forsinket først</option></select><span class="mut" id="lsummer"></span></div>
-  <div class="legende"><span><i style="background:#d7191f"></i>Rød kort</span><span><i style="background:#8f0f14"></i>Rød lang</span><span><i style="background:#2f9e44"></i>Grønn kort</span><span><i style="background:#17602a"></i>Grønn lang</span><span><i style="background:#7c3aed"></i>Innleid</span><span class="f-ok">i rute</span><span class="f-litt">3–9 min</span><span class="f-mye">10+ min</span></div>
+  <div class="legende"><span class="nobleg"><i style="background:#d7191f"></i>Rød kort</span><span class="nobleg"><i style="background:#8f0f14"></i>Rød lang</span><span class="nobleg"><i style="background:#2f9e44"></i>Grønn kort</span><span class="nobleg"><i style="background:#17602a"></i>Grønn lang</span><span class="nobleg"><i style="background:#7c3aed"></i>Innleid</span><span class="f-ok">i rute</span><span class="f-litt">3–9 min</span><span class="f-mye">10+ min</span></div>
   <div class="rutenett" id="live"></div>
 </section>
 
@@ -545,7 +545,10 @@ let OPS={selskap:{nobina:{navn:'Nobina',modus:'buss',farge:'#c62a2f'},vybuss:{na
   transportmiddel:{buss:'Buss',ekspressbuss:'Ekspressbuss',tog:'Tog',ferje:'Ferje'},linjer:{}};
 const opNr=nr=>{const m=/^([a-z0-9]+)-/.exec(nr||'');return m&&OPS.selskap[m[1]]?m[1]:'nobina'};
 const opLinje=l=>OPS.linjer[l]?.o||(/^[A-Z]{3}-/.test(l||'')?'ukjent':'nobina');
-const visNr=nr=>opNr(nr)==='nobina'?String(nr??''):String(nr).replace(/^[a-z0-9]+-/,'');
+// Vy Express, Bus4You og FlixBus får en ny kjøretøy-ID for hver tur fra Entur: vis selskapet, ikke et «vognnummer»
+const TUR_ID=['vyekspress','bus4you','flixbus'],KORT={vyekspress:'Vy X',bus4you:'B4Y',flixbus:'Flix'};
+const turId=nr=>TUR_ID.includes(opNr(nr));
+const visNr=nr=>{const o=opNr(nr);return o==='nobina'?String(nr??''):TUR_ID.includes(o)?(KORT[o]||opNavn(o)):String(nr).replace(/^[a-z0-9]+-/,'')};
 const visL=l=>String(l??'').replace(/^[A-Z]{3}-/,'');
 const opNavn=o=>OPS.selskap[o]?.navn||o;
 const opModus=o=>OPS.selskap[o]?.modus||'buss';
@@ -556,7 +559,7 @@ const opOk=o=>!VALGT.size||VALGT.has(o);
 const linjeOk=l=>opOk(opLinje(l));
 const nrOk=nr=>opOk(opNr(nr));
 let LINJER_ALLE=null;
-function brukValg(){if(LINJER_ALLE)LINJER=LINJER_ALLE.filter(linjeOk)}
+function brukValg(){if(LINJER_ALLE)LINJER=LINJER_ALLE.filter(linjeOk);document.body.classList.toggle('utennobina',!opOk('nobina'))}
 function lagTyper(){   // selskapene blir egne «typer» (farge og navn) ved siden av Nobinas røde og grønne busser
   let css='';for(const[k,v]of Object.entries(OPS.selskap)){if(k==='nobina')continue;
     if(!TYPENAVN[k]){TYPER.splice(TYPER.length-2,0,[k,v.navn])}TYPENAVN[k]=v.navn;FARGE[k]=v.farge;
@@ -589,9 +592,9 @@ const VQ_F='vehicleId codespace{codespaceId} operator{operatorRef} mode line{pub
 const BOKS='{minLat:58.95,minLon:10.45,maxLat:59.72,maxLon:11.95}';
 const KODEOMR={VYG:'vytog',SJV:'sj',GOA:'goahead',BFO:'basto',VYX:'vyekspress',VYB:'bus4you',NBU:'flybussen',FLI:'flixbus'};
 const OST_OP={'OST:Operator:254':'nobina','OST:Operator:152':'vybuss','OST:Operator:923':'boreal','OST:Operator:156':'minibuss','OST:Operator:953':'vybussab','OST:Operator:153':'hvalerferga','OST:Operator:155':'byferga','OST:Operator:255':'norled'};
-const MMSI={'259401000':'Bastø I','259402000':'Bastø II','257845600':'Bastø IV','257846800':'Bastø V','257847600':'Bastø VI','257122880':'Bastø Electric'};
+const MMSI={'259029500':'Torine','258006540':'Hvaler','259401000':'Bastø I','259402000':'Bastø II','257845600':'Bastø IV','257846800':'Bastø V','257847600':'Bastø VI','257122880':'Bastø Electric'};
 function kjNr(vid,o){if(o==='nobina')return kortNr(vid);let r=String(vid).split(':').pop();
-  if(OPS.selskap[o]?.modus==='tog')r=r.replace(/-\d{4}-\d{2}-\d{2}$/,'');else if(o==='basto')r=MMSI[r]||r;
+  if(OPS.selskap[o]?.modus==='tog')r=r.replace(/-\d{4}-\d{2}-\d{2}$/,'');else if(OPS.selskap[o]?.modus==='ferje')r=MMSI[r]||r;
   if(Object.values(OST_OP).includes(o))r=r.replace(/^\d+_/,'');r=r.replace(/[^0-9A-Za-zÆØÅæøå .-]/g,'').trim()||vid;return o+'-'+r}
 async function hentLive(){
   const q=`{ ost: vehicles(codespaceId:"OST",maxDataAge:"PT15M"){${VQ_F}} boks: vehicles(boundingBox:${BOKS},maxDataAge:"PT15M"){${VQ_F}} }`;
@@ -1174,7 +1177,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('.chip,.merke');if(!el||el.closest('.teller')||el.closest('.glabel')||el.closest('#bhode'))return;
   const tekst=(el.firstChild&&el.firstChild.nodeType===3?el.firstChild.textContent:el.textContent).trim();
   const op=[...el.classList].find(c=>c!=='nobina'&&OPS.selskap[c]);   // andre selskaper: typen er selskapet
-  if(op&&tekst){e.preventDefault();location.hash=bLenke(op+'-'+tekst).slice(1);return}
+  if(op&&tekst){e.preventDefault();if(!TUR_ID.includes(op))location.hash=bLenke(op+'-'+tekst).slice(1);return}
   if(/^[A-Za-z0-9-]{3,12}$/.test(tekst)&&/\d/.test(tekst)){e.preventDefault();location.hash='buss-'+tekst}});
 
 // ---------- Navigasjon og oppstart ----------
@@ -1246,7 +1249,7 @@ async function visUke(){
   const typer=u.typer.filter(([k])=>opOk(OPS.selskap[k]?k:'nobina'));
   const maks=Math.max(...typer.map(t=>t[3]||0),1);
   $('utyper').innerHTML=typer.map(([k,n,t,s,a])=>`<div class="frad"><span class="chip ${k}" style="min-width:90px">${esc(TYPENAVN[k]||n)}</span><div class="fi"><span class="ubar" style="width:${Math.max(4,Math.round(120*(s||0)/maks))}px;background:${FARGE[k]||'#888'}"></span> <b>${s==null?'–':(s>0?'+':'')+fmt(s)+' min'}</b> <span class="mut">snitt · ${a==null?'–':a+' %'} over 3 min · ${t} turer</span></div></div>`).join('');
-  $('ubusser').innerHTML=u.busser.filter(([nr])=>nrOk(nr)&&!/^(vytog|sj|goahead)-/.test(nr)).slice(0,10).map(([nr,n],i)=>`<div class="frad"><span class="mut" style="width:18px">${i+1}.</span><a class="chip ${busstype(nr)}" href="#buss-${encodeURIComponent(nr)}">${esc(visNr(nr))}</a><div class="fi">${n} turer</div></div>`).join('')}
+  $('ubusser').innerHTML=u.busser.filter(([nr])=>nrOk(nr)&&!/^(vytog|sj|goahead)-/.test(nr)&&!turId(nr)).slice(0,10).map(([nr,n],i)=>`<div class="frad"><span class="mut" style="width:18px">${i+1}.</span><a class="chip ${busstype(nr)}" href="#buss-${encodeURIComponent(nr)}">${esc(visNr(nr))}</a><div class="fi">${n} turer</div></div>`).join('')}
 
 // ---------- Holdeplass (avgangstavle med forventet buss) ----------
 const ENTUR_HODE={'ET-Client-Name':'ulrikboyn-busslogg','Content-Type':'application/json'};
@@ -1476,7 +1479,7 @@ function rarFlett(r){if(!r.per)return r;const per=Object.entries(r.per).filter((
 async function visRariteter(){
   try{const r0=await hentJson('web/idag.json',240000),r=rarFlett(r0);if(r0.dato!==iDag()||!r.punkter.length){$('rariteter').innerHTML='';return}
     const p=r.punkter,vis=rarAlle?p:p.slice(0,4);
-    $('rariteter').innerHTML=`<div class="kort rar"><h2>I dag <span class="mut" style="font-weight:400;font-size:14px">${r.busser} ${VALGT.size===1&&VALGT.has('nobina')?'busser':'kjøretøy'} og ${r.turer} turer så langt${r.snitt_busser?` · vanligvis ${r.snitt_busser}`:''}</span></h2>${vis.map(x=>`<div class="rarpunkt"><span class="rarik">${x.ikon}</span><span>${x.buss?esc(x.tekst).replace(esc(visNr(x.buss)),`<a href="#buss-${encodeURIComponent(x.buss)}">${esc(visNr(x.buss))}</a>`):esc(x.tekst)}</span></div>`).join('')}${p.length>4?`<button class="flere" id="rarflere">${rarAlle?'Vis færre':`Vis ${p.length-4} til`}</button>`:''}</div>`}
+    $('rariteter').innerHTML=`<div class="kort rar"><h2>I dag <span class="mut" style="font-weight:400;font-size:14px">${r.busser?`${r.busser} ${VALGT.size===1&&VALGT.has('nobina')?'busser':'kjøretøy'} og `:''}${r.turer} turer så langt${r.snitt_busser?` · vanligvis ${r.snitt_busser}`:''}</span></h2>${vis.map(x=>`<div class="rarpunkt"><span class="rarik">${x.ikon}</span><span>${x.buss?esc(x.tekst).replace(esc(visNr(x.buss)),`<a href="#buss-${encodeURIComponent(x.buss)}">${esc(visNr(x.buss))}</a>`):esc(x.tekst)}</span></div>`).join('')}${p.length>4?`<button class="flere" id="rarflere">${rarAlle?'Vis færre':`Vis ${p.length-4} til`}</button>`:''}</div>`}
   catch(e){$('rariteter').innerHTML=''}}
 
 // ---------- Drift ----------
@@ -1520,7 +1523,7 @@ function lukkForslag(){$('forslag').classList.remove('vis')}
 function sokTreff(q){
   q=q.trim().toLowerCase().replace(/^(buss|linje)\s*/,'');if(!q)return[];
   const ut=[],liveNr={};LIVE.busser.forEach(b=>liveNr[b.nr]=b);
-  const busser=[...new Set([...Object.keys(liveNr),...KJENTE,...FAV.b])];
+  const busser=[...new Set([...Object.keys(liveNr),...KJENTE,...FAV.b])].filter(n=>!turId(n));
   const linjeTreff=l=>({href:'#linje-'+encodeURIComponent(l),html:`${lnr(l).replace(/^<a /,'<span ').replace(/<\/a>$/,'</span>')} <span>${esc(NAVN[l]||'Linje '+visL(l))}${opLinje(l)!=='nobina'?` <span class="opmerke">${esc(opNavn(opLinje(l)))}</span>`:''}</span>`});
   const bussTreff=n=>{const b=liveNr[n];return{href:bLenke(n),html:`<span class="chip ${busstype(n)}">${esc(visNr(n))}</span><span>${esc(TYPENAVN[busstype(n)])}${b?` · <b>ute nå</b> på linje ${esc(visL(b.linje))}`:''}</span>`}};
   if(/^\d+$/.test(q)){
@@ -1550,7 +1553,7 @@ function lagOpPanel(){
   const ute=new Set((LIVE.raa||[]).map(b=>b.op));
   const grupper={};for(const[k,v]of Object.entries(OPS.selskap)){if(!linjerPer[k]&&v.rute==null&&!ute.has(k)&&k!=='nobina'&&!VALGT.has(k))continue;(grupper[v.modus]=grupper[v.modus]||[]).push(k)}
   $('opliste').innerHTML=['buss','ekspressbuss','tog','ferje'].filter(m=>grupper[m]).map(m=>`<div class="opgr">${esc(OPS.transportmiddel?.[m]||m)}</div>`+grupper[m].map(k=>
-    `<label class="opvalg"><input type="checkbox" value="${k}"${VALGT.has(k)?' checked':''}><i style="background:${OPS.selskap[k].farge}"></i>${esc(OPS.selskap[k].navn)}<small>${linjerPer[k]?linjerPer[k]+(linjerPer[k]===1?' linje':' linjer'):ute.has(k)?'ute nå':'ingen data ennå'}</small></label>`).join('')).join('');
+    `<label class="opvalg"><input type="checkbox" value="${k}"${VALGT.has(k)?' checked':''}><i style="background:${OPS.selskap[k].farge}"></i>${esc(OPS.selskap[k].navn)}<small>${linjerPer[k]?linjerPer[k]+(linjerPer[k]===1?' linje':' linjer')+(Array.isArray(OPS.med_kjoretoy)&&!OPS.med_kjoretoy.includes(k)&&!ute.has(k)?', bare rutetider':''):ute.has(k)?'ute nå':'ingen data ennå'}</small></label>`).join('')).join('');
   opTekst()}
 function endreValg(){LS.set('selskaper',[...VALGT]);brukValg();opTekst();
   LIVE.busser=(LIVE.alle||[]).filter(b=>opOk(b.op));

@@ -6,9 +6,11 @@ Kjøretøy-ID-ene fra Entur ser forskjellige ut per selskap:
   Nobina         OST:Vehicle:254_NO1587      -> 1587 (vognnummeret på bussen, som før)
   Andre i ØKT    3390103352 o.l.             -> boreal-3390103352 (selskapets egen ID)
   Vy tog         139-2026-12-13              -> vytog-139 (tognummeret; togsettet er ikke offentlig)
-  Bastø          257845600 (MMSI)            -> basto-Bastø VI (fergens navn når MMSI er kjent)
-  Vy Express     VYX:VehicleRef:4742396      -> vyekspress-4742396
+  Ferjer         257845600 (MMSI)            -> basto-Bastø VI, norled-Torine (fergens navn når MMSI er kjent)
+  Vy Express     VYX:VehicleRef:4742396      -> vyekspress-4742396 (ny ID for hver tur, se TUR_ID)
 Alle andre enn Nobina får selskapsnøkkelen foran nummeret, så like nummer hos to selskaper ikke blandes.
+Vy Buss og Boreal sender ikke posisjoner eller vognnumre til Entur (desember 2026), bare sanntidstider.
+De finnes derfor i avvik og punktlighet, men ikke i loggen over hvilket kjøretøy som kjørte hvilken tur.
 Linjer utenfor ØKT får kodeområdet foran linjenummeret (VYG-R20, BFO-1000, FLI-600), fordi f.eks.
 FlixBus og Vy Bus4You har linje 600 og 300 akkurat som ØKT.
 """
@@ -78,8 +80,10 @@ KODEOMRADE = {
 # Rektangel rundt Østfold (Hvaler/Halden i sør, Indre Østfold i nord, Moss–Horten-fergen i vest)
 BOKS = {"minLat": 58.95, "minLon": 10.45, "maxLat": 59.72, "maxLon": 11.95}
 
-# Fergenes MMSI-nummer -> navn (Bastø sender MMSI som kjøretøy-ID). Kilde: VesselFinder/MarineTraffic.
+# Fergenes MMSI-nummer -> navn (fergene sender MMSI som kjøretøy-ID). Kilde: VesselFinder/MarineTraffic.
 MMSI = {
+    "259029500": "Torine",          # Norled, Hvaler (linje 801)
+    "258006540": "Hvaler",
     "259401000": "Bastø I",
     "259402000": "Bastø II",
     "257845600": "Bastø IV",
@@ -87,6 +91,16 @@ MMSI = {
     "257847600": "Bastø VI",
     "257122880": "Bastø Electric",
 }
+
+# Selskaper der Entur oppgir en ny kjøretøy-ID for hver tur (Vy Express, Bus4You, FlixBus: ingen ID
+# går igjen på to turer). Tallene er ikke vognnumre, så de vises ikke og telles ikke som kjøretøy.
+TUR_ID = ("vyekspress", "bus4you", "flixbus")
+
+
+def har_vognnr(selskap):
+    """Om kjøretøynummeret er et ekte kjøretøy som kan følges fra tur til tur (ikke tog eller tur-ID)."""
+    return selskap not in TUR_ID and SELSKAP.get(selskap, ("", ""))[1] != "tog"
+
 
 ROT = Path(__file__).resolve().parent
 META = ROT / "data" / "meta" / "linjer.json"     # linje -> {navn, operator, modus, ref}, lært av loggeren
@@ -138,11 +152,19 @@ def kjoretoy_nr(vehicle_id, selskap):
     rest = vid.split(":")[-1]
     if selskap in ("vytog", "sj", "goahead"):
         rest = re.sub(r"-\d{4}-\d{2}-\d{2}$", "", rest)           # tognummer uten dato
-    elif selskap == "basto":
+    elif SELSKAP.get(selskap, ("", ""))[1] == "ferje":
         rest = MMSI.get(rest, rest)
     rest = re.sub(r"^\d+_", "", rest) if selskap in OST_OPERATOR.values() else rest   # 152_1234 -> 1234
     rest = re.sub(r"[^0-9A-Za-zÆØÅæøå .-]", "", rest).strip() or vid
     return f"{selskap}-{rest}"
+
+
+def normaliser_nr(nr):
+    """Eldre lagrede nummer -> dagens form (ferjer lagret med MMSI før navnet var kjent)."""
+    m = re.match(r"^([a-z0-9]+)-(\d{9})$", nr or "")
+    if m and m.group(2) in MMSI and SELSKAP.get(m.group(1), ("", ""))[1] == "ferje":
+        return f"{m.group(1)}-{MMSI[m.group(2)]}"
+    return nr
 
 
 def selskap_for_nr(nr):
@@ -204,6 +226,7 @@ def til_nettsiden():
         rute[k] = rute.get(k, 0) + 1
     for k in FASTE:
         rute.setdefault(k, 0)
-    return {"selskap": {k: {"navn": n, "modus": m, "farge": f, **({"rute": rute[k]} if k in rute else {})}
+    return {"selskap": {k: {"navn": n, "modus": m, "farge": f, **({"rute": rute[k]} if k in rute else {}),
+                            **({} if har_vognnr(k) else {"vognnr": False})}
                         for k, (n, m, f) in SELSKAP.items()},
             "transportmiddel": TRANSPORTMIDDEL, "linjer": linjer}

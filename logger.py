@@ -136,6 +136,7 @@ def dag(dato):
         if f.exists():
             with f.open(encoding="utf-8") as fh:
                 for r in csv.DictReader(fh):
+                    r["buss_nr"] = operatorer.normaliser_nr(r["buss_nr"])
                     rader[(r["journey_key"], r["buss_nr"])] = r
                     if r.get("avgang") and r.get("ankomst"):
                         info.setdefault(r["journey_key"], (r["avgang"], r.get("fra", ""),

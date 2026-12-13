@@ -35,7 +35,8 @@ def selskap(t):
 
 
 def er_tog(sk):
-    return OP.SELSKAP.get(sk, ("", ""))[1] == "tog"
+    """Tog (tognummer) og selskaper med ny ID per tur: nummeret er ikke et kjøretøy som kan følges."""
+    return not OP.har_vognnr(sk)
 
 
 def kalt(nr):
@@ -93,6 +94,7 @@ def les_turer(dato):
     turer = {}
     for sti in (DATA / f"{dato}.csv", DATA / "ekstra" / f"{dato}.csv"):
         for r in les_csv(sti):
+            r["buss_nr"] = OP.normaliser_nr(r["buss_nr"])
             k = (r["journey_key"], r["buss_nr"])
             if k not in turer:
                 turer[k] = dict(r)
@@ -349,14 +351,14 @@ def bygg_idag(alle_turer, arkiv_tur, dager_avvik, i_dag):
 
 def _idag_for(alle_turer, arkiv_tur, dager_avvik, i_dag, tog=False):
     turer = [t for t in alle_turer.get(i_dag, []) if t.get("buss_nr") and not t["journey_key"].startswith("tidlig|")]
-    ut = {"busser": len({t["buss_nr"] for t in turer}), "turer": len(turer), "punkter": []}
+    ut = {"busser": 0 if tog else len({t["buss_nr"] for t in turer}), "turer": len(turer), "punkter": []}
     if not turer:
         return ut
     tidligere = [d for d in sorted(alle_turer) if d < i_dag and alle_turer[d]]   # dager med bussnummer
     # snitt antall busser på samme dagtype
     dt = dagtype(i_dag)[0]
     like = [len({t["buss_nr"] for t in alle_turer[d]}) for d in tidligere
-            if dagtype(d)[0] == dt and alle_turer[d]]
+            if dagtype(d)[0] == dt and alle_turer[d]] if not tog else []
     ut["snitt_busser"] = round(sum(like) / len(like)) if like else None
     P = ut["punkter"]
 
@@ -874,7 +876,9 @@ def bygg_flate(alle_turer, dager_turer, i_dag):
             x["forste"] = min(x["forste"] or forste, forste)
     except (OSError, ValueError):
         pass
-    andre = [n for n in info if not (n.isdigit() and int(n) in FLATE)]
+    # bare ekte kjøretøy: ikke tognummer, tur-ID-er (Vy Express o.l.) eller ødelagte ID-er
+    andre = [n for n in info if not (n.isdigit() and int(n) in FLATE)
+             and ":" not in n and OP.har_vognnr(OP.selskap_for_nr(n))]
     nr_liste = [str(n) for n in FLATE] + sorted(andre, key=lambda n: (OP.selskap_for_nr(n) != "nobina", OP.selskap_for_nr(n),
                                                                          len(OP.vis_nr(n)), OP.vis_nr(n)))
     busser = []
@@ -992,9 +996,11 @@ def main():
     endret += skriv(WEB / "linjer.json", {l: navn.get(l, "") for l in LINJER})
     # hvilket selskap hver linje tilhører: flertallet i loggen og arkivet de siste 14 dagene, ellers kjent fra før
     op_teller = defaultdict(Counter)
+    med_kjoretoy = set()          # selskaper med logget kjøretøy (Vy Buss og Boreal har bare rutetider)
     for d in dager_turer[-14:]:
         for t in les_turer(d):
             op_teller[t["linje"]][selskap(t)] += 1
+            med_kjoretoy.add(selskap(t))
     for d in dager_arkiv[-14:]:
         for r in les_csv(DATA / "arkiv" / f"{d}.csv"):
             op_teller[r["linje"]][r.get("operator") or "nobina"] += 1
@@ -1005,6 +1011,7 @@ def main():
         o = op_teller[l].most_common(1)[0][0] if op_teller[l] else OP.fra_ref("", "OST", l)
         m = (meta.get(l) or {}).get("modus") or OP.SELSKAP.get(o, ("", "buss"))[1]
         ops["linjer"][l] = {"o": o, "n": navn.get(l, ""), "m": m}
+    ops["med_kjoretoy"] = sorted(med_kjoretoy)
     endret += skriv(WEB / "operatorer.json", ops)
     idag_d = date.fromisoformat(i_dag)
     endret += skriv(WEB / "kalender.json", {"dager": kalender((idag_d - timedelta(days=14)).isoformat(),
