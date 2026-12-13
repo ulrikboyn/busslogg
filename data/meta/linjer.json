@@ -53,6 +53,12 @@
 "operator": "basto",
 "ref": "BFO:Line:364ee089-185b-4d84-93a2-2b5b9eed4edb"
 },
+"FLI-600": {
+"modus": "ekspressbuss",
+"navn": "Stockholm - Oslo",
+"operator": "flixbus",
+"ref": "FLI:Line:ce96d970-bcdf-435c-b7ba-5f9299ea8ea6"
+},
 "FLI-613": {
 "modus": "ekspressbuss",
 "navn": "Oslo - Copenhagen",
