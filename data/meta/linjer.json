@@ -59,6 +59,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_2"
 },
+"20": {
+"modus": "buss",
+"navn": "Refsnes",
+"operator": "vybuss",
+"ref": "OST:Line:1_20"
+},
 "32": {
 "modus": "buss",
 "navn": "Brekkerød-Stenrød",
