@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Avvik for Nobina i Nedre Glomma: innstilte, delvis innstilte og ekstra turer.
+Avvik for alle ØKT-selskaper (Nobina, Vy Buss, Boreal, ferjene …): innstilte, delvis innstilte og ekstra turer.
 
 Enturs GTFS-RT-strøm har ikke innstillinger med, så vi leser SIRI-ET direkte
 (https://api.entur.io/realtime/v1/rest/et?datasetId=OST). Strømmen viser bare turer i
@@ -22,11 +22,11 @@ DATA = Path(__file__).resolve().parent / "data"
 MAPPE = DATA / "avvik"
 NAVNEFIL = DATA / "meta" / "stoppnavn.json"
 CLIENT_NAME = "privat-ostfold-busslogger-github"
-OPERATOR = "OST:Operator:254"          # Nobina
+import operatorer
 ET_URL = "https://api.entur.io/realtime/v1/rest/et?datasetId=OST&requestorId=" + str(uuid.uuid4())
 JP_URL = "https://api.entur.io/journey-planner/v3/graphql"
 FELT = ["journey_key", "dato", "linje", "avgang", "ankomst", "fra", "til", "type",
-        "stopp_innstilt", "stopp_totalt", "registrert", "forste_sett", "sist_sett"]
+        "stopp_innstilt", "stopp_totalt", "registrert", "forste_sett", "sist_sett", "operator"]
 AVVIK = ("innstilt", "delvis", "ekstra")
 
 _dager = {}        # dato -> {journey_key: rad}
@@ -131,8 +131,6 @@ def _kall(v):
 
 
 def _behandle(v, na):
-    if _tekst(v, "OperatorRef") != OPERATOR:
-        return 0
     fvj = _barn(v, "FramedVehicleJourneyRef")
     dato = _tekst(fvj, "DataFrameRef")
     sj = _tekst(fvj, "DatedVehicleJourneyRef") or _tekst(v, "DatedVehicleJourneyRef") \
@@ -144,6 +142,7 @@ def _behandle(v, na):
         dato = (kall[0]["avg"] or kall[0]["ank"])[:10]
     m = re.search(r"ServiceJourney:([^_:]+)_", sj)
     linje = m.group(1) if m else _tekst(v, "LineRef").rsplit(":", 1)[-1].rsplit("_", 1)[-1]
+    selskap = operatorer.fra_ref(_tekst(v, "OperatorRef"), "OST", linje)
     n_inn = sum(c["innstilt"] for c in kall)
     hel = _tekst(v, "Cancellation") == "true" or n_inn == len(kall)
     ekstra = _tekst(v, "ExtraJourney") == "true"
@@ -161,7 +160,7 @@ def _behandle(v, na):
     r.update({"linje": linje, "avgang": _hhmm(kall[0]["avg"] or kall[0]["ank"]),
               "ankomst": _hhmm(kall[-1]["ank"] or kall[-1]["avg"]), "type": typ,
               "stopp_innstilt": str(n_inn), "stopp_totalt": str(len(kall)),
-              "registrert": _tekst(v, "RecordedAtTime")[:16], "sist_sett": na})
+              "registrert": _tekst(v, "RecordedAtTime")[:16], "sist_sett": na, "operator": selskap})
     navn = stoppnavn()
     r["fra"] = navn.get(kall[0]["quay"], r.get("fra", ""))
     r["til"] = navn.get(kall[-1]["quay"], r.get("til", "")) or kall[0]["mot"]

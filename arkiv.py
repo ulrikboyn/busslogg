@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Henter Enturs arkiv over gjennomførte turer (SIRI-ET) for Østfold og lager én
-oppsummeringsrad per Nobina-tur: planlagt og faktisk avgang/ankomst, forsinkelser
+oppsummeringsrad per tur for alle ØKT-selskaper (Nobina, Vy Buss, Boreal, ferjene …): planlagt og faktisk avgang/ankomst, forsinkelser
 og om turen ble innstilt. Lagres i data/arkiv/ÅÅÅÅ-MM-DD.csv.
 
 Entur legger ut gårsdagens fil ca. kl. 07 hver morgen, og har dagsfiler for de
@@ -24,7 +24,7 @@ from pathlib import Path
 
 BUCKET = "https://storage.googleapis.com/siri_et_files_data-entur-no"
 KILDE = "OST"                     # Østfold kollektivtrafikk
-OPERATOR = "OST:Operator:254"     # Nobina
+import operatorer
 UT = Path(__file__).resolve().parent / "data" / "arkiv"
 STREKNING = UT.parent / "strekning"           # tapt/vunnet tid mellom holdeplasser, per dag
 STOPPFIL = UT.parent / "meta" / "stopp.json"  # quay -> [navn, lat, lon]
@@ -33,9 +33,9 @@ S_FELT = ["linje", "fra", "til", "periode", "dagtype", "n", "sum_tapt", "sum_pla
 STOPP_KOLONNER = ["stopPointRef", "stopPointId", "quayRef", "quayId", "stopId", "stop_point_ref"]
 FELT = ["journey_key", "dato", "linje", "retning", "avgang_plan", "avgang_faktisk", "ankomst_plan",
         "ankomst_faktisk", "avgang_forsinkelse", "ankomst_forsinkelse", "maks_forsinkelse",
-        "innstilt", "ekstratur", "antall_stopp", "start", "slutt"]
+        "innstilt", "ekstratur", "antall_stopp", "start", "slutt", "operator"]
 
-VERSJON = "2"   # økes når beregningen endres, så alle dager regnes ut på nytt
+VERSJON = "3"   # økes når beregningen endres, så alle dager regnes ut på nytt (3: alle selskaper)
 
 csv.field_size_limit(10_000_000)
 
@@ -112,6 +112,7 @@ def oppsummer(rader):
         "antall_stopp": len(rader),
         "start": lokal(a_fakt if a_fakt and not innstilt else a_plan),
         "slutt": lokal(k_fakt if k_fakt and not innstilt else tid(rader[-1]["aimedArrivalTime"])),
+        "operator": operatorer.fra_ref(f.get("operatorRef") or "", "OST", linje),
     }
 
 
@@ -185,7 +186,7 @@ def behandle(dato):
             meta.mkdir(parents=True, exist_ok=True)
             (meta / "arkiv_kolonner.txt").write_text(",".join(les.fieldnames or []) + f"\nstopp: {kol}\n")
         for r in les:
-            if r.get("operatorRef") == OPERATOR and r.get("serviceJourneyId"):
+            if (r.get("serviceJourneyId") or "").startswith("OST:"):      # alle ØKT-turer, alle selskaper
                 turer.setdefault(r["serviceJourneyId"], []).append(r)
     ut = sorted((oppsummer(v) for v in turer.values()),
                 key=lambda x: (int(x["linje"]) if x["linje"].isdigit() else 999, x["avgang_plan"]))

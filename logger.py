@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
-Busslogger for GitHub Actions - Nobina i Østfold.
+Kollektivlogger for GitHub Actions - alle selskaper i Østfold.
 
 Henter sanntidsdata fra Entur hvert 30. sekund i VARIGHET_MIN minutter, og lagrer
-hvilken buss som kjører hvilken tur i data/ÅÅÅÅ-MM-DD.csv (én fil per dag).
+hvilket kjøretøy som kjører hvilken tur i data/ÅÅÅÅ-MM-DD.csv (én fil per dag):
+alle ØKT-busser og -ferjer (Nobina, Vy Buss, Boreal, …) og tog, Bastø-fergen og
+ekspressbusser mens de er i Østfold. Se operatorer.py for selskapene og numrene.
 Kjøres automatisk av .github/workflows/logg.yml. Kun Python standardbibliotek.
 """
 import csv
@@ -19,26 +21,33 @@ import avvik   # innstilte/delvis innstilte/ekstra turer fra SIRI-ET
 import varsler # push-varsler via ntfy
 import vaer    # været time for time (Open-Meteo)
 import okt     # Østfold kollektivtrafikks meldinger om innstilte turer (RSS)
+import operatorer
 from oppsett import UTELATTE_LINJER   # linjer med innleide busser (f.eks. 197): ingen varsler
 
-# "alle" = alle Nobina-busser (alle linjer, også skoleruter). Ellers en kommaseparert liste med linjer.
+# "alle" = alle selskaper og linjer (også skoleruter). Ellers en kommaseparert liste med linjer.
 LINJER = os.environ.get("LINJER", "alle").split(",")
 VARIGHET = int(os.environ.get("VARIGHET_MIN", "25")) * 60
 INTERVALL = 30
 API_URL = "https://api.entur.io/realtime/v2/vehicles/graphql"
+JP_URL = "https://api.entur.io/journey-planner/v3/graphql"
 CLIENT_NAME = "privat-ostfold-busslogger-github"
 ROT = Path(__file__).resolve().parent
 DATA = ROT / "data"
 FELT = ["journey_key", "buss_nr", "dato", "linje", "avgang", "fra", "til",
-        "forste_sett", "sist_sett", "siste_forsinkelse", "maks_forsinkelse", "ant_obs", "ankomst"]
+        "forste_sett", "sist_sett", "siste_forsinkelse", "maks_forsinkelse", "ant_obs", "ankomst",
+        "operator", "modus"]
 FERDIG_MARGIN = 20 * 60   # sekunder etter (planlagt ankomst + forsinkelse) før en tur regnes som ferdig
 MAKS_FORSINKELSE = 45 * 60   # en fastlåst buss kan melde absurde forsinkelser; regn maks 45 min
 MAKS_TURTID = int(2.5 * 3600)  # uten kjent ankomst: en tur regnes som ferdig 2,5 t etter avgang (+ forsinkelse)
 
-Q_VEHICLES = """{ vehicles(codespaceId: "OST", maxDataAge: "PT10M") {
-  vehicleId line { publicCode } serviceJourney { id date }
-  datedServiceJourney { id operatingDay } destinationName delay
-} }"""
+_FELT_V = """vehicleId codespace { codespaceId } operator { operatorRef } mode
+  line { publicCode lineName lineRef } serviceJourney { id date }
+  datedServiceJourney { id operatingDay } destinationName delay"""
+# ØKT (alle selskaper) + alt som er i rektangelet rundt Østfold (tog, Bastø, ekspressbusser)
+_B = operatorer.BOKS
+Q_VEHICLES = ("{ ost: vehicles(codespaceId: \"OST\", maxDataAge: \"PT10M\") { " + _FELT_V + " } "
+              f"boks: vehicles(boundingBox: {{minLat: {_B['minLat']}, minLon: {_B['minLon']}, maxLat: {_B['maxLat']}, "
+              f"maxLon: {_B['maxLon']}}}, maxDataAge: \"PT10M\") {{ " + _FELT_V + " } }")
 Q_TIMETABLES = """query($sj: [ServiceJourneyIdAndDate]) {
   timetables(serviceJourneyIdAndDates: $sj) {
     serviceJourney { id date } calls { order aimedDepartureTime aimedArrivalTime stopPoint { name } }
@@ -57,20 +66,20 @@ def gql(query, variables=None, delvis=False):
     return data["data"] or {}
 
 
-NOBINA = re.compile(r"(^|:)254_")   # Nobina sin operatørkode i kjøretøy-ID-en
+def selskap(v):
+    """Selskapsnøkkel for et kjøretøy (None = ikke med: f.eks. Ruter-busser innenfor rektangelet)."""
+    cs = (v.get("codespace") or {}).get("codespaceId") or ""
+    ref = (v.get("operator") or {}).get("operatorRef") or ""
+    if cs == "OST":
+        if re.search(r"_NO\d+$", v.get("vehicleId") or "") or re.search(r"(^|:)254_", v.get("vehicleId") or ""):
+            return "nobina"
+        return operatorer.fra_ref(ref, cs, linje_av(v))
+    return operatorer.KODEOMRADE.get(cs)
 
 
-def er_nobina(vid):
-    """Nobina-busser med norsk nummer (…_NO1587) og lånte/innleide busser med annen ID (…254_xxx)."""
-    return bool(re.search(r"_NO\d+$", vid or "") or NOBINA.search(vid or ""))
-
-
-def kort_nr(vid):
-    m = re.search(r"_NO(\d+)$", vid or "") or re.search(r"_x0020_(\d+)$", vid or "")
-    if m:
-        return m.group(1)
-    rest = NOBINA.split(vid or "")[-1] if NOBINA.search(vid or "") else (vid or "").split(":")[-1]
-    return re.sub(r"[^A-Za-z0-9-]", "", rest) or (vid or "")
+def linje_av(v):
+    cs = (v.get("codespace") or {}).get("codespaceId") or "OST"
+    return operatorer.linjekode((v.get("line") or {}).get("publicCode"), cs)
 
 
 def hhmm(iso):
@@ -168,21 +177,63 @@ def hent_tabeller(sj):
             info[f"{s['id']}|{s.get('date') or datoer.get(s['id'], '')}"] = (
                 hhmm(calls[0].get("aimedDepartureTime")), (calls[0].get("stopPoint") or {}).get("name") or "",
                 parse_tid(calls[-1].get("aimedArrivalTime") or calls[-1].get("aimedDepartureTime")))
+    # Kjøretøy-API-et har ikke rutetider for tog og andre kodeområder. Da spør vi reiseplanleggeren.
+    mangler = [x for x in sj if f"{x['id']}|{x.get('date', '')}" not in info]
+    if mangler:
+        hent_jp(mangler)
+
+
+Q_JP = "serviceJourney(id: \"{id}\") {{ id passingTimes {{ quay {{ name }} departure {{ time }} arrival {{ time }} }} }}"
+
+
+def hent_jp(sj):
+    q = "{ " + " ".join(f"s{i}: " + Q_JP.format(id=x["id"]) for i, x in enumerate(sj)) + " }"
+    body = json.dumps({"query": q}).encode()
+    req = urllib.request.Request(JP_URL, data=body, headers={
+        "Content-Type": "application/json", "ET-Client-Name": CLIENT_NAME})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = json.loads(r.read()).get("data") or {}
+    except Exception as e:
+        print("Reiseplanleggeren feilet:", e)
+        return
+    for i, x in enumerate(sj):
+        p = ((data.get(f"s{i}") or {}).get("passingTimes")) or []
+        if not p:
+            continue
+        avg = ((p[0].get("departure") or {}).get("time") or "")[:5]
+        ank = ((p[-1].get("arrival") or p[-1].get("departure") or {}).get("time") or "")[:5]
+        dato = x.get("date") or datetime.now().strftime("%Y-%m-%d")
+        info[f"{x['id']}|{x.get('date', '')}"] = (avg, (p[0].get("quay") or {}).get("name") or "",
+                                                  ankomst_tid(dato, avg, ank) if ank else None)
 
 
 def poll():
-    alle = gql(Q_VEHICLES)["vehicles"] or []
-    if LINJER == ["alle"]:
-        busser = [v for v in alle if er_nobina(v.get("vehicleId")) and jkey(v)
-                  and (v.get("line") or {}).get("publicCode")]
-    else:
-        busser = [v for v in alle if (v.get("line") or {}).get("publicCode") in LINJER and v.get("vehicleId") and jkey(v)]
+    svar = gql(Q_VEHICLES, delvis=True)
+    sett, alle = set(), []
+    for v in (svar.get("ost") or []) + (svar.get("boks") or []):
+        if v.get("vehicleId") and v["vehicleId"] not in sett:
+            sett.add(v["vehicleId"])
+            alle.append(v)
+    busser = []
+    for v in alle:
+        sk = selskap(v)
+        if not sk or not jkey(v) or not (v.get("line") or {}).get("publicCode"):
+            continue
+        if LINJER != ["alle"] and linje_av(v) not in LINJER:
+            continue
+        v["_selskap"], v["_linje"] = sk, linje_av(v)
+        v["_modus"] = operatorer.modus_tekst(v.get("mode"))
+        v["_nr"] = operatorer.kjoretoy_nr(v["vehicleId"], sk)
+        operatorer.husk_linje(v["_linje"], (v.get("line") or {}).get("lineName"), sk, v["_modus"],
+                              (v.get("line") or {}).get("lineRef"))
+        busser.append(v)
     hent_info(busser)
     naa = datetime.now().astimezone()
     na = naa.isoformat(timespec="seconds")
     ferdige = 0
     for v in busser:
-        k, nr = jkey(v), kort_nr(v["vehicleId"])
+        k, nr, linje = jkey(v), v["_nr"], v["_linje"]
         dato = (v.get("serviceJourney") or {}).get("date") or \
                (v.get("datedServiceJourney") or {}).get("operatingDay") or na[:10]
         fd = round(v.get("delay") or 0)
@@ -204,12 +255,13 @@ def poll():
         rader = dag(dato)
         r = rader.get((k, nr))
         if r is None:
-            if not any(n == nr for (_, n) in rader):
-                varsler.buss_ute(nr, v["line"]["publicCode"], avg, v.get("destinationName") or "", dato)
-            rader[(k, nr)] = {"journey_key": k, "buss_nr": nr, "dato": dato, "linje": v["line"]["publicCode"],
+            if not any(n == nr for (_, n) in rader) and v["_selskap"] not in ("vytog", "sj", "goahead"):
+                varsler.buss_ute(nr, linje, avg, v.get("destinationName") or "", dato)
+            rader[(k, nr)] = {"journey_key": k, "buss_nr": nr, "dato": dato, "linje": linje,
                               "avgang": avg, "fra": fra, "til": v.get("destinationName") or "",
                               "forste_sett": na, "sist_sett": na, "siste_forsinkelse": fd,
-                              "maks_forsinkelse": fd, "ant_obs": 1, "ankomst": ank_txt}
+                              "maks_forsinkelse": fd, "ant_obs": 1, "ankomst": ank_txt,
+                              "operator": v["_selskap"], "modus": v["_modus"]}
         else:
             r["sist_sett"] = na
             r["siste_forsinkelse"] = fd
@@ -219,27 +271,38 @@ def poll():
                 r["avgang"], r["fra"] = avg, fra
             if not r.get("ankomst") and ank_txt:
                 r["ankomst"] = ank_txt
+            if not r.get("operator"):
+                r["operator"], r["modus"] = v["_selskap"], v["_modus"]
         endret.add(dato)
         if fd >= varsler.GRENSE_FORSINKELSE:
             rad = rader[(k, nr)]
             varsler.forsinket(k, nr, rad["linje"], rad.get("avgang"), rad.get("fra"), rad.get("til"), fd, dato)
     if ferdige:
-        print(f"  {ferdige} busser hang igjen på ferdige turer og ble hoppet over")
+        print(f"  {ferdige} kjøretøy hang igjen på ferdige turer og ble hoppet over")
+    per = {}
+    for v in busser:
+        per[v["_selskap"]] = per.get(v["_selskap"], 0) + 1
+    print("  " + ", ".join(f"{k} {n}" for k, n in sorted(per.items(), key=lambda x: -x[1])))
     return len(busser) - ferdige
 
 
 def lagre():
     DATA.mkdir(exist_ok=True)
     for dato in sorted(endret):
+        for r in dager[dato].values():          # rader fra før selskapskolonnen fantes er Nobina
+            if not r.get("operator"):
+                r["operator"] = operatorer.selskap_for_nr(r.get("buss_nr"))
+                r["modus"] = r.get("modus") or "buss"
         rader = sorted(dager[dato].values(), key=lambda r: (
-            int(r["linje"]) if str(r["linje"]).isdigit() else 999, r["forste_sett"]))
+            int(r["linje"]) if str(r["linje"]).isdigit() else 999, r["linje"], r["forste_sett"]))
         tmp = DATA / f"{dato}.csv.tmp"
         with tmp.open("w", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=FELT)
+            w = csv.DictWriter(fh, fieldnames=FELT, extrasaction="ignore")
             w.writeheader()
             w.writerows(rader)
         tmp.replace(DATA / f"{dato}.csv")
     endret.clear()
+    operatorer.lagre_linjer()
     varsler.lagre()
 
 
@@ -249,13 +312,15 @@ def varsle_avvik():
         for r in rader.values():
             if r.get("type") in ("innstilt", "delvis") and r.get("linje") not in UTELATTE_LINJER:
                 varsler.innstilt(r["journey_key"], r.get("linje", ""), r.get("avgang", ""), r.get("fra", ""),
-                                 r.get("til", ""), dato, r["type"], r.get("stopp_innstilt"), r.get("stopp_totalt"))
+                                 r.get("til", ""), dato, r["type"], r.get("stopp_innstilt"), r.get("stopp_totalt"),
+                                 alle=(r.get("operator") or "nobina") == "nobina")
     # ØKTs meldinger om turer som ikke finnes i SIRI-ET (samme linje og avgang = samme tur)
     for dato, rader in okt._dager.items():
         har = {(r.get("linje"), r.get("avgang")) for r in avvik._dager.get(dato, {}).values()}
         for r in rader.values():
             if (r["linje"], r["avgang"]) not in har and r["linje"] not in UTELATTE_LINJER:
-                varsler.innstilt("okt:" + r["id"], r["linje"], r["avgang"], r["fra"], "", dato, r["type"], None, None)
+                varsler.innstilt("okt:" + r["id"], r["linje"], r["avgang"], r["fra"], "", dato, r["type"], None, None,
+                                 alle=operatorer.fra_ref("", "OST", r["linje"]) == "nobina")
 
 
 def ukesrapport():
@@ -279,7 +344,7 @@ def main():
         try:
             n = poll()
             lagre()
-            print(f"{datetime.now():%H:%M:%S} {n} busser")
+            print(f"{datetime.now():%H:%M:%S} {n} kjøretøy")
         except Exception as e:
             print(f"{datetime.now():%H:%M:%S} feil: {e}")
         if runde % 4 == 0:            # avvik (innstilte turer) fra SIRI-ET hvert 2. minutt

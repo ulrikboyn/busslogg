@@ -3,13 +3,17 @@
 Push-varsler via ntfy (https://ntfy.sh) – gratis, uten konto.
 
 Brukeren abonnerer i ntfy-appen på emnene for linjene og bussene sine:
-  <PREFIKS>-alle        alle innstilte Nobina-turer + ukesrapport hver mandag
+  <PREFIKS>-alle        alle innstilte Nobina-turer + ukesrapport hver mandag (som før; andre selskaper bare per linje)
   <PREFIKS>-l<linje>    innstilte turer og forsinkelser over 15 min på linjen
   <PREFIKS>-b<nr>       når bussen kommer ut i trafikk for første gang i dag
 Hvert varsel sendes bare én gang (husket i data/varsler/ÅÅÅÅ-MM-DD.json).
 """
 import json
+import re
+import urllib.parse
 import urllib.request
+
+import operatorer
 from datetime import datetime
 from pathlib import Path
 
@@ -80,22 +84,32 @@ def merk_sendt(nokkel, dato=None):
 
 # ---------- hendelser ----------
 
+def _emne(x):
+    """ntfy-emner kan bare ha bokstaver a–z, tall, - og _."""
+    return re.sub(r"[^A-Za-z0-9_-]", "_", x)
+
+
 def buss_ute(nr, linje, avgang, til, dato):
-    varsle(f"b|{nr}", [f"b{nr}"], f"Buss {nr} er ute",
-           f"Buss {nr} kjører linje {linje}" + (f" (avgang {avgang})" if avgang else "") + (f" mot {til}" if til else "") + ".",
-           f"{SIDE}#buss-{nr}", "bus", dato)
+    sk = operatorer.selskap_for_nr(nr)
+    ord_ = {"ferje": "Ferja", "tog": "Tog"}.get(operatorer.SELSKAP.get(sk, ("", "buss"))[1], "Buss")
+    vis, vl = operatorer.vis_nr(nr), operatorer.vis_linje(linje)
+    varsle(f"b|{nr}", [_emne(f"b{nr}")], f"{ord_} {vis} er ute",
+           f"{ord_} {vis} kjører linje {vl}" + (f" (avgang {avgang})" if avgang else "") + (f" mot {til}" if til else "") + ".",
+           f"{SIDE}#buss-{urllib.parse.quote(nr)}", "bus", dato)
 
 
 def forsinket(nokkel, nr, linje, avgang, fra, til, sek, dato):
     if sek < GRENSE_FORSINKELSE:
         return
     m = round(sek / 60)
-    varsle(f"f|{nokkel}", [f"l{linje}"], f"Linje {linje}: {m} min forsinket",
-           f"Avgang {avgang or '?'}" + (f" fra {fra}" if fra else "") + (f" mot {til}" if til else "") + f" er {m} min forsinket (buss {nr}).",
+    vl = operatorer.vis_linje(linje)
+    varsle(f"f|{nokkel}", [_emne(f"l{linje}")], f"Linje {vl}: {m} min forsinket",
+           f"Avgang {avgang or '?'}" + (f" fra {fra}" if fra else "") + (f" mot {til}" if til else "")
+           + f" er {m} min forsinket ({operatorer.vis_nr(nr)}).",
            f"{SIDE}#linje-{linje}", "hourglass", dato)
 
 
-def innstilt(nokkel, linje, avgang, fra, til, dato, typ="innstilt", n=None, tot=None):
+def innstilt(nokkel, linje, avgang, fra, til, dato, typ="innstilt", n=None, tot=None, alle=True):
     """Varsler bare om turer som ikke har gått ennå (avgang fra 5 min siden og fremover)."""
     na = datetime.now()
     try:
@@ -107,7 +121,8 @@ def innstilt(nokkel, linje, avgang, fra, til, dato, typ="innstilt", n=None, tot=
         return
     hva = ("er innstilt" if typ == "innstilt" else
            f"er delvis innstilt ({n} av {tot} stopp utgår)" if n is not None and tot else "er delvis innstilt")
-    varsle(f"i|{nokkel}", [f"l{linje}", "alle"], f"Linje {linje}: tur {avgang} {hva.split(' (')[0]}",
+    vl = operatorer.vis_linje(linje)
+    varsle(f"i|{nokkel}", [_emne(f"l{linje}")] + (["alle"] if alle else []), f"Linje {vl}: tur {avgang} {hva.split(' (')[0]}",
            f"Turen kl. {avgang}" + (f" fra {fra}" if fra else "") + (f" mot {til}" if til else "") + f" {hva}.",
            f"{SIDE}#linje-{linje}", "warning", dato)
 
@@ -116,13 +131,15 @@ def ukesrapport(uke):
     """uke: ett element fra web/uke.json. Sendes én gang, mandag morgen."""
     if not uke or not uke.get("turer"):
         return
-    linjer = sorted([l for l in uke.get("linjer", []) if l[1] >= 30], key=lambda l: -(l[3] or 0))[:3]
+    nob = lambda l: operatorer.fra_ref("", "OST", l) == "nobina"      # varselet gjelder Nobina, som før
+    linjer = sorted([l for l in uke.get("linjer", []) if l[1] >= 30 and nob(l[0])], key=lambda l: -(l[3] or 0))[:3]
     deler = [f"{uke['turer']} turer, snitt {uke['snitt_min']:+.1f} min ved endestopp, {uke['andel_sent']} % over 3 min.",
              f"{uke['innstilt']} innstilte turer."]
     if linjer:
         deler.append("Mest forsinket: " + ", ".join(f"linje {l[0]} ({l[3]:+.1f} min)" for l in linjer) + ".")
     if uke.get("typer"):
-        deler.append("Per type: " + ", ".join(f"{t[1]} {t[3]:+.1f} min" for t in uke["typer"] if t[3] is not None) + ".")
+        deler.append("Per type: " + ", ".join(f"{t[1]} {t[3]:+.1f} min" for t in uke["typer"]
+                                              if t[3] is not None and t[0] not in operatorer.SELSKAP) + ".")
     varsle(f"uke|{uke['uke']}", ["alle"], f"Ukesrapport {uke['uke'].replace('-W', ' uke ')}", " ".join(deler),
            f"{SIDE}#uke", "bar_chart")
 
