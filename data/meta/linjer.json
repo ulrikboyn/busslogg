@@ -1,0 +1,62 @@
+{
+"1": {
+"modus": "buss",
+"navn": "Glomma vest",
+"operator": "nobina",
+"ref": "OST:Line:1_1"
+},
+"114": {
+"modus": "buss",
+"navn": "Saltnes-Tomb",
+"operator": "nobina",
+"ref": "OST:Line:1_114"
+},
+"12": {
+"modus": "buss",
+"navn": "Sandbakken - Kalnes",
+"operator": "nobina",
+"ref": "OST:Line:1_12"
+},
+"131": {
+"modus": "buss",
+"navn": "Sarpsborg-Kalaveien-Kvastebyen",
+"operator": "nobina",
+"ref": "OST:Line:1_131"
+},
+"14": {
+"modus": "buss",
+"navn": "Rekustadåsen - Hevingen - Ise",
+"operator": "nobina",
+"ref": "OST:Line:1_14"
+},
+"150": {
+"modus": "buss",
+"navn": "Grålum skole",
+"operator": "nobina",
+"ref": "OST:Line:1_150"
+},
+"4": {
+"modus": "buss",
+"navn": "Fredrikstad - Kalnes",
+"operator": "nobina",
+"ref": "OST:Line:1_4"
+},
+"VYG-L2": {
+"modus": "tog",
+"navn": "Stabekk-Oslo S-Ski",
+"operator": "vytog",
+"ref": "VYG:Line:L2"
+},
+"VYG-RE20": {
+"modus": "tog",
+"navn": "Oslo S-Halden-Göteborg (X-Border)",
+"operator": "vytog",
+"ref": "VYG:Line:RE20"
+},
+"VYX-FB11": {
+"modus": "buss",
+"navn": "FB11 Fredrikstad-Oslo Lufthavn (OSL)",
+"operator": "vyekspress",
+"ref": "VYX:Line:56"
+}
+}
