@@ -71,6 +71,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_5"
 },
+"633": {
+"modus": "buss",
+"navn": "Moss-Sarpsborg-Halden",
+"operator": "nobina",
+"ref": "OST:Line:1_633"
+},
 "801": {
 "modus": "ferje",
 "navn": "Hvalerferga",
