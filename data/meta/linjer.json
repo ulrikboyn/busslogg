@@ -131,6 +131,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_23"
 },
+"24": {
+"modus": "buss",
+"navn": "Varnaveien-Øreåsen",
+"operator": "vybuss",
+"ref": "OST:Line:1_24"
+},
 "32": {
 "modus": "buss",
 "navn": "Brekkerød-Stenrød",
