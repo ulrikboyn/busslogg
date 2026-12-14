@@ -755,6 +755,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_460"
 },
+"463": {
+"modus": "buss",
+"navn": "Trømborg skole",
+"operator": "vybuss",
+"ref": "OST:Line:1_463"
+},
 "464": {
 "modus": "buss",
 "navn": "Mysen ungdomsskole",
@@ -790,6 +796,12 @@
 "navn": "Skolerute Rakkestad",
 "operator": "vybuss",
 "ref": "OST:Line:1_470"
+},
+"471": {
+"modus": "buss",
+"navn": "Fra Rakkestad",
+"operator": "vybuss",
+"ref": "OST:Line:1_471"
 },
 "472": {
 "modus": "buss",
@@ -842,7 +854,7 @@
 "630": {
 "modus": "buss",
 "navn": "Halden-Fredrikstad-Moss",
-"operator": "boreal",
+"operator": "vybuss",
 "ref": "OST:Line:1_630"
 },
 "631": {
