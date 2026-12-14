@@ -443,6 +443,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_24"
 },
+"250": {
+"modus": "buss",
+"navn": "Halmstad barneskole",
+"operator": "vybuss",
+"ref": "OST:Line:1_250"
+},
 "251": {
 "modus": "buss",
 "navn": "Rygge ungdomsskole",
