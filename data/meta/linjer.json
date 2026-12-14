@@ -173,6 +173,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_150"
 },
+"151": {
+"modus": "buss",
+"navn": "Jelsnes skole",
+"operator": "nobina",
+"ref": "OST:Line:1_151"
+},
 "153": {
 "modus": "buss",
 "navn": "Sarpsborgskolene",
@@ -257,6 +263,18 @@
 "operator": "nobina",
 "ref": "OST:Line:1_179"
 },
+"183": {
+"modus": "buss",
+"navn": "Hauge - Steinerskolen",
+"operator": "nobina",
+"ref": "OST:Line:1_183"
+},
+"184": {
+"modus": "buss",
+"navn": "Haugeåsen ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_184"
+},
 "185": {
 "modus": "buss",
 "navn": "Cicignon ungdomsskole",
@@ -268,6 +286,12 @@
 "navn": "Borge ungdomsskole",
 "operator": "nobina",
 "ref": "OST:Line:1_186"
+},
+"187": {
+"modus": "buss",
+"navn": "Ambjørnrød-Kvernhuset skole",
+"operator": "nobina",
+"ref": "OST:Line:1_187"
 },
 "188": {
 "modus": "buss",
@@ -382,6 +406,18 @@
 "navn": "Varnaveien-Øreåsen",
 "operator": "vybuss",
 "ref": "OST:Line:1_24"
+},
+"251": {
+"modus": "buss",
+"navn": "Rygge ungdomsskole",
+"operator": "vybuss",
+"ref": "OST:Line:1_251"
+},
+"252": {
+"modus": "buss",
+"navn": "Steinerskolen Moss",
+"operator": "vybuss",
+"ref": "OST:Line:1_252"
 },
 "253": {
 "modus": "buss",
@@ -515,6 +551,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_4"
 },
+"40": {
+"modus": "buss",
+"navn": "Askim sentrum nord",
+"operator": "vybuss",
+"ref": "OST:Line:1_40"
+},
 "400": {
 "modus": "buss",
 "navn": "Askim-Trøgstad",
@@ -599,6 +641,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_412"
 },
+"413": {
+"modus": "buss",
+"navn": "Åsgård-Trømborg-Mysen",
+"operator": "vybuss",
+"ref": "OST:Line:1_413"
+},
 "414": {
 "modus": "buss",
 "navn": "Rakkestad-Mysen",
@@ -647,11 +695,23 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_453"
 },
+"454": {
+"modus": "buss",
+"navn": "Spydeberg skole",
+"operator": "vybuss",
+"ref": "OST:Line:1_454"
+},
 "455": {
 "modus": "buss",
 "navn": "Spydeberg-Spydeberg U.skole",
 "operator": "vybuss",
 "ref": "OST:Line:1_455"
+},
+"459": {
+"modus": "buss",
+"navn": "Steinerskolen Askim",
+"operator": "vybuss",
+"ref": "OST:Line:1_459"
 },
 "460": {
 "modus": "buss",
@@ -676,6 +736,12 @@
 "navn": "Skolerute Skjønhaug",
 "operator": "vybuss",
 "ref": "OST:Line:1_466"
+},
+"467": {
+"modus": "buss",
+"navn": "Havnås skole",
+"operator": "vybuss",
+"ref": "OST:Line:1_467"
 },
 "470": {
 "modus": "buss",
@@ -752,7 +818,7 @@
 "633": {
 "modus": "buss",
 "navn": "Moss-Sarpsborg-Halden",
-"operator": "boreal",
+"operator": "vybuss",
 "ref": "OST:Line:1_633"
 },
 "634": {
