@@ -1,6 +1,6 @@
 journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst,operator,modus
 FLI:ServiceJourney:4cbc2e8b-6e8b-48ce-b9b0-cb6a4e1754cf|2026-12-14,flixbus-c99414f7-c29a-4d29-91f7-2a68eaea145a,2026-12-14,FLI-N132,23:00,Oslo bussterminal,Berlin,2026-12-14T00:17:09+01:00,2026-12-14T00:39:49+01:00,-698,-578,46,16:30,flixbus,ekspressbuss
-VYG:ServiceJourney:139_700200-R|2026-12-14,vytog-139,2026-12-14,VYG-RE20,00:22,Oslo S,Halden,2026-12-14T00:33:45+01:00,2026-12-14T01:12:03+01:00,0,0,77,02:01,vytog,tog
-VYG:ServiceJourney:1939_700457-R|2026-12-14,vytog-1939,2026-12-14,VYG-R22,00:30,Oslo S,Mysen,2026-12-14T00:42:41+01:00,2026-12-14T01:12:03+01:00,0,0,59,01:25,vytog,tog
-VYX:ServiceJourney:c6c5bf57a55432d6deb9190afbdfc4c7c5c58d6f|2026-12-14,vyekspress-4742391,2026-12-14,VYX-FB11,00:10,Oslo lufthavn,Fredrikstad,2026-12-14T00:59:19+01:00,2026-12-14T01:12:03+01:00,96,96,26,02:26,vyekspress,buss
-VYG:ServiceJourney:1179-HVK_792049-R|2026-12-14,vytog-1179,2026-12-14,VYG-R21,00:36,Stabekk stasjon,Moss,2026-12-14T01:05:26+01:00,2026-12-14T01:12:03+01:00,0,0,14,01:32,vytog,tog
+VYG:ServiceJourney:139_700200-R|2026-12-14,vytog-139,2026-12-14,VYG-RE20,00:22,Oslo S,Halden,2026-12-14T00:33:45+01:00,2026-12-14T01:27:21+01:00,0,0,107,02:01,vytog,tog
+VYG:ServiceJourney:1939_700457-R|2026-12-14,vytog-1939,2026-12-14,VYG-R22,00:30,Oslo S,Mysen,2026-12-14T00:42:41+01:00,2026-12-14T01:27:21+01:00,0,0,89,01:25,vytog,tog
+VYX:ServiceJourney:c6c5bf57a55432d6deb9190afbdfc4c7c5c58d6f|2026-12-14,vyekspress-4742391,2026-12-14,VYX-FB11,00:10,Oslo lufthavn,Fredrikstad,2026-12-14T00:59:19+01:00,2026-12-14T01:27:21+01:00,264,264,56,02:26,vyekspress,buss
+VYG:ServiceJourney:1179-HVK_792049-R|2026-12-14,vytog-1179,2026-12-14,VYG-R21,00:36,Stabekk stasjon,Moss,2026-12-14T01:05:26+01:00,2026-12-14T01:27:21+01:00,0,0,44,01:32,vytog,tog
