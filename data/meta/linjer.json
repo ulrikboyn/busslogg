@@ -323,6 +323,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_5"
 },
+"631": {
+"modus": "buss",
+"navn": "Halden-Ørje",
+"operator": "boreal",
+"ref": "OST:Line:1_631"
+},
 "633": {
 "modus": "buss",
 "navn": "Moss-Sarpsborg-Halden",
