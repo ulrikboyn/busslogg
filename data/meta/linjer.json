@@ -257,6 +257,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_164"
 },
+"165": {
+"modus": "buss",
+"navn": "Tomb vgs",
+"operator": "nobina",
+"ref": "OST:Line:1_165"
+},
 "171": {
 "modus": "buss",
 "navn": "Kirkøy",
