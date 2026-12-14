@@ -317,6 +317,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_188"
 },
+"189": {
+"modus": "buss",
+"navn": "Rød skole",
+"operator": "nobina",
+"ref": "OST:Line:1_189"
+},
 "191": {
 "modus": "buss",
 "navn": "Vestbygda ungdomsskole",
@@ -821,6 +827,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_473"
 },
+"474": {
+"modus": "buss",
+"navn": "Marker skole",
+"operator": "boreal",
+"ref": "OST:Line:1_474"
+},
 "475": {
 "modus": "buss",
 "navn": "Marker skole",
@@ -878,7 +890,7 @@
 "633": {
 "modus": "buss",
 "navn": "Moss-Sarpsborg-Halden",
-"operator": "vybuss",
+"operator": "boreal",
 "ref": "OST:Line:1_633"
 },
 "634": {
