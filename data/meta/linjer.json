@@ -65,6 +65,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_116"
 },
+"117": {
+"modus": "buss",
+"navn": "Fredrikstad-Alshus",
+"operator": "nobina",
+"ref": "OST:Line:1_117"
+},
 "12": {
 "modus": "buss",
 "navn": "Sandbakken - Kalnes",
@@ -167,6 +173,18 @@
 "operator": "nobina",
 "ref": "OST:Line:1_153"
 },
+"162": {
+"modus": "buss",
+"navn": "Greåker vgs",
+"operator": "nobina",
+"ref": "OST:Line:1_162"
+},
+"163": {
+"modus": "buss",
+"navn": "Kalnes vgs",
+"operator": "nobina",
+"ref": "OST:Line:1_163"
+},
 "171": {
 "modus": "buss",
 "navn": "Kirkøy",
@@ -257,6 +275,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_24"
 },
+"253": {
+"modus": "buss",
+"navn": "Moss",
+"operator": "vybuss",
+"ref": "OST:Line:1_253"
+},
 "300": {
 "modus": "buss",
 "navn": "Halden-Isebakke",
@@ -298,6 +322,12 @@
 "navn": "Aremark-Strømsfoss-Halden",
 "operator": "boreal",
 "ref": "OST:Line:1_308"
+},
+"309": {
+"modus": "buss",
+"navn": "Ørje-Kasbo-Buer-Granerud",
+"operator": "boreal",
+"ref": "OST:Line:1_309"
 },
 "310": {
 "modus": "buss",
