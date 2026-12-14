@@ -167,6 +167,138 @@
 "operator": "nobina",
 "ref": "OST:Line:1_4"
 },
+"400": {
+"modus": "buss",
+"navn": "Askim-Trøgstad",
+"operator": "vybuss",
+"ref": "OST:Line:1_400"
+},
+"401": {
+"modus": "buss",
+"navn": "Mysen-Trøgstad",
+"operator": "vybuss",
+"ref": "OST:Line:1_401"
+},
+"402": {
+"modus": "buss",
+"navn": "Skjønhaug-Havnås",
+"operator": "vybuss",
+"ref": "OST:Line:1_402"
+},
+"403": {
+"modus": "buss",
+"navn": "Askim-Solbergfoss",
+"operator": "vybuss",
+"ref": "OST:Line:1_403"
+},
+"405": {
+"modus": "buss",
+"navn": "Aamodt-Askim",
+"operator": "vybuss",
+"ref": "OST:Line:1_405"
+},
+"406": {
+"modus": "buss",
+"navn": "Lund-Askim",
+"operator": "vybuss",
+"ref": "OST:Line:1_406"
+},
+"407": {
+"modus": "buss",
+"navn": "Askim-Spydeberg-Askim",
+"operator": "vybuss",
+"ref": "OST:Line:1_407"
+},
+"408": {
+"modus": "buss",
+"navn": "Askim-Spydeberg-Svikebøl",
+"operator": "vybuss",
+"ref": "OST:Line:1_408"
+},
+"410": {
+"modus": "buss",
+"navn": "Elvestad-Svikebøl",
+"operator": "vybuss",
+"ref": "OST:Line:1_410"
+},
+"411": {
+"modus": "buss",
+"navn": "Askim-Mysen",
+"operator": "vybuss",
+"ref": "OST:Line:1_411"
+},
+"412": {
+"modus": "buss",
+"navn": "Kroksund-Ydersbond-Mysen",
+"operator": "vybuss",
+"ref": "OST:Line:1_412"
+},
+"414": {
+"modus": "buss",
+"navn": "Rakkestad-Mysen",
+"operator": "vybuss",
+"ref": "OST:Line:1_414"
+},
+"416": {
+"modus": "buss",
+"navn": "Rakkestad-Os",
+"operator": "vybuss",
+"ref": "OST:Line:1_416"
+},
+"417": {
+"modus": "buss",
+"navn": "Østbygda-Degernes-Mysen",
+"operator": "vybuss",
+"ref": "OST:Line:1_417"
+},
+"453": {
+"modus": "buss",
+"navn": "Knapstad barne og ungdomsskole",
+"operator": "vybuss",
+"ref": "OST:Line:1_453"
+},
+"464": {
+"modus": "buss",
+"navn": "Mysen ungdomsskole",
+"operator": "vybuss",
+"ref": "OST:Line:1_464"
+},
+"466": {
+"modus": "buss",
+"navn": "Skolerute Skjønhaug",
+"operator": "vybuss",
+"ref": "OST:Line:1_466"
+},
+"470": {
+"modus": "buss",
+"navn": "Skolerute Rakkestad",
+"operator": "vybuss",
+"ref": "OST:Line:1_470"
+},
+"472": {
+"modus": "buss",
+"navn": "Skoler Rakkestad",
+"operator": "vybuss",
+"ref": "OST:Line:1_472"
+},
+"473": {
+"modus": "buss",
+"navn": "Skoleruter Rakkestad",
+"operator": "vybuss",
+"ref": "OST:Line:1_473"
+},
+"475": {
+"modus": "buss",
+"navn": "Marker skole",
+"operator": "vybuss",
+"ref": "OST:Line:1_475"
+},
+"477": {
+"modus": "buss",
+"navn": "Mysen vgs.",
+"operator": "vybuss",
+"ref": "OST:Line:1_477"
+},
 "5": {
 "modus": "buss",
 "navn": "Langøya-Begby",
@@ -178,6 +310,18 @@
 "navn": "Moss-Sarpsborg-Halden",
 "operator": "nobina",
 "ref": "OST:Line:1_633"
+},
+"640": {
+"modus": "buss",
+"navn": "Sarpsborg-Askim-Mysen",
+"operator": "vybuss",
+"ref": "OST:Line:1_640"
+},
+"641": {
+"modus": "buss",
+"navn": "Askim-Elvestad-Moss",
+"operator": "vybuss",
+"ref": "OST:Line:1_641"
 },
 "7": {
 "modus": "buss",
@@ -196,6 +340,12 @@
 "navn": "Hvalerferga",
 "operator": "norled",
 "ref": "OST:Line:1_801"
+},
+"9": {
+"modus": "buss",
+"navn": "Timekspress linje 9",
+"operator": "vybuss",
+"ref": "OST:Line:1_9"
 },
 "BFO-1000": {
 "modus": "ferje",
