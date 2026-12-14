@@ -41,6 +41,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_112"
 },
+"113": {
+"modus": "buss",
+"navn": "Torsnes-Humlekjær-Fredrikstad",
+"operator": "nobina",
+"ref": "OST:Line:1_113"
+},
 "114": {
 "modus": "buss",
 "navn": "Saltnes-Tomb",
@@ -125,11 +131,23 @@
 "operator": "nobina",
 "ref": "OST:Line:1_14"
 },
+"143": {
+"modus": "buss",
+"navn": "Ullerøy",
+"operator": "nobina",
+"ref": "OST:Line:1_143"
+},
 "150": {
 "modus": "buss",
 "navn": "Grålum skole",
 "operator": "nobina",
 "ref": "OST:Line:1_150"
+},
+"171": {
+"modus": "buss",
+"navn": "Kirkøy",
+"operator": "nobina",
+"ref": "OST:Line:1_171"
 },
 "2": {
 "modus": "buss",
@@ -142,6 +160,12 @@
 "navn": "Refsnes",
 "operator": "vybuss",
 "ref": "OST:Line:1_20"
+},
+"200": {
+"modus": "buss",
+"navn": "Moss-Larkollen",
+"operator": "vybuss",
+"ref": "OST:Line:1_200"
 },
 "205": {
 "modus": "buss",
@@ -196,6 +220,12 @@
 "navn": "Halden-Holtet",
 "operator": "boreal",
 "ref": "OST:Line:1_302"
+},
+"303": {
+"modus": "buss",
+"navn": "Halden-Kornsjø-Bokerød",
+"operator": "boreal",
+"ref": "OST:Line:1_303"
 },
 "307": {
 "modus": "buss",
@@ -359,6 +389,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_464"
 },
+"465": {
+"modus": "buss",
+"navn": "Skolerute",
+"operator": "vybuss",
+"ref": "OST:Line:1_465"
+},
 "466": {
 "modus": "buss",
 "navn": "Skolerute Skjønhaug",
@@ -400,6 +436,12 @@
 "navn": "Langøya-Begby",
 "operator": "nobina",
 "ref": "OST:Line:1_5"
+},
+"600": {
+"modus": "buss",
+"navn": "Solli-Moss",
+"operator": "nobina",
+"ref": "OST:Line:1_600"
 },
 "630": {
 "modus": "buss",
