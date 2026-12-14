@@ -1,6 +1,6 @@
 journey_key,dato,linje,avgang,ankomst,fra,til,type,stopp_innstilt,stopp_totalt,registrert,forste_sett,sist_sett,operator
 OST:ServiceJourney:1_260325121473413_148|2026-12-14,2026-12-14,1,18:34,18:58,Fredrikstad bussterminal,Sarpsborg bussterminal,innstilt,26,26,2026-12-14T18:55,2026-12-14T18:23:01+01:00,2026-12-14T19:08:42+01:00,nobina
-OST:ServiceJourney:1_260325121473244_151|2026-12-14,2026-12-14,1,19:10,19:35,Sarpsborg bussterminal,Fredrikstad bussterminal,delvis,4,27,2026-12-14T19:18,2026-12-14T18:55:29+01:00,2026-12-14T19:19:01+01:00,nobina
+OST:ServiceJourney:1_260325121473244_151|2026-12-14,2026-12-14,1,19:10,19:35,Sarpsborg bussterminal,Fredrikstad bussterminal,delvis,4,27,2026-12-14T19:32,2026-12-14T18:55:29+01:00,2026-12-14T19:33:51+01:00,nobina
 OST:ServiceJourney:10_260325121470632_13|2026-12-14,2026-12-14,10,08:40,08:59,Fredrikstad bussterminal,Vikerkilen,innstilt,24,24,2026-12-14T08:14,2026-12-14T08:15:47+01:00,2026-12-14T09:07:22+01:00,nobina
 OST:ServiceJourney:114_260325121471680_9|2026-12-14,2026-12-14,114,08:30,09:18,Fredrikstad bussterminal,Tomb kapell,innstilt,70,70,2026-12-14T08:12,2026-12-14T08:13:44+01:00,2026-12-14T09:26:35+01:00,nobina
 OST:ServiceJourney:414_260325121473098_2:620502518|2026-12-14,2026-12-14,414,09:25,09:50,Mysen stasjon,Rakkestad stasjon,ekstra,0,23,2026-12-14T09:49,2026-12-14T09:26:35+01:00,2026-12-14T09:58:41+01:00,vybuss
