@@ -1061,6 +1061,12 @@
 "operator": "vytog",
 "ref": "VYG:Line:RE20"
 },
+"VYG-RX20": {
+"modus": "tog",
+"navn": "Oslo S-Halden-Göteborg",
+"operator": "vytog",
+"ref": "VYG:Line:RX20"
+},
 "VYX-FB11": {
 "modus": "buss",
 "navn": "FB11 Fredrikstad-Oslo Lufthavn (OSL)",
