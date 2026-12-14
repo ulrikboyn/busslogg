@@ -89,6 +89,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_137"
 },
+"138": {
+"modus": "buss",
+"navn": "Sarpsborg - Varteig",
+"operator": "nobina",
+"ref": "OST:Line:1_138"
+},
 "14": {
 "modus": "buss",
 "navn": "Rekustadåsen - Hevingen - Ise",
@@ -113,6 +119,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_20"
 },
+"207": {
+"modus": "buss",
+"navn": "Tronvik",
+"operator": "vybuss",
+"ref": "OST:Line:1_207"
+},
 "21": {
 "modus": "buss",
 "navn": "Ryggeveien-Øreåsen",
@@ -136,6 +148,18 @@
 "navn": "Varnaveien-Øreåsen",
 "operator": "vybuss",
 "ref": "OST:Line:1_24"
+},
+"300": {
+"modus": "buss",
+"navn": "Halden-Isebakke",
+"operator": "boreal",
+"ref": "OST:Line:1_300"
+},
+"310": {
+"modus": "buss",
+"navn": "Ørje-Strømsfoss",
+"operator": "boreal",
+"ref": "OST:Line:1_310"
 },
 "32": {
 "modus": "buss",
@@ -323,6 +347,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_5"
 },
+"630": {
+"modus": "buss",
+"navn": "Halden-Fredrikstad-Moss",
+"operator": "vybuss",
+"ref": "OST:Line:1_630"
+},
 "631": {
 "modus": "buss",
 "navn": "Halden-Ørje",
@@ -436,6 +466,12 @@
 "navn": "Skøyen-Oslo S-Mysen-Rakkestad",
 "operator": "vytog",
 "ref": "VYG:Line:R22"
+},
+"VYG-R23": {
+"modus": "tog",
+"navn": "Stabekk-Oslo S-Moss",
+"operator": "vytog",
+"ref": "VYG:Line:R23"
 },
 "VYG-RE20": {
 "modus": "tog",
