@@ -737,6 +737,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_455"
 },
+"457": {
+"modus": "buss",
+"navn": "Askim stasjon-Vamma",
+"operator": "vybuss",
+"ref": "OST:Line:1_457"
+},
 "458": {
 "modus": "buss",
 "navn": "Askim ungdomsskole",
