@@ -83,6 +83,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_120"
 },
+"123": {
+"modus": "buss",
+"navn": "Humlekjær-Torsnes-Fredrikstad",
+"operator": "nobina",
+"ref": "OST:Line:1_123"
+},
 "13": {
 "modus": "buss",
 "navn": "Kalnes - Blessom",
@@ -173,6 +179,24 @@
 "operator": "nobina",
 "ref": "OST:Line:1_153"
 },
+"156": {
+"modus": "buss",
+"navn": "Sandbakken skole",
+"operator": "nobina",
+"ref": "OST:Line:1_156"
+},
+"159": {
+"modus": "buss",
+"navn": "Karlshus skole",
+"operator": "nobina",
+"ref": "OST:Line:1_159"
+},
+"160": {
+"modus": "buss",
+"navn": "Råde ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_160"
+},
 "162": {
 "modus": "buss",
 "navn": "Greåker vgs",
@@ -185,6 +209,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_163"
 },
+"164": {
+"modus": "buss",
+"navn": "Borg vgs",
+"operator": "nobina",
+"ref": "OST:Line:1_164"
+},
 "171": {
 "modus": "buss",
 "navn": "Kirkøy",
@@ -196,6 +226,24 @@
 "navn": "Utgårdskilen-Bratte Bakke",
 "operator": "nobina",
 "ref": "OST:Line:1_172"
+},
+"179": {
+"modus": "buss",
+"navn": "Torsnes skole",
+"operator": "nobina",
+"ref": "OST:Line:1_179"
+},
+"185": {
+"modus": "buss",
+"navn": "Cicignon ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_185"
+},
+"194": {
+"modus": "buss",
+"navn": "Kråkerøy ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_194"
 },
 "199": {
 "modus": "buss",
@@ -281,11 +329,29 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_253"
 },
+"255": {
+"modus": "buss",
+"navn": "Svinndal skole",
+"operator": "vybuss",
+"ref": "OST:Line:1_255"
+},
+"256": {
+"modus": "buss",
+"navn": "Våk skole-Våler u. skole",
+"operator": "vybuss",
+"ref": "OST:Line:1_256"
+},
 "300": {
 "modus": "buss",
 "navn": "Halden-Isebakke",
 "operator": "boreal",
 "ref": "OST:Line:1_300"
+},
+"301": {
+"modus": "buss",
+"navn": "Halden-Knardal-Hov",
+"operator": "boreal",
+"ref": "OST:Line:1_301"
 },
 "302": {
 "modus": "buss",
@@ -473,11 +539,23 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_418"
 },
+"42": {
+"modus": "buss",
+"navn": "Bybuss Askim sentrum syd",
+"operator": "vybuss",
+"ref": "OST:Line:1_42"
+},
 "453": {
 "modus": "buss",
 "navn": "Knapstad barne og ungdomsskole",
 "operator": "vybuss",
 "ref": "OST:Line:1_453"
+},
+"455": {
+"modus": "buss",
+"navn": "Spydeberg-Spydeberg U.skole",
+"operator": "vybuss",
+"ref": "OST:Line:1_455"
 },
 "460": {
 "modus": "buss",
@@ -690,7 +768,7 @@
 "ref": "VYG:Line:R23"
 },
 "VYG-R23x": {
-"modus": "tog",
+"modus": "buss",
 "navn": "Stabekk-Oslo S-Moss",
 "operator": "vytog",
 "ref": "VYG:Line:R23x"
