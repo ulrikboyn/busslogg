@@ -707,6 +707,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_414"
 },
+"415": {
+"modus": "buss",
+"navn": "Askim-Rakkestad",
+"operator": "vybuss",
+"ref": "OST:Line:1_415"
+},
 "416": {
 "modus": "buss",
 "navn": "Rakkestad-Os",
