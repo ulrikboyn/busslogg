@@ -179,11 +179,29 @@
 "operator": "nobina",
 "ref": "OST:Line:1_153"
 },
+"154": {
+"modus": "buss",
+"navn": "Varteig skole",
+"operator": "nobina",
+"ref": "OST:Line:1_154"
+},
 "156": {
 "modus": "buss",
 "navn": "Sandbakken skole",
 "operator": "nobina",
 "ref": "OST:Line:1_156"
+},
+"157": {
+"modus": "buss",
+"navn": "Hornnes Skole",
+"operator": "nobina",
+"ref": "OST:Line:1_157"
+},
+"158": {
+"modus": "buss",
+"navn": "Ullerøy skole",
+"operator": "nobina",
+"ref": "OST:Line:1_158"
 },
 "159": {
 "modus": "buss",
@@ -227,6 +245,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_172"
 },
+"178": {
+"modus": "buss",
+"navn": "Borge barneskole",
+"operator": "nobina",
+"ref": "OST:Line:1_178"
+},
 "179": {
 "modus": "buss",
 "navn": "Torsnes skole",
@@ -239,11 +263,47 @@
 "operator": "nobina",
 "ref": "OST:Line:1_185"
 },
+"186": {
+"modus": "buss",
+"navn": "Borge ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_186"
+},
+"188": {
+"modus": "buss",
+"navn": "Gressvik ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_188"
+},
+"191": {
+"modus": "buss",
+"navn": "Vestbygda ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_191"
+},
+"192": {
+"modus": "buss",
+"navn": "Manstad skole",
+"operator": "nobina",
+"ref": "OST:Line:1_192"
+},
 "194": {
 "modus": "buss",
 "navn": "Kråkerøy ungdomsskole",
 "operator": "nobina",
 "ref": "OST:Line:1_194"
+},
+"195": {
+"modus": "buss",
+"navn": "Lunde skole",
+"operator": "nobina",
+"ref": "OST:Line:1_195"
+},
+"197": {
+"modus": "buss",
+"navn": "Hvaler-barne og ungdomsskole",
+"operator": "nobina",
+"ref": "OST:Line:1_197"
 },
 "199": {
 "modus": "buss",
@@ -365,6 +425,12 @@
 "operator": "boreal",
 "ref": "OST:Line:1_303"
 },
+"304": {
+"modus": "buss",
+"navn": "Halden-Elgklev",
+"operator": "boreal",
+"ref": "OST:Line:1_304"
+},
 "305": {
 "modus": "buss",
 "navn": "Halden-Sponvika",
@@ -424,6 +490,24 @@
 "navn": "Næridsrød - Tistedal",
 "operator": "boreal",
 "ref": "OST:Line:1_35"
+},
+"350": {
+"modus": "buss",
+"navn": "Berg skole",
+"operator": "boreal",
+"ref": "OST:Line:1_350"
+},
+"354": {
+"modus": "buss",
+"navn": "Risum ungdomsskole",
+"operator": "boreal",
+"ref": "OST:Line:1_354"
+},
+"355": {
+"modus": "buss",
+"navn": "Berg og Rødsberg skoler",
+"operator": "boreal",
+"ref": "OST:Line:1_355"
 },
 "4": {
 "modus": "buss",
@@ -545,6 +629,18 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_42"
 },
+"450": {
+"modus": "buss",
+"navn": "Vestgård og Kirkelund skoler",
+"operator": "vybuss",
+"ref": "OST:Line:1_450"
+},
+"451": {
+"modus": "buss",
+"navn": "Kirkelund-Vestgård skoler",
+"operator": "vybuss",
+"ref": "OST:Line:1_451"
+},
 "453": {
 "modus": "buss",
 "navn": "Knapstad barne og ungdomsskole",
@@ -605,6 +701,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_475"
 },
+"476": {
+"modus": "buss",
+"navn": "Askim vgs.",
+"operator": "vybuss",
+"ref": "OST:Line:1_476"
+},
 "477": {
 "modus": "buss",
 "navn": "Mysen vgs.",
@@ -632,7 +734,7 @@
 "630": {
 "modus": "buss",
 "navn": "Halden-Fredrikstad-Moss",
-"operator": "vybuss",
+"operator": "boreal",
 "ref": "OST:Line:1_630"
 },
 "631": {
