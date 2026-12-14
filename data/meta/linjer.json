@@ -203,6 +203,18 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_200"
 },
+"201": {
+"modus": "buss",
+"navn": "Moss-Saltnes",
+"operator": "vybuss",
+"ref": "OST:Line:1_201"
+},
+"204": {
+"modus": "buss",
+"navn": "Ekholt",
+"operator": "vybuss",
+"ref": "OST:Line:1_204"
+},
 "205": {
 "modus": "buss",
 "navn": "Framnes",
@@ -263,11 +275,29 @@
 "operator": "boreal",
 "ref": "OST:Line:1_303"
 },
+"305": {
+"modus": "buss",
+"navn": "Halden-Sponvika",
+"operator": "boreal",
+"ref": "OST:Line:1_305"
+},
+"306": {
+"modus": "buss",
+"navn": "Halden-Torpedal-Halden",
+"operator": "boreal",
+"ref": "OST:Line:1_306"
+},
 "307": {
 "modus": "buss",
 "navn": "Aremark-Fjell bru-Halden",
 "operator": "boreal",
 "ref": "OST:Line:1_307"
+},
+"308": {
+"modus": "buss",
+"navn": "Aremark-Strømsfoss-Halden",
+"operator": "boreal",
+"ref": "OST:Line:1_308"
 },
 "310": {
 "modus": "buss",
@@ -328,6 +358,12 @@
 "navn": "Askim-Solbergfoss",
 "operator": "vybuss",
 "ref": "OST:Line:1_403"
+},
+"404": {
+"modus": "buss",
+"navn": "Askim-Ihlen",
+"operator": "vybuss",
+"ref": "OST:Line:1_404"
 },
 "405": {
 "modus": "buss",
@@ -488,7 +524,7 @@
 "630": {
 "modus": "buss",
 "navn": "Halden-Fredrikstad-Moss",
-"operator": "boreal",
+"operator": "vybuss",
 "ref": "OST:Line:1_630"
 },
 "631": {
