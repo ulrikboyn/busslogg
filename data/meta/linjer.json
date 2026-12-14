@@ -323,6 +323,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_189"
 },
+"190": {
+"modus": "buss",
+"navn": "Slevik skole",
+"operator": "nobina",
+"ref": "OST:Line:1_190"
+},
 "191": {
 "modus": "buss",
 "navn": "Vestbygda ungdomsskole",
