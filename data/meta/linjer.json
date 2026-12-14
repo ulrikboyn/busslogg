@@ -179,6 +179,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_151"
 },
+"152": {
+"modus": "buss",
+"navn": "Kurland skole",
+"operator": "nobina",
+"ref": "OST:Line:1_152"
+},
 "153": {
 "modus": "buss",
 "navn": "Sarpsborgskolene",
@@ -190,6 +196,12 @@
 "navn": "Varteig skole",
 "operator": "nobina",
 "ref": "OST:Line:1_154"
+},
+"155": {
+"modus": "buss",
+"navn": "Hafslund skole",
+"operator": "nobina",
+"ref": "OST:Line:1_155"
 },
 "156": {
 "modus": "buss",
@@ -262,6 +274,12 @@
 "navn": "Torsnes skole",
 "operator": "nobina",
 "ref": "OST:Line:1_179"
+},
+"181": {
+"modus": "buss",
+"navn": "Rekustad skole",
+"operator": "nobina",
+"ref": "OST:Line:1_181"
 },
 "183": {
 "modus": "buss",
@@ -436,6 +454,12 @@
 "navn": "Våk skole-Våler u. skole",
 "operator": "vybuss",
 "ref": "OST:Line:1_256"
+},
+"257": {
+"modus": "buss",
+"navn": "Svinndal-Kirkebygden skoler",
+"operator": "vybuss",
+"ref": "OST:Line:1_257"
 },
 "300": {
 "modus": "buss",
@@ -689,6 +713,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_451"
 },
+"452": {
+"modus": "buss",
+"navn": "Ringvoll skole",
+"operator": "vybuss",
+"ref": "OST:Line:1_452"
+},
 "453": {
 "modus": "buss",
 "navn": "Knapstad barne og ungdomsskole",
@@ -706,6 +736,12 @@
 "navn": "Spydeberg-Spydeberg U.skole",
 "operator": "vybuss",
 "ref": "OST:Line:1_455"
+},
+"458": {
+"modus": "buss",
+"navn": "Askim ungdomsskole",
+"operator": "vybuss",
+"ref": "OST:Line:1_458"
 },
 "459": {
 "modus": "buss",
@@ -742,6 +778,12 @@
 "navn": "Havnås skole",
 "operator": "vybuss",
 "ref": "OST:Line:1_467"
+},
+"468": {
+"modus": "buss",
+"navn": "Skjønhaug-Båstad",
+"operator": "vybuss",
+"ref": "OST:Line:1_468"
 },
 "470": {
 "modus": "buss",
