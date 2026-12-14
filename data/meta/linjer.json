@@ -107,11 +107,23 @@
 "operator": "nobina",
 "ref": "OST:Line:1_133"
 },
+"134": {
+"modus": "buss",
+"navn": "Sarpsborg - Opsund",
+"operator": "nobina",
+"ref": "OST:Line:1_134"
+},
 "135": {
 "modus": "buss",
 "navn": "Råkil - Bakkeli",
 "operator": "nobina",
 "ref": "OST:Line:1_135"
+},
+"136": {
+"modus": "buss",
+"navn": "Alvimhaugen",
+"operator": "nobina",
+"ref": "OST:Line:1_136"
 },
 "137": {
 "modus": "buss",
@@ -131,6 +143,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_14"
 },
+"142": {
+"modus": "buss",
+"navn": "Sarpsborg-Øvre Tune",
+"operator": "nobina",
+"ref": "OST:Line:1_142"
+},
 "143": {
 "modus": "buss",
 "navn": "Ullerøy",
@@ -143,11 +161,29 @@
 "operator": "nobina",
 "ref": "OST:Line:1_150"
 },
+"153": {
+"modus": "buss",
+"navn": "Sarpsborgskolene",
+"operator": "nobina",
+"ref": "OST:Line:1_153"
+},
 "171": {
 "modus": "buss",
 "navn": "Kirkøy",
 "operator": "nobina",
 "ref": "OST:Line:1_171"
+},
+"172": {
+"modus": "buss",
+"navn": "Utgårdskilen-Bratte Bakke",
+"operator": "nobina",
+"ref": "OST:Line:1_172"
+},
+"199": {
+"modus": "buss",
+"navn": "Fredrikstadskolene",
+"operator": "nobina",
+"ref": "OST:Line:1_199"
 },
 "2": {
 "modus": "buss",
@@ -443,10 +479,16 @@
 "operator": "nobina",
 "ref": "OST:Line:1_600"
 },
+"620": {
+"modus": "buss",
+"navn": "Moss-Våler-Svinndal",
+"operator": "vybuss",
+"ref": "OST:Line:1_620"
+},
 "630": {
 "modus": "buss",
 "navn": "Halden-Fredrikstad-Moss",
-"operator": "vybuss",
+"operator": "boreal",
 "ref": "OST:Line:1_630"
 },
 "631": {
