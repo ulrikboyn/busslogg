@@ -233,6 +233,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_160"
 },
+"161": {
+"modus": "buss",
+"navn": "Spetalen skole",
+"operator": "nobina",
+"ref": "OST:Line:1_161"
+},
 "162": {
 "modus": "buss",
 "navn": "Greåker vgs",
@@ -884,7 +890,7 @@
 "630": {
 "modus": "buss",
 "navn": "Halden-Fredrikstad-Moss",
-"operator": "boreal",
+"operator": "vybuss",
 "ref": "OST:Line:1_630"
 },
 "631": {
@@ -902,7 +908,7 @@
 "633": {
 "modus": "buss",
 "navn": "Moss-Sarpsborg-Halden",
-"operator": "nobina",
+"operator": "boreal",
 "ref": "OST:Line:1_633"
 },
 "634": {
