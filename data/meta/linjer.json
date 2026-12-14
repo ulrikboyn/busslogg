@@ -215,6 +215,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_408"
 },
+"409": {
+"modus": "buss",
+"navn": "Askim-Spydeberg",
+"operator": "vybuss",
+"ref": "OST:Line:1_409"
+},
 "410": {
 "modus": "buss",
 "navn": "Elvestad-Svikebøl",
@@ -251,11 +257,23 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_417"
 },
+"418": {
+"modus": "buss",
+"navn": "Ørje-Mysen",
+"operator": "vybuss",
+"ref": "OST:Line:1_418"
+},
 "453": {
 "modus": "buss",
 "navn": "Knapstad barne og ungdomsskole",
 "operator": "vybuss",
 "ref": "OST:Line:1_453"
+},
+"460": {
+"modus": "buss",
+"navn": "Hærland skole",
+"operator": "vybuss",
+"ref": "OST:Line:1_460"
 },
 "464": {
 "modus": "buss",
