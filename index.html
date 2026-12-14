@@ -554,7 +554,9 @@ const opNavn=o=>OPS.selskap[o]?.navn||o;
 const opModus=o=>OPS.selskap[o]?.modus||'buss';
 const kjOrd=nr=>({ferje:'ferje',tog:'tog'})[opModus(opNr(nr))]||'buss';
 const bLenke=nr=>'#buss-'+encodeURIComponent(nr);
-let VALGT=new Set(LS.get('selskaper',[]));
+// nobina.html er en kopi av denne siden (lagre.sh kopierer den): den viser bare Nobina, slik busslogg var før de andre selskapene kom med
+const BARE_NOBINA=/\/nobina\.html$/.test(location.pathname);
+let VALGT=BARE_NOBINA?new Set(['nobina']):new Set(LS.get('selskaper',[]));
 const opOk=o=>!VALGT.size||VALGT.has(o);
 const linjeOk=l=>opOk(opLinje(l));
 const nrOk=nr=>opOk(opNr(nr));
@@ -597,7 +599,7 @@ function kjNr(vid,o){if(o==='nobina')return kortNr(vid);let r=String(vid).split(
   if(OPS.selskap[o]?.modus==='tog')r=r.replace(/-\d{4}-\d{2}-\d{2}$/,'');else if(OPS.selskap[o]?.modus==='ferje')r=MMSI[r]||r;
   if(Object.values(OST_OP).includes(o))r=r.replace(/^\d+_/,'');r=r.replace(/[^0-9A-Za-zÆØÅæøå .-]/g,'').trim()||vid;return o+'-'+r}
 async function hentLive(){
-  const q=`{ ost: vehicles(codespaceId:"OST",maxDataAge:"PT15M"){${VQ_F}} boks: vehicles(boundingBox:${BOKS},maxDataAge:"PT15M"){${VQ_F}} }`;
+  const q=BARE_NOBINA?`{ ost: vehicles(codespaceId:"OST",maxDataAge:"PT15M"){${VQ_F}} }`:`{ ost: vehicles(codespaceId:"OST",maxDataAge:"PT15M"){${VQ_F}} boks: vehicles(boundingBox:${BOKS},maxDataAge:"PT15M"){${VQ_F}} }`;
   const r=await fetch('https://api.entur.io/realtime/v2/vehicles/graphql',{method:'POST',headers:ENTUR_HODE,body:JSON.stringify({query:q})});
   if(!r.ok)throw new Error('Entur svarte '+r.status);
   const j=await r.json(),sett=new Set(),ut=[];
@@ -1523,7 +1525,7 @@ function lukkForslag(){$('forslag').classList.remove('vis')}
 function sokTreff(q){
   q=q.trim().toLowerCase().replace(/^(buss|linje)\s*/,'');if(!q)return[];
   const ut=[],liveNr={};LIVE.busser.forEach(b=>liveNr[b.nr]=b);
-  const busser=[...new Set([...Object.keys(liveNr),...KJENTE,...FAV.b])].filter(n=>!turId(n));
+  const busser=[...new Set([...Object.keys(liveNr),...KJENTE,...FAV.b])].filter(n=>!turId(n)&&opOk(opNr(n)));
   const linjeTreff=l=>({href:'#linje-'+encodeURIComponent(l),html:`${lnr(l).replace(/^<a /,'<span ').replace(/<\/a>$/,'</span>')} <span>${esc(NAVN[l]||'Linje '+visL(l))}${opLinje(l)!=='nobina'?` <span class="opmerke">${esc(opNavn(opLinje(l)))}</span>`:''}</span>`});
   const bussTreff=n=>{const b=liveNr[n];return{href:bLenke(n),html:`<span class="chip ${busstype(n)}">${esc(visNr(n))}</span><span>${esc(TYPENAVN[busstype(n)])}${b?` · <b>ute nå</b> på linje ${esc(visL(b.linje))}`:''}</span>`}};
   if(/^\d+$/.test(q)){
@@ -1555,7 +1557,7 @@ function lagOpPanel(){
   $('opliste').innerHTML=['buss','ekspressbuss','tog','ferje'].filter(m=>grupper[m]).map(m=>`<div class="opgr">${esc(OPS.transportmiddel?.[m]||m)}</div>`+grupper[m].map(k=>
     `<label class="opvalg"><input type="checkbox" value="${k}"${VALGT.has(k)?' checked':''}><i style="background:${OPS.selskap[k].farge}"></i>${esc(OPS.selskap[k].navn)}<small>${linjerPer[k]?linjerPer[k]+(linjerPer[k]===1?' linje':' linjer')+(Array.isArray(OPS.med_kjoretoy)&&!OPS.med_kjoretoy.includes(k)&&!ute.has(k)?', bare rutetider':''):ute.has(k)?'ute nå':'ingen data ennå'}</small></label>`).join('')).join('');
   opTekst()}
-function endreValg(){LS.set('selskaper',[...VALGT]);brukValg();opTekst();
+function endreValg(){if(!BARE_NOBINA)LS.set('selskaper',[...VALGT]);brukValg();opTekst();
   LIVE.busser=(LIVE.alle||[]).filter(b=>opOk(b.op));
   fyllLinjevalg($('alinje'));fyllLinjevalg($('llinje'),true);
   for(const k in cache)if(/web\/(idag|uke)/.test(k))delete cache[k];
@@ -1580,6 +1582,11 @@ async function oppdaterLive(){
     if(f)Promise.resolve().then(f).catch(()=>{})}
   catch(e){$('status').textContent='Får ikke kontakt med sanntid – prøver igjen';}}
 (async()=>{
+  // Nobina-siden: egen tittel, ingen selskapsvalg, og lenke mellom de to sidene i Mer-menyen
+  if(BARE_NOBINA){document.title='Busslogg Nobina';const h=document.querySelector('.topp h1');if(h)h.textContent='Busslogg Nobina';$('opknapp').style.display='none'}
+  $('mer').querySelector('.mer-liste').insertAdjacentHTML('beforeend',BARE_NOBINA
+    ?'<a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><b>Hele Østfold</b><span>Alle selskaper: buss, tog og ferje</span></a>'
+    :'<a href="nobina.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18v3M16 18v3"/></svg><b>Bare Nobina</b><span>Den gamle bussloggen med bare Nobina-bussene</span></a>');
   const kalP=hentJson('web/kalender.json',3600000).then(k=>{KALENDER=k.dager||{}}).catch(()=>{});
   const opsP=hentJson('web/operatorer.json',3600000).then(o=>{OPS={...OPS,...o,selskap:{...OPS.selskap,...(o.selskap||{})}}}).catch(()=>{});
   try{INDEKS=await hentJson('web/indeks.json',300000);LINJER=INDEKS.linjer||LINJER}catch(e){}

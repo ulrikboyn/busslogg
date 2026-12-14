@@ -23,7 +23,8 @@ for i in 1 2 3 4 5 6; do
   fi
   python3 vedlikehold.py || echo "::warning::vedlikehold.py feilet"
   python3 bygg.py || echo "::warning::bygg.py feilet – lagrer data uten å oppdatere nettsiden"
-  git add data web
+  cp index.html nobina.html   # Nobina-siden er alltid en kopi av hovedsiden
+  git add data web nobina.html
   if git diff --cached --quiet; then echo "Ingenting nytt å lagre"; exit 0; fi
   git commit -q -m "$MELDING"
   if git push -q origin HEAD:main; then echo "Lagret"; exit 0; fi
