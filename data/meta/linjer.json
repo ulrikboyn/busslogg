@@ -11,6 +11,24 @@
 "operator": "nobina",
 "ref": "OST:Line:1_10"
 },
+"101": {
+"modus": "buss",
+"navn": "Kongsten-Årum-Grålum-Kalnes",
+"operator": "nobina",
+"ref": "OST:Line:1_101"
+},
+"102": {
+"modus": "buss",
+"navn": "Kråkerøy",
+"operator": "nobina",
+"ref": "OST:Line:1_102"
+},
+"103": {
+"modus": "buss",
+"navn": "Gressvik-Kalnes",
+"operator": "nobina",
+"ref": "OST:Line:1_103"
+},
 "110": {
 "modus": "buss",
 "navn": "Trara-Leie-Lisleby",
@@ -83,6 +101,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_133"
 },
+"135": {
+"modus": "buss",
+"navn": "Råkil - Bakkeli",
+"operator": "nobina",
+"ref": "OST:Line:1_135"
+},
 "137": {
 "modus": "buss",
 "navn": "Sarpsborg-Hannestad øst",
@@ -119,6 +143,18 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_20"
 },
+"205": {
+"modus": "buss",
+"navn": "Framnes",
+"operator": "vybuss",
+"ref": "OST:Line:1_205"
+},
+"206": {
+"modus": "buss",
+"navn": "Krossern-Orkerød",
+"operator": "vybuss",
+"ref": "OST:Line:1_206"
+},
 "207": {
 "modus": "buss",
 "navn": "Tronvik",
@@ -154,6 +190,18 @@
 "navn": "Halden-Isebakke",
 "operator": "boreal",
 "ref": "OST:Line:1_300"
+},
+"302": {
+"modus": "buss",
+"navn": "Halden-Holtet",
+"operator": "boreal",
+"ref": "OST:Line:1_302"
+},
+"307": {
+"modus": "buss",
+"navn": "Aremark-Fjell bru-Halden",
+"operator": "boreal",
+"ref": "OST:Line:1_307"
 },
 "310": {
 "modus": "buss",
@@ -244,6 +292,12 @@
 "navn": "Askim-Spydeberg",
 "operator": "vybuss",
 "ref": "OST:Line:1_409"
+},
+"41": {
+"modus": "buss",
+"navn": "Bybuss Askim sentrum nord",
+"operator": "vybuss",
+"ref": "OST:Line:1_41"
 },
 "410": {
 "modus": "buss",
@@ -359,11 +413,23 @@
 "operator": "boreal",
 "ref": "OST:Line:1_631"
 },
+"632": {
+"modus": "buss",
+"navn": "Halden- SØ Kalnes",
+"operator": "boreal",
+"ref": "OST:Line:1_632"
+},
 "633": {
 "modus": "buss",
 "navn": "Moss-Sarpsborg-Halden",
-"operator": "nobina",
+"operator": "boreal",
 "ref": "OST:Line:1_633"
+},
+"634": {
+"modus": "buss",
+"navn": "Mysen-Rakkestad-Halden",
+"operator": "boreal",
+"ref": "OST:Line:1_634"
 },
 "640": {
 "modus": "buss",
@@ -472,6 +538,12 @@
 "navn": "Stabekk-Oslo S-Moss",
 "operator": "vytog",
 "ref": "VYG:Line:R23"
+},
+"VYG-R23x": {
+"modus": "tog",
+"navn": "Stabekk-Oslo S-Moss",
+"operator": "vytog",
+"ref": "VYG:Line:R23x"
 },
 "VYG-RE20": {
 "modus": "tog",
