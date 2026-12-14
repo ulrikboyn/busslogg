@@ -575,6 +575,12 @@
 "operator": "boreal",
 "ref": "OST:Line:1_350"
 },
+"353": {
+"modus": "buss",
+"navn": "Tistedal skole",
+"operator": "boreal",
+"ref": "OST:Line:1_353"
+},
 "354": {
 "modus": "buss",
 "navn": "Risum ungdomsskole",
