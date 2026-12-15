@@ -1,6 +1,7 @@
 journey_key,dato,linje,avgang,ankomst,fra,til,type,stopp_innstilt,stopp_totalt,registrert,forste_sett,sist_sett,operator
 OST:ServiceJourney:10_260325121470725_9|2026-12-15,2026-12-15,10,07:40,07:59,Fredrikstad bussterminal,Vikerkilen,innstilt,24,24,2026-12-15T07:42,2026-12-15T07:42:46+01:00,2026-12-15T08:08:34+01:00,nobina
 OST:ServiceJourney:10_260325121470629_10|2026-12-15,2026-12-15,10,08:00,08:19,Vikerkilen,Fredrikstad bussterminal,innstilt,24,24,2026-12-15T08:06,2026-12-15T08:08:34+01:00,2026-12-15T08:28:16+01:00,nobina
+OST:ServiceJourney:12_260325121472886_57|2026-12-15,2026-12-15,12,15:20,15:55,Rokkeveien snuplass,Sykehuset Østfold Kalnes,innstilt,28,28,2026-12-15T15:58,2026-12-15T15:51:54+01:00,2026-12-15T15:58:11+01:00,nobina
 OST:ServiceJourney:32_260325121472785_5|2026-12-15,2026-12-15,32,07:00,07:30,Halden bussterminal,Halden bussterminal,innstilt,0,36,2026-12-15T07:30,2026-12-15T06:29:07+01:00,2026-12-15T07:40:15+01:00,boreal
 OST:ServiceJourney:32_260325121472810_6|2026-12-15,2026-12-15,32,07:35,08:05,Halden bussterminal,Halden bussterminal,innstilt,0,36,2026-12-15T08:05,2026-12-15T06:29:07+01:00,2026-12-15T08:14:53+01:00,boreal
 OST:ServiceJourney:33_260325121472251_4|2026-12-15,2026-12-15,33,06:45,07:15,Halden bussterminal,Halden bussterminal,innstilt,0,38,2026-12-15T07:15,2026-12-15T06:44:25+01:00,2026-12-15T07:23:13+01:00,boreal
@@ -15,4 +16,4 @@ OST:ServiceJourney:801_260706094202820_2|2026-12-15,2026-12-15,801,06:00,06:40,S
 OST:ServiceJourney:801_260706094204670_5|2026-12-15,2026-12-15,801,09:10,10:35,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,1,8,2026-12-15T10:28,2026-12-15T09:34:57+01:00,2026-12-15T10:44:07+01:00,norled
 OST:ServiceJourney:801_260706094204494_6|2026-12-15,2026-12-15,801,11:30,12:20,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,1,5,2026-12-15T12:05,2026-12-15T11:42:31+01:00,2026-12-15T12:29:32+01:00,norled
 OST:ServiceJourney:801_260706094204256_7|2026-12-15,2026-12-15,801,12:50,13:55,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,2,7,2026-12-15T13:48,2026-12-15T13:42:48+01:00,2026-12-15T14:04:22+01:00,norled
-OST:ServiceJourney:801_260706094204788_8|2026-12-15,2026-12-15,801,14:10,15:40,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,5,10,2026-12-15T15:34,2026-12-15T14:17:12+01:00,2026-12-15T15:43:03+01:00,norled
+OST:ServiceJourney:801_260706094204788_8|2026-12-15,2026-12-15,801,14:10,15:40,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,5,10,2026-12-15T15:34,2026-12-15T14:17:12+01:00,2026-12-15T15:49:49+01:00,norled

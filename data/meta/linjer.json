@@ -473,6 +473,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_253"
 },
+"254": {
+"modus": "buss",
+"navn": "Svinndal",
+"operator": "vybuss",
+"ref": "OST:Line:1_254"
+},
 "255": {
 "modus": "buss",
 "navn": "Svinndal skole",
@@ -1050,7 +1056,7 @@
 "ref": "VYG:Line:R21"
 },
 "VYG-R22": {
-"modus": "tog",
+"modus": "buss",
 "navn": "Skøyen-Oslo S-Mysen-Rakkestad",
 "operator": "vytog",
 "ref": "VYG:Line:R22"
