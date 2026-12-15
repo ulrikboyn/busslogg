@@ -1067,6 +1067,12 @@
 "operator": "vytog",
 "ref": "VYG:Line:R23x"
 },
+"VYG-RE11": {
+"modus": "tog",
+"navn": "Eidsvoll-Oslo S-Skien",
+"operator": "vytog",
+"ref": "VYG:Line:RE11"
+},
 "VYG-RE20": {
 "modus": "tog",
 "navn": "Oslo S-Halden-Göteborg (X-Border)",
