@@ -1,7 +1,8 @@
 journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst,operator,modus
 FLI:ServiceJourney:270235fb-86a2-4630-8049-2d33d210b307|2026-12-15,flixbus-26c42d64-cbaa-4a1d-86b7-8a4cd4111786,2026-12-15,FLI-N132,23:00,Oslo bussterminal,Berlin,2026-12-15T00:15:22+01:00,2026-12-15T00:37:01+01:00,-771,-717,44,16:30,flixbus,ekspressbuss
 VYX:ServiceJourney:956b8c7d81e51185aee0c587d8b1be1f1ddb4497|2026-12-15,vyekspress-5068757,2026-12-15,VYX-VY6,00:15,Skjærhalden,Fredrikstad,2026-12-15T00:15:22+01:00,2026-12-15T01:08:32+01:00,136,335,106,00:52,vyekspress,ekspressbuss
-VYG:ServiceJourney:139_700200-R|2026-12-15,vytog-139,2026-12-15,VYG-RE20,00:22,Oslo S,Halden,2026-12-15T00:34:37+01:00,2026-12-15T01:22:26+01:00,0,0,95,02:01,vytog,tog
-VYG:ServiceJourney:1939_700457-R|2026-12-15,vytog-1939,2026-12-15,VYG-R22,00:30,Oslo S,Mysen,2026-12-15T00:44:12+01:00,2026-12-15T01:22:26+01:00,0,0,76,01:25,vytog,tog
-VYG:ServiceJourney:1179-HVK_792049-R|2026-12-15,vytog-1179,2026-12-15,VYG-R21,00:36,Stabekk stasjon,Moss,2026-12-15T01:06:01+01:00,2026-12-15T01:22:26+01:00,0,0,33,01:32,vytog,tog
-VYX:ServiceJourney:c6c5bf57a55432d6deb9190afbdfc4c7c5c58d6f|2026-12-15,vyekspress-4742388,2026-12-15,VYX-FB11,00:10,Oslo lufthavn,Fredrikstad,2026-12-15T01:08:32+01:00,2026-12-15T01:22:26+01:00,792,792,28,02:26,vyekspress,buss
+VYG:ServiceJourney:139_700200-R|2026-12-15,vytog-139,2026-12-15,VYG-RE20,00:22,Oslo S,Halden,2026-12-15T00:34:37+01:00,2026-12-15T01:37:29+01:00,0,0,125,02:01,vytog,tog
+VYG:ServiceJourney:1939_700457-R|2026-12-15,vytog-1939,2026-12-15,VYG-R22,00:30,Oslo S,Mysen,2026-12-15T00:44:12+01:00,2026-12-15T01:37:29+01:00,0,0,106,01:25,vytog,tog
+VYG:ServiceJourney:1179-HVK_792049-R|2026-12-15,vytog-1179,2026-12-15,VYG-R21,00:36,Stabekk stasjon,Moss,2026-12-15T01:06:01+01:00,2026-12-15T01:37:29+01:00,0,0,63,01:32,vytog,tog
+VYX:ServiceJourney:c6c5bf57a55432d6deb9190afbdfc4c7c5c58d6f|2026-12-15,vyekspress-4742388,2026-12-15,VYX-FB11,00:10,Oslo lufthavn,Fredrikstad,2026-12-15T01:08:32+01:00,2026-12-15T01:37:29+01:00,775,842,58,02:26,vyekspress,buss
+VYX:ServiceJourney:d44b33973888d082cc1bbd2bbc9d7ed7b306bb0a|2026-12-15,vyekspress-4751535,2026-12-15,VYX-FB11,01:30,Fredrikstad bussterminal,Oslo lufthavn,2026-12-15T01:34:27+01:00,2026-12-15T01:37:29+01:00,0,0,7,03:45,vyekspress,buss
