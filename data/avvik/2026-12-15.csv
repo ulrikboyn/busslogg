@@ -1,7 +1,10 @@
 journey_key,dato,linje,avgang,ankomst,fra,til,type,stopp_innstilt,stopp_totalt,registrert,forste_sett,sist_sett,operator
-OST:ServiceJourney:32_260325121472785_5|2026-12-15,2026-12-15,32,07:00,07:30,Halden bussterminal,Halden bussterminal,innstilt,36,36,2026-12-15T06:28,2026-12-15T06:29:07+01:00,2026-12-15T06:39:39+01:00,boreal
-OST:ServiceJourney:32_260325121472810_6|2026-12-15,2026-12-15,32,07:35,08:05,Halden bussterminal,Halden bussterminal,innstilt,36,36,2026-12-15T06:28,2026-12-15T06:29:07+01:00,2026-12-15T06:39:39+01:00,boreal
+OST:ServiceJourney:32_260325121472785_5|2026-12-15,2026-12-15,32,07:00,07:30,Halden bussterminal,Halden bussterminal,innstilt,36,36,2026-12-15T06:28,2026-12-15T06:29:07+01:00,2026-12-15T06:55:00+01:00,boreal
+OST:ServiceJourney:32_260325121472810_6|2026-12-15,2026-12-15,32,07:35,08:05,Halden bussterminal,Halden bussterminal,innstilt,36,36,2026-12-15T06:28,2026-12-15T06:29:07+01:00,2026-12-15T06:55:00+01:00,boreal
+OST:ServiceJourney:33_260325121472251_4|2026-12-15,2026-12-15,33,06:45,07:15,Halden bussterminal,Halden bussterminal,innstilt,20,38,2026-12-15T06:55,2026-12-15T06:44:25+01:00,2026-12-15T06:55:00+01:00,boreal
+OST:ServiceJourney:34_260325121472309_6|2026-12-15,2026-12-15,34,07:25,07:55,Halden bussterminal,Halden bussterminal,innstilt,33,33,2026-12-15T06:43,2026-12-15T06:44:25+01:00,2026-12-15T06:55:00+01:00,boreal
+OST:ServiceJourney:34_260325121472271_5|2026-12-15,2026-12-15,34,08:00,08:30,Halden bussterminal,Halden bussterminal,innstilt,34,34,2026-12-15T06:45,2026-12-15T06:44:25+01:00,2026-12-15T06:55:00+01:00,boreal
 OST:ServiceJourney:35_261207084507659_2|2026-12-15,2026-12-15,35,05:40,06:10,Halden bussterminal,Halden bussterminal,innstilt,0,36,2026-12-15T06:28,2026-12-15T06:29:07+01:00,2026-12-15T06:37:33+01:00,boreal
-OST:ServiceJourney:35_261207084485331_1|2026-12-15,2026-12-15,35,06:15,06:45,Halden bussterminal,Halden bussterminal,innstilt,1,41,2026-12-15T06:38,2026-12-15T06:29:07+01:00,2026-12-15T06:39:39+01:00,boreal
+OST:ServiceJourney:35_261207084485331_1|2026-12-15,2026-12-15,35,06:15,06:45,Halden bussterminal,Halden bussterminal,innstilt,0,41,2026-12-15T06:45,2026-12-15T06:29:07+01:00,2026-12-15T06:55:00+01:00,boreal
 OST:ServiceJourney:801_260706094202075_1|2026-12-15,2026-12-15,801,05:15,05:55,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,1,4,2026-12-15T05:49,2026-12-15T05:31:07+01:00,2026-12-15T06:05:26+01:00,norled
-OST:ServiceJourney:801_260706094202820_2|2026-12-15,2026-12-15,801,06:00,06:40,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,1,4,2026-12-15T06:34,2026-12-15T06:20:21+01:00,2026-12-15T06:39:39+01:00,norled
+OST:ServiceJourney:801_260706094202820_2|2026-12-15,2026-12-15,801,06:00,06:40,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,1,4,2026-12-15T06:34,2026-12-15T06:20:21+01:00,2026-12-15T06:48:39+01:00,norled
