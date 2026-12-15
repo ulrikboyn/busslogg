@@ -1,1 +1,1 @@
-{"linje":"VYG-RE11","hverdag":[],"ferie":[],"lordag":[],"sondag":[]}
+{"linje":"VYG-RE11","hverdag":[{"id":"VYG:ServiceJourney:811_793480-R","avgang":"09:01","fra":"Eidsvoll stasjon","til":"Skien","dager_sett":1,"dager_arkiv":0,"innstilt":0,"snitt_min":null,"typer":{"vytog":1},"busser":[["vytog-811",1]],"gjetning":["vytog",100],"forgjengere":[],"historikk":[["2026-12-15",["vytog-811"]]]}],"ferie":[],"lordag":[],"sondag":[]}
