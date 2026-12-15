@@ -1,5 +1,5 @@
 journey_key,dato,linje,avgang,ankomst,fra,til,type,stopp_innstilt,stopp_totalt,registrert,forste_sett,sist_sett,operator
-OST:ServiceJourney:1_260325121473586_837|2026-12-15,2026-12-15,1,19:50,20:15,Sarpsborg bussterminal,Fredrikstad bussterminal,delvis,4,27,2026-12-15T20:16,2026-12-15T19:22:02+01:00,2026-12-15T20:16:22+01:00,nobina
+OST:ServiceJourney:1_260325121473586_837|2026-12-15,2026-12-15,1,19:50,20:15,Sarpsborg bussterminal,Fredrikstad bussterminal,delvis,4,27,2026-12-15T20:29,2026-12-15T19:22:02+01:00,2026-12-15T20:31:15+01:00,nobina
 OST:ServiceJourney:10_260325121470725_9|2026-12-15,2026-12-15,10,07:40,07:59,Fredrikstad bussterminal,Vikerkilen,innstilt,24,24,2026-12-15T07:42,2026-12-15T07:42:46+01:00,2026-12-15T08:08:34+01:00,nobina
 OST:ServiceJourney:10_260325121470629_10|2026-12-15,2026-12-15,10,08:00,08:19,Vikerkilen,Fredrikstad bussterminal,innstilt,24,24,2026-12-15T08:06,2026-12-15T08:08:34+01:00,2026-12-15T08:28:16+01:00,nobina
 OST:ServiceJourney:12_260325121472886_57|2026-12-15,2026-12-15,12,15:20,15:55,Rokkeveien snuplass,Sykehuset Østfold Kalnes,innstilt,28,28,2026-12-15T16:23,2026-12-15T15:51:54+01:00,2026-12-15T17:06:00+01:00,nobina
