@@ -1,3 +1,4 @@
 journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst,operator,modus
-FLI:ServiceJourney:2a448742-8e1f-4838-99f8-d905c4b28d52|2026-12-16,flixbus-ba74adef-208a-4a8f-9560-8a1260b24ac7,2026-12-16,FLI-N132,23:00,Oslo bussterminal,Berlin,2026-12-16T00:15:09+01:00,2026-12-16T00:19:15+01:00,-800,-800,9,16:30,flixbus,ekspressbuss
-VYX:ServiceJourney:956b8c7d81e51185aee0c587d8b1be1f1ddb4497|2026-12-16,vyekspress-5068758,2026-12-16,VYX-VY6,00:15,Skjærhalden,Fredrikstad,2026-12-16T00:15:40+01:00,2026-12-16T00:19:15+01:00,95,95,8,00:52,vyekspress,ekspressbuss
+FLI:ServiceJourney:2a448742-8e1f-4838-99f8-d905c4b28d52|2026-12-16,flixbus-ba74adef-208a-4a8f-9560-8a1260b24ac7,2026-12-16,FLI-N132,23:00,Oslo bussterminal,Berlin,2026-12-16T00:15:09+01:00,2026-12-16T00:34:23+01:00,-894,-800,39,16:30,flixbus,ekspressbuss
+VYX:ServiceJourney:956b8c7d81e51185aee0c587d8b1be1f1ddb4497|2026-12-16,vyekspress-5068758,2026-12-16,VYX-VY6,00:15,Skjærhalden,Fredrikstad,2026-12-16T00:15:40+01:00,2026-12-16T00:34:23+01:00,105,164,38,00:52,vyekspress,ekspressbuss
+VYG:ServiceJourney:139_700200-R|2026-12-16,vytog-139,2026-12-16,VYG-RE20,00:22,Oslo S,Halden,2026-12-16T00:34:23+01:00,2026-12-16T00:34:23+01:00,0,0,1,02:01,vytog,tog
