@@ -350,7 +350,7 @@ header{position:sticky}
       <select id="palle"><option value="">Alle linjer</option><option value="by">Bylinjer</option><option value="region">Regionale linjer</option><option value="skole">Skoleruter</option><option value="ekspress">Ekspressbusser</option><option value="tog">Tog</option><option value="ferje">Ferjer</option></select></div>
     <div class="mut" id="pinfo"></div>
     <div class="scroll"><table><thead><tr><th>Linje</th><th class="n">Turer</th><th class="n">Innstilt</th><th class="n skjul">Snitt avgang</th><th class="n">Snitt ankomst</th><th class="n">&gt;3 min</th></tr></thead><tbody id="ptabell"></tbody></table></div>
-    <p class="mut">Fra Enturs arkiv over alle ØKT-turer (alle busselskaper og ferjene), også de vi ikke har kjøretøynummer på. Oppdateres hver morgen.</p>
+    <p class="mut" id="pkilde">Fra Enturs arkiv over alle ØKT-turer (alle busselskaper og ferjene), også de vi ikke har kjøretøynummer på. Oppdateres hver morgen.</p>
   </div>
 </section>
 
@@ -564,7 +564,12 @@ const opOk=o=>!VALGT.size||VALGT.has(o);
 const linjeOk=l=>opOk(opLinje(l));
 const nrOk=nr=>opOk(opNr(nr));
 let LINJER_ALLE=null;
-function brukValg(){if(LINJER_ALLE)LINJER=LINJER_ALLE.filter(linjeOk);document.body.classList.toggle('utennobina',!opOk('nobina'))}
+function brukValg(){if(LINJER_ALLE)LINJER=LINJER_ALLE.filter(linjeOk);document.body.classList.toggle('utennobina',!opOk('nobina'));visGrupper()}
+// Linjegruppene i nedtrekkslistene: bare de som har linjer hos valgte selskaper (Nobina-siden får ikke Tog, Ferjer osv.)
+function visGrupper(){if(!LINJER||!LINJER.length)return;const finnes=new Set(LINJER.map(gruppe));
+  for(const id of['lgruppe','palle']){const sel=$(id);if(!sel)continue;sel._alle=sel._alle||[...sel.options].map(o=>[o.value,o.text]);const v=sel.value;
+    sel.innerHTML=sel._alle.filter(([k])=>!GRUPPENAVN[k]||finnes.has(k)).map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join('');
+    sel.value=[...sel.options].some(o=>o.value===v)?v:''}}
 function lagTyper(){   // selskapene blir egne «typer» (farge og navn) ved siden av Nobinas røde og grønne busser
   let css='';for(const[k,v]of Object.entries(OPS.selskap)){if(k==='nobina')continue;
     if(!TYPENAVN[k]){TYPER.splice(TYPER.length-2,0,[k,v.navn])}TYPENAVN[k]=v.navn;FARGE[k]=v.farge;
@@ -1586,7 +1591,7 @@ async function oppdaterLive(){
   catch(e){$('status').textContent='Får ikke kontakt med sanntid – prøver igjen';}}
 (async()=>{
   // Nobina-siden: egen tittel, ingen selskapsvalg, og lenke mellom de to sidene i Mer-menyen
-  if(BARE_NOBINA){document.title='Busslogg Nobina';const h=document.querySelector('.topp h1');if(h)h.textContent='Busslogg Nobina';$('opknapp').style.display='none'}
+  if(BARE_NOBINA){$('pkilde').textContent='Fra Enturs arkiv over alle Nobina-turer i Nedre Glomma, også de vi ikke har bussnummer på. Oppdateres hver morgen.';document.title='Busslogg Nobina';const h=document.querySelector('.topp h1');if(h)h.textContent='Busslogg Nobina';$('opknapp').style.display='none'}
   $('mer').querySelector('.mer-liste').insertAdjacentHTML('beforeend',BARE_NOBINA
     ?'<a href="'+(DATAROT||'./')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><b>Hele Østfold</b><span>Alle selskaper: buss, tog og ferje</span></a>'
     :'<a href="nobina.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18v3M16 18v3"/></svg><b>Bare Nobina</b><span>Den gamle bussloggen med bare Nobina-bussene</span></a>');
