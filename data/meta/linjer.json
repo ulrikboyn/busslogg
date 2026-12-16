@@ -1050,7 +1050,7 @@
 "ref": "VYG:Line:L2"
 },
 "VYG-R21": {
-"modus": "buss",
+"modus": "tog",
 "navn": "Stabekk-Oslo S-Moss",
 "operator": "vytog",
 "ref": "VYG:Line:R21"
@@ -1068,7 +1068,7 @@
 "ref": "VYG:Line:R23"
 },
 "VYG-R23x": {
-"modus": "buss",
+"modus": "tog",
 "navn": "Stabekk-Oslo S-Moss",
 "operator": "vytog",
 "ref": "VYG:Line:R23x"
