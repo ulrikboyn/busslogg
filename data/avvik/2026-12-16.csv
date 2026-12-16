@@ -1,7 +1,7 @@
 journey_key,dato,linje,avgang,ankomst,fra,til,type,stopp_innstilt,stopp_totalt,registrert,forste_sett,sist_sett,operator
 OST:ServiceJourney:1_260325121473261_27|2026-12-16,2026-12-16,1,07:30,07:55,Sarpsborg bussterminal,Fredrikstad bussterminal,delvis,12,27,2026-12-16T08:03,2026-12-16T08:04:29+01:00,2026-12-16T08:13:12+01:00,nobina
 OST:ServiceJourney:40_260430063035510_7:620502548|2026-12-16,2026-12-16,40,14:35,15:04,Askim stasjon,Askim stasjon,ekstra,0,23,2026-12-16T15:08,2026-12-16T14:17:14+01:00,2026-12-16T15:14:09+01:00,vybuss
-OST:ServiceJourney:405_260325121476057_3:620502548|2026-12-16,2026-12-16,405,16:00,16:54,Askim stasjon,Stuputveikrysset,ekstra,0,42,2026-12-16T15:29,2026-12-16T14:17:14+01:00,2026-12-16T16:10:18+01:00,vybuss
+OST:ServiceJourney:405_260325121476057_3:620502548|2026-12-16,2026-12-16,405,16:00,16:54,Askim stasjon,Stuputveikrysset,ekstra,0,42,2026-12-16T15:29,2026-12-16T14:17:14+01:00,2026-12-16T16:26:49+01:00,vybuss
 OST:ServiceJourney:477_260325121473104_7|2026-12-16,2026-12-16,477,07:12,07:43,Funderud,Folkenborgveien,opphevet,0,25,2026-12-16T07:33,2026-12-16T07:32:02+01:00,2026-12-16T07:47:19+01:00,vybuss
 OST:ServiceJourney:801_260706094202075_1|2026-12-16,2026-12-16,801,05:15,05:55,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,1,4,2026-12-16T05:47,2026-12-16T05:41:44+01:00,2026-12-16T06:03:11+01:00,norled
 OST:ServiceJourney:801_260706094202820_2|2026-12-16,2026-12-16,801,06:00,06:40,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,1,4,2026-12-16T06:32,2026-12-16T06:16:15+01:00,2026-12-16T06:48:49+01:00,norled
