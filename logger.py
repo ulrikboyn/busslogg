@@ -73,6 +73,10 @@ def selskap(v):
     if cs == "OST":
         if re.search(r"_NO\d+$", v.get("vehicleId") or "") or re.search(r"(^|:)254_", v.get("vehicleId") or ""):
             return "nobina"
+        # mangler operatorRef: ID-er som «152_x0020_1349» har selskapskoden foran (152 = Vy Buss)
+        m = re.search(r"(?:^|:)(\d{3})_", v.get("vehicleId") or "")
+        if not ref and m and f"OST:Operator:{m.group(1)}" in operatorer.OST_OPERATOR:
+            ref = f"OST:Operator:{m.group(1)}"
         return operatorer.fra_ref(ref, cs, linje_av(v))
     return operatorer.KODEOMRADE.get(cs)
 

@@ -952,7 +952,8 @@ def bygg_uke(arkiv_tur, alle_turer, dager_avvik, i_dag):
             u["bussdager"].add(d)
         for t in turer:
             u["busser"][t["buss_nr"]] += 1
-            u["per"][selskap(t)][5].add(t["buss_nr"])
+            if OP.har_vognnr(selskap(t)):                    # ikke tognumre eller tur-ID-er (Vy Express o.l.)
+                u["per"][selskap(t)][5].add(t["buss_nr"])
     ut = []
     for uke in sorted(uker)[-8:]:
         u = uker[uke]

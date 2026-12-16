@@ -9,8 +9,10 @@ Kjøretøy-ID-ene fra Entur ser forskjellige ut per selskap:
   Ferjer         257845600 (MMSI)            -> basto-Bastø VI, norled-Torine (fergens navn når MMSI er kjent)
   Vy Express     VYX:VehicleRef:4742396      -> vyekspress-4742396 (ny ID for hver tur, se TUR_ID)
 Alle andre enn Nobina får selskapsnøkkelen foran nummeret, så like nummer hos to selskaper ikke blandes.
-Vy Buss og Boreal sender ikke posisjoner eller vognnumre til Entur (desember 2026), bare sanntidstider.
-De finnes derfor i avvik og punktlighet, men ikke i loggen over hvilket kjøretøy som kjørte hvilken tur.
+Vy Buss sender to slags ID: «152_x0020_1337» (Moss, _x0020_ er et kodet mellomrom -> vognnummer 1337)
+og 10-sifrede ID-er som 3620502529, i likhet med Boreal (3390103352). De 10-sifrede er stabile, men ikke
+offentlige vognnumre (ingen kjent kobling); nettsiden viser de fire siste sifrene («…2529»).
+I helgene sender Vy Buss og Boreal ofte ingen posisjoner, bare sanntidstider.
 Linjer utenfor ØKT får kodeområdet foran linjenummeret (VYG-R20, BFO-1000, FLI-600), fordi f.eks.
 FlixBus og Vy Bus4You har linje 600 og 300 akkurat som ØKT.
 """
@@ -154,13 +156,18 @@ def kjoretoy_nr(vehicle_id, selskap):
         rest = re.sub(r"-\d{4}-\d{2}-\d{2}$", "", rest)           # tognummer uten dato
     elif SELSKAP.get(selskap, ("", ""))[1] == "ferje":
         rest = MMSI.get(rest, rest)
+    rest = rest.replace("_x0020_", "_")                       # 152_x0020_1337 = «152 1337»
     rest = re.sub(r"^\d+_", "", rest) if selskap in OST_OPERATOR.values() else rest   # 152_1234 -> 1234
     rest = re.sub(r"[^0-9A-Za-zÆØÅæøå .-]", "", rest).strip() or vid
     return f"{selskap}-{rest}"
 
 
 def normaliser_nr(nr):
-    """Eldre lagrede nummer -> dagens form (ferjer lagret med MMSI før navnet var kjent)."""
+    """Eldre lagrede nummer -> dagens form (ferjer lagret med MMSI før navnet var kjent,
+    Vy Buss lagret som vybuss-x00201337 før _x0020_ ble tolket som mellomrom)."""
+    m = re.match(r"^([a-z0-9]+)-x0020(\d+)$", nr or "")
+    if m:
+        return f"{m.group(1)}-{m.group(2)}"
     m = re.match(r"^([a-z0-9]+)-(\d{9})$", nr or "")
     if m and m.group(2) in MMSI and SELSKAP.get(m.group(1), ("", ""))[1] == "ferje":
         return f"{m.group(1)}-{MMSI[m.group(2)]}"
@@ -174,7 +181,10 @@ def selskap_for_nr(nr):
 
 
 def vis_nr(nr):
-    return re.sub(r"^[a-z0-9]+-", "", nr or "") if selskap_for_nr(nr) != "nobina" else (nr or "")
+    if selskap_for_nr(nr) == "nobina":
+        return nr or ""
+    rest = re.sub(r"^[a-z0-9]+-", "", nr or "")
+    return "…" + rest[-4:] if re.fullmatch(r"\d{10}", rest) else rest   # lange ID-er: de fire siste sifrene
 
 
 _meta = None
