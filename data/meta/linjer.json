@@ -593,6 +593,18 @@
 "operator": "boreal",
 "ref": "OST:Line:1_350"
 },
+"351": {
+"modus": "buss",
+"navn": "Idd Kirke - Elgklev",
+"operator": "boreal",
+"ref": "OST:Line:1_351"
+},
+"352": {
+"modus": "buss",
+"navn": "Prestebakke skole",
+"operator": "boreal",
+"ref": "OST:Line:1_352"
+},
 "353": {
 "modus": "buss",
 "navn": "Tistedal skole",
@@ -950,7 +962,7 @@
 "633": {
 "modus": "buss",
 "navn": "Moss-Sarpsborg-Halden",
-"operator": "vybuss",
+"operator": "boreal",
 "ref": "OST:Line:1_633"
 },
 "634": {
