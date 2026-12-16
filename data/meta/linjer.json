@@ -932,7 +932,7 @@
 "630": {
 "modus": "buss",
 "navn": "Halden-Fredrikstad-Moss",
-"operator": "vybuss",
+"operator": "boreal",
 "ref": "OST:Line:1_630"
 },
 "631": {
@@ -950,7 +950,7 @@
 "633": {
 "modus": "buss",
 "navn": "Moss-Sarpsborg-Halden",
-"operator": "boreal",
+"operator": "vybuss",
 "ref": "OST:Line:1_633"
 },
 "634": {
@@ -1068,7 +1068,7 @@
 "ref": "VYG:Line:R23"
 },
 "VYG-R23x": {
-"modus": "tog",
+"modus": "buss",
 "navn": "Stabekk-Oslo S-Moss",
 "operator": "vytog",
 "ref": "VYG:Line:R23x"
