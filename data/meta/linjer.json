@@ -1068,7 +1068,7 @@
 "ref": "VYG:Line:R21"
 },
 "VYG-R22": {
-"modus": "buss",
+"modus": "tog",
 "navn": "Skøyen-Oslo S-Mysen-Rakkestad",
 "operator": "vytog",
 "ref": "VYG:Line:R22"
