@@ -1,3 +1,3 @@
 journey_key,dato,linje,avgang,ankomst,fra,til,type,stopp_innstilt,stopp_totalt,registrert,forste_sett,sist_sett,operator
 OST:ServiceJourney:801_260706094202075_1|2026-12-16,2026-12-16,801,05:15,05:55,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,1,4,2026-12-16T05:47,2026-12-16T05:41:44+01:00,2026-12-16T06:03:11+01:00,norled
-OST:ServiceJourney:801_260706094202820_2|2026-12-16,2026-12-16,801,06:00,06:40,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,1,4,2026-12-16T06:22,2026-12-16T06:16:15+01:00,2026-12-16T06:22:34+01:00,norled
+OST:ServiceJourney:801_260706094202820_2|2026-12-16,2026-12-16,801,06:00,06:40,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,1,4,2026-12-16T06:32,2026-12-16T06:16:15+01:00,2026-12-16T06:37:59+01:00,norled
