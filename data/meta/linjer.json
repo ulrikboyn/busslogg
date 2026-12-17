@@ -974,7 +974,7 @@
 "633": {
 "modus": "buss",
 "navn": "Moss-Sarpsborg-Halden",
-"operator": "boreal",
+"operator": "nobina",
 "ref": "OST:Line:1_633"
 },
 "634": {
@@ -1080,7 +1080,7 @@
 "ref": "VYG:Line:R21"
 },
 "VYG-R22": {
-"modus": "buss",
+"modus": "tog",
 "navn": "Skøyen-Oslo S-Mysen-Rakkestad",
 "operator": "vytog",
 "ref": "VYG:Line:R22"
