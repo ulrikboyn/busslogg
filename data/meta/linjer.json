@@ -287,6 +287,12 @@
 "operator": "nobina",
 "ref": "OST:Line:1_179"
 },
+"180": {
+"modus": "buss",
+"navn": "Nylende skole",
+"operator": "nobina",
+"ref": "OST:Line:1_180"
+},
 "181": {
 "modus": "buss",
 "navn": "Rekustad skole",
