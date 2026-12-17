@@ -559,7 +559,10 @@ const bLenke=nr=>'#buss-'+encodeURIComponent(nr);
 // Kopier av siden i andre repoer (ulrikboyn.github.io/EIntur) har <meta name="busslogg-data" content="/busslogg/"> og henter data herfra
 const metaInn=n=>document.querySelector(`meta[name="${n}"]`)?.content||'';
 const DATAROT=metaInn('busslogg-data');
-const BARE_NOBINA=metaInn('busslogg-modus')==='nobina'||/\/nobina\.html$/.test(location.pathname);
+// Busslogg viser bare Nobina (de andre selskapene og dataene deres er fjernet 17.12.2026).
+// Koden for flere selskaper ligger igjen, men er slått av her.
+const BARE_NOBINA=true;
+const NOBINA_SIDE=metaInn('busslogg-modus')==='nobina'||/\/nobina\.html$/.test(location.pathname);
 let VALGT=BARE_NOBINA?new Set(['nobina']):new Set(LS.get('selskaper',[]));
 const opOk=o=>!VALGT.size||VALGT.has(o);
 const linjeOk=l=>opOk(opLinje(l));
@@ -1594,11 +1597,9 @@ async function oppdaterLive(){
     if(f)Promise.resolve().then(f).catch(()=>{})}
   catch(e){$('status').textContent='Får ikke kontakt med sanntid – prøver igjen';}}
 (async()=>{
-  // Nobina-siden: egen tittel, ingen selskapsvalg, og lenke mellom de to sidene i Mer-menyen
-  if(BARE_NOBINA){$('pkilde').textContent='Fra Enturs arkiv over alle Nobina-turer i Nedre Glomma, også de vi ikke har bussnummer på. Oppdateres hver morgen.';document.title='Busslogg Nobina';const h=document.querySelector('.topp h1');if(h)h.textContent='Busslogg Nobina';$('opknapp').style.display='none'}
-  $('mer').querySelector('.mer-liste').insertAdjacentHTML('beforeend',BARE_NOBINA
-    ?'<a href="'+(DATAROT||'./')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><b>Hele Østfold</b><span>Alle selskaper: buss, tog og ferje</span></a>'
-    :'<a href="nobina.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18v3M16 18v3"/></svg><b>Bare Nobina</b><span>Den gamle bussloggen med bare Nobina-bussene</span></a>');
+  // bare Nobina: ingen selskapsvalg; EIntur og nobina.html får egen tittel
+  $('pkilde').textContent='Fra Enturs arkiv over alle Nobina-turer i Nedre Glomma, også de vi ikke har bussnummer på. Oppdateres hver morgen.';$('opknapp').style.display='none';
+  if(NOBINA_SIDE){document.title='Busslogg Nobina';const h=document.querySelector('.topp h1');if(h)h.textContent='Busslogg Nobina'}
   const kalP=hentJson('web/kalender.json',3600000).then(k=>{KALENDER=k.dager||{}}).catch(()=>{});
   const opsP=hentJson('web/operatorer.json',3600000).then(o=>{OPS={...OPS,...o,selskap:{...OPS.selskap,...(o.selskap||{})}}}).catch(()=>{});
   try{INDEKS=await hentJson('web/indeks.json',300000);LINJER=INDEKS.linjer||LINJER}catch(e){}

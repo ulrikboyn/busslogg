@@ -45,7 +45,9 @@ _FELT_V = """vehicleId codespace { codespaceId } operator { operatorRef } mode
   datedServiceJourney { id operatingDay } destinationName delay"""
 # ØKT (alle selskaper) + alt som er i rektangelet rundt Østfold (tog, Bastø, ekspressbusser)
 _B = operatorer.BOKS
-Q_VEHICLES = ("{ ost: vehicles(codespaceId: \"OST\", maxDataAge: \"PT10M\") { " + _FELT_V + " } "
+# Bare Nobina logges (operatorer.TATT_MED), så rektangelet (tog, ferjer, ekspressbusser) hentes ikke lenger
+Q_VEHICLES = "{ ost: vehicles(codespaceId: \"OST\", maxDataAge: \"PT10M\") { " + _FELT_V + " } }"
+Q_VEHICLES_ALLE = ("{ ost: vehicles(codespaceId: \"OST\", maxDataAge: \"PT10M\") { " + _FELT_V + " } "
               f"boks: vehicles(boundingBox: {{minLat: {_B['minLat']}, minLon: {_B['minLon']}, maxLat: {_B['maxLat']}, "
               f"maxLon: {_B['maxLon']}}}, maxDataAge: \"PT10M\") {{ " + _FELT_V + " } }")
 Q_TIMETABLES = """query($sj: [ServiceJourneyIdAndDate]) {
@@ -140,6 +142,8 @@ def dag(dato):
         if f.exists():
             with f.open(encoding="utf-8") as fh:
                 for r in csv.DictReader(fh):
+                    if (r.get("operator") or "nobina") not in operatorer.TATT_MED:
+                        continue                          # andre selskaper logges ikke lenger
                     r["buss_nr"] = operatorer.normaliser_nr(r["buss_nr"])
                     rader[(r["journey_key"], r["buss_nr"])] = r
                     if r.get("avgang") and r.get("ankomst"):
@@ -223,7 +227,7 @@ def poll():
     busser = []
     for v in alle:
         sk = selskap(v)
-        if not sk or not jkey(v) or not (v.get("line") or {}).get("publicCode"):
+        if not sk or sk not in operatorer.TATT_MED or not jkey(v) or not (v.get("line") or {}).get("publicCode"):
             continue
         if LINJER != ["alle"] and linje_av(v) not in LINJER:
             continue

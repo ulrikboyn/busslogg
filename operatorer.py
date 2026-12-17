@@ -104,6 +104,11 @@ def har_vognnr(selskap):
     return selskap not in TUR_ID and SELSKAP.get(selskap, ("", ""))[1] != "tog"
 
 
+# Selskapene busslogg logger og viser. Fra 17.12.2026 bare Nobina: de andre er fjernet, og rens.py
+# sletter dataene deres ved hver lagring. Resten av koden for flere selskaper ligger igjen.
+TATT_MED = ("nobina",)
+
+
 ROT = Path(__file__).resolve().parent
 META = ROT / "data" / "meta" / "linjer.json"     # linje -> {navn, operator, modus, ref}, lært av loggeren
 

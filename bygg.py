@@ -993,6 +993,9 @@ def main():
     LINJER = [l for l in LINJER if l not in UTELATTE_LINJER]
     for l in UTELATTE_LINJER:                              # rydd bort gamle filer for utelatte linjer
         (WEB / "avganger" / f"{l}.json").unlink(missing_ok=True)
+    for p in (WEB / "avganger").glob("*.json"):           # og for linjer som ikke lenger har data (andre selskaper)
+        if p.stem not in LINJER:
+            p.unlink()
     navn = hent_linjenavn()
     endret += skriv(WEB / "linjer.json", {l: navn.get(l, "") for l in LINJER})
     # hvilket selskap hver linje tilhører: flertallet i loggen og arkivet de siste 14 dagene, ellers kjent fra før
