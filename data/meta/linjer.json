@@ -827,6 +827,12 @@
 "operator": "vybuss",
 "ref": "OST:Line:1_460"
 },
+"461": {
+"modus": "buss",
+"navn": "Tenor skole",
+"operator": "vybuss",
+"ref": "OST:Line:1_461"
+},
 "462": {
 "modus": "buss",
 "navn": "Kirkefjerdingen skole",
