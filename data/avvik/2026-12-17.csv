@@ -2,3 +2,4 @@ journey_key,dato,linje,avgang,ankomst,fra,til,type,stopp_innstilt,stopp_totalt,r
 OST:ServiceJourney:7_260325121471457_16|2026-12-17,2026-12-17,7,07:45,08:19,Ambjørnrød nord,Sarpsborgveien Moum,innstilt,34,34,2026-12-17T07:19,2026-12-17T07:20:55+01:00,2026-12-17T08:28:37+01:00,nobina
 OST:ServiceJourney:801_260706094202075_1|2026-12-17,2026-12-17,801,05:15,05:55,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,1,4,2026-12-17T05:48,2026-12-17T05:30:27+01:00,2026-12-17T06:05:25+01:00,norled
 OST:ServiceJourney:801_260706094204494_6|2026-12-17,2026-12-17,801,11:30,12:20,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,1,5,2026-12-17T12:07,2026-12-17T11:59:28+01:00,2026-12-17T12:29:33+01:00,norled
+OST:ServiceJourney:801_260706094204788_8|2026-12-17,2026-12-17,801,14:10,15:40,Skjærhalden fergeleie,Skjærhalden fergeleie,delvis,2,10,2026-12-17T14:56,2026-12-17T14:54:11+01:00,2026-12-17T14:56:14+01:00,norled
