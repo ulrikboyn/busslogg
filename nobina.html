@@ -1588,7 +1588,7 @@ $('oppanel').querySelector('.ophode').addEventListener('click',e=>{const b=e.tar
   VALGT=new Set(b.dataset.op==='bare-nobina'?['nobina']:[]);lagOpPanel();endreValg()});
 async function oppdaterLive(){
   try{await hentLive();visFeil('');
-    const mangler=[...new Set((LIVE.raa||[]).map(b=>b.linje))].filter(l=>!AVG[l]);
+    const mangler=[...new Set((LIVE.raa||[]).filter(b=>opOk(b.op)).map(b=>b.linje))].filter(l=>!AVG[l]);
     if(mangler.length){await Promise.all(mangler.map(l=>avgangerFor(l).catch(()=>{AVG[l]={hverdag:[],lordag:[],sondag:[]}})));await lagTurinfo().catch(()=>{});filtrerLive()}
     LIVE.busser.forEach(b=>KJENTE.add(b.nr));
     await hentOKT();lagAvvik(null);
