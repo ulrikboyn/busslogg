@@ -1,3 +1,8 @@
 journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst,operator,modus
-OST:ServiceJourney:7_260325121471461_2|2026-12-18,1576,2026-12-18,7,05:00,Ambjørnrød nord,Fredrikstad-Moum,2026-12-18T05:02:05+01:00,2026-12-18T05:05:42+01:00,119,138,8,05:34,nobina,buss
-OST:ServiceJourney:114_260325121471664_1|2026-12-18,1666,2026-12-18,114,04:30,Fredrikstad bussterminal,Engelsviken-Tomb,2026-12-18T04:32:49+01:00,2026-12-18T05:05:42+01:00,249,253,66,05:18,nobina,buss
+OST:ServiceJourney:4_260325121471282_1|2026-12-18,1542,2026-12-18,4,05:10,Fredrikstad stasjon,Kalnes,2026-12-18T05:10:46+01:00,2026-12-18T05:20:56+01:00,35,240,21,05:45,nobina,buss
+OST:ServiceJourney:4_260325121471293_2|2026-12-18,1601,2026-12-18,4,05:15,Sykehuset Østfold Kalnes,Fredrikstad stasjon,2026-12-18T05:13:19+01:00,2026-12-18T05:20:56+01:00,88,88,16,05:50,nobina,buss
+OST:ServiceJourney:7_260325121471461_2|2026-12-18,1576,2026-12-18,7,05:00,Ambjørnrød nord,Fredrikstad-Moum,2026-12-18T05:02:05+01:00,2026-12-18T05:20:56+01:00,170,170,38,05:34,nobina,buss
+OST:ServiceJourney:10_260325121470627_1|2026-12-18,1569,2026-12-18,10,05:10,Fredrikstad bussterminal,Vikerkilen,2026-12-18T05:11:16+01:00,2026-12-18T05:20:56+01:00,47,150,20,05:27,nobina,buss
+OST:ServiceJourney:112_260325121472023_1|2026-12-18,1563,2026-12-18,112,05:15,Fredrikstad bussterminal,Tørkopp,2026-12-18T05:16:52+01:00,2026-12-18T05:20:56+01:00,168,168,9,05:34,nobina,buss
+OST:ServiceJourney:114_260325121471664_1|2026-12-18,1666,2026-12-18,114,04:30,Fredrikstad bussterminal,Engelsviken-Tomb,2026-12-18T04:32:49+01:00,2026-12-18T05:20:56+01:00,-54,253,96,05:18,nobina,buss
+OST:ServiceJourney:131_260325121472612_1|2026-12-18,1662,2026-12-18,131,05:05,Sarpsborg bussterminal,Kvastebyen,2026-12-18T05:06:43+01:00,2026-12-18T05:20:56+01:00,104,228,29,05:33,nobina,buss
