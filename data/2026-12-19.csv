@@ -1,0 +1,2 @@
+journey_key,buss_nr,dato,linje,avgang,fra,til,forste_sett,sist_sett,siste_forsinkelse,maks_forsinkelse,ant_obs,ankomst,operator,modus
+OST:ServiceJourney:4_260325121471329_601|2026-12-19,1562,2026-12-19,4,06:10,Fredrikstad stasjon,Kalnes,2026-12-19T06:11:01+01:00,2026-12-19T06:11:32+01:00,34,34,2,06:45,nobina,buss
